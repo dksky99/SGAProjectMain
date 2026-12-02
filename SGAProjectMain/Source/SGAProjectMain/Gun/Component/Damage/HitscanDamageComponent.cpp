@@ -7,7 +7,9 @@
 #include "../../../SGAProjectMain.h"
 #include "../../../Character/CharacterBase.h"
 #include "../../GunBase.h"
+#include "../../../Object/CDamageType.h"
 
+// 라인 트레이스의 실제 피격 컴포넌트를 피해 이벤트로 전달해 부위 판정과 장갑 조회에 쓰게 한다.
 void UHitscanDamageComponent::DoFireShot(FVector fireLocation, FVector fireDirection)
 {
 	FColor drawColor = FColor::Green; // 디버깅용
@@ -31,18 +33,22 @@ void UHitscanDamageComponent::DoFireShot(FVector fireLocation, FVector fireDirec
 
 		if (ACharacterBase* character = Cast<ACharacterBase>(hitResult.GetActor()))
 		{
-			//UGameplayStatics::ApplyDamage(character, finalDamage, _owner->GetController(), this, nullptr);
-
-			const FVector shotDirection = (hitResult.TraceStart - hitResult.ImpactPoint).GetSafeNormal();
-			UGameplayStatics::ApplyPointDamage(
-				character,										// 데미지를 받을 액터
-				finalDamage,									// 적용할 데미지 값
-				shotDirection,									// 데미지가 들어온 방향(단위 벡터)
-				hitResult,										// 충돌에 대한 자세한 정보(FHitResult)
-				_gun->GetOwnerCharacter()->GetController(),     // 데미지를 일으킨 컨트롤러(Instigator)
-				_gun,											// 데미지를 발생시킨 액터(Damage Causer)
-				UDamageType::StaticClass()						// 사용할 데미지 타입 클래스
-			);
+            FCDamageEvent Event(UCDamageType::StaticClass());
+            Event.ColComp = hitResult.GetComponent();
+            Event.HitInfo = hitResult;
+            Event.ShotDirection = fireDirection.GetSafeNormal();
+            Event.BaseDamage = FMath::RoundToInt(finalDamage);
+            const float FalloffMultiplier = _baseDamage > 0.f ? finalDamage / _baseDamage : 0.f;
+            Event.DurabilityDamage = FMath::RoundToInt(_vsDurableDamage * FalloffMultiplier);
+            // Hitscan weapons carry a penetration class instead of angle-specific projectile AP.
+            switch (_penetrateTrait)
+            {
+                case EPenetrateTrait::Medium: Event.PenetrationLevel = 3; break;
+                case EPenetrateTrait::Heavy: Event.PenetrationLevel = 4; break;
+                case EPenetrateTrait::AntiTank: Event.PenetrationLevel = 5; break;
+                default: Event.PenetrationLevel = 2; break;
+            }
+            character->TakeDamage(finalDamage, Event, _gun->GetInstigatorController(), _gun);
 		}
 	}
 

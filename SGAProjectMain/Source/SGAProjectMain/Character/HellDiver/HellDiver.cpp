@@ -2,10 +2,15 @@
 
 
 #include "HellDiver.h"
+#include "Sound/SoundBase.h"
+#include "Sound/SoundAttenuation.h"
 #include "GameFramework/Character.h" // ¿Ã∞‘ « ø‰«‘
 #include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/ProjectileMovementComponent.h"
+#include "Animation/ActiveMontageInstanceScope.h"
+#include "Animation/AnimNotifyQueue.h"
 #include "HellDiverStateComponent.h"
 #include "HellDiverStatComponent.h"
 #include "HellDiverInvenComponent.h"
@@ -39,7 +44,17 @@
 AHellDiver::AHellDiver(const FObjectInitializer& ObjectInitializer)
     : Super(ObjectInitializer.SetDefaultSubobjectClass<UHellDiverStatComponent>(StatComponentName))
 {
-    GetCharacterMovement()->JumpZVelocity = 300.0f;
+    GetCharacterMovement()->JumpZVelocity = 500.0f;
+
+    static ConstructorHelpers::FObjectFinder<USoundBase> DefaultFootstep(
+        TEXT("/Game/Assets/Lyra/Audio/SoundWaves/Foley/SFX_Footstep_BaseLayer_01"));
+    static ConstructorHelpers::FObjectFinder<USoundBase> DefaultLanding(
+        TEXT("/Game/Assets/Lyra/Audio/Sounds/Footsteps/Lyra_Plyr_Land_Generic_01"));
+    static ConstructorHelpers::FObjectFinder<USoundAttenuation> DefaultMovementAttenuation(
+        TEXT("/Game/Assets/Lyra/Audio/AttenuationPresets/ATT_Footstep_PC"));
+    FootstepSound = DefaultFootstep.Object;
+    LandingSound = DefaultLanding.Object;
+    MovementSoundAttenuation = DefaultMovementAttenuation.Object;
 
     _statComp= Cast<UHellDiverStatComponent>(Super::_statComponent);
     _stateComponent = CreateDefaultSubobject<UHellDiverStateComponent>("State");
@@ -85,12 +100,29 @@ void AHellDiver::BeginPlay()
 
     //    EquipGun(0); // √π π¯¬∞ π´±‚ ¿Â¬¯
     //}
+    EquipGun(0);
+
 }
 
 void AHellDiver::Tick(float DeltaTime)
 {
     Super::Tick(DeltaTime);
     UpdateAnimationChanges();
+    if (!DodgeDirection.IsNearlyZero() && (!_stateComponent->IsRolling() || !_stateComponent->IsActionable()
+        || (!bDodgeLanded && !GetCharacterMovement()->IsFalling())))
+    {
+        ClearDodge();
+    }
+    else if (!DodgeDirection.IsNearlyZero() && !bDodgeLanded)
+    {
+        // Keep the mesh continuous on takeoff, then bring it up to the shorter capsule.
+        constexpr float MeshBlendDuration = .12f;
+        DodgeCollisionBlendElapsed = FMath::Min(DodgeCollisionBlendElapsed + DeltaTime, MeshBlendDuration);
+        FVector MeshLocation = GetMesh()->GetRelativeLocation();
+        MeshLocation.Z = FMath::Lerp(DodgeStartMeshZ, -static_cast<double>(_proningStance->_capsuleHalfHeight),
+            DodgeCollisionBlendElapsed / MeshBlendDuration);
+        GetMesh()->SetRelativeLocation(MeshLocation);
+    }
 
     auto statComponent = GetStatComponent();
 
@@ -134,188 +166,241 @@ UHellDiverInvenComponent* AHellDiver::GetInvenComponent()
 
 void AHellDiver::EquipGrenade()
 {
-    if (!_stateComponent->CanStartExclusiveAction()) return;
-    
-	if (_heldThrowable || !_grenadeClass)
-		return; // ¿ÃπÃ µÈ∞Ì¿÷¥Ÿ
-
-    if (_curGrenade <= 0)
+    if (IsThrowInProgress() || !_stateComponent->CanStartExclusiveAction() || _stateComponent->IsCheckingMap()
+        || _stateComponent->IsInputtingStratagem() || IsValid(_heldThrowable) || !LoadGrenadeInHand())
         return;
-    //ªÁøÎ¿¸ø° √—¿ª µπ∑¡≥ı¥¬¥Ÿ.
 
-    TryChangeLayer(0);
+    // A replacement grenade stays in grenade mode. Remember a gun only on entry.
+    if (_stateComponent->GetWeaponState() == EWeaponType::None)
+        SaveLastState(INDEX_NONE);
     UnequipGun();
-
-    SaveLastState(3);
-	GetStateComponent()->SetWeaponState(EWeaponType::Grenade);
-	FActorSpawnParameters params;
-	params.Owner = this;
-	params.Instigator = this;
-
-	FTransform spawnTransform = GetHandSocketTransform();
-	_heldThrowable = GetWorld()->SpawnActor<ATimedGrenadeBase>(_grenadeClass, spawnTransform, params);
-
-	if (_heldThrowable)
-	{
-		// º’ º“ƒœø° ∫Œ¬¯
-		_heldThrowable->AttachToHand(TEXT("cc_weaponbone_r_socket")); // ¥¯¡˙ ºˆ ¿÷¥¬ ø¿∫Í¡ß∆Æø°∞‘ ∏√±Ë
-    }
+    _stateComponent->SetWeaponState(EWeaponType::Grenade);
 }
 
-void AHellDiver::EquipStratagem()
+bool AHellDiver::LoadGrenadeInHand()
 {
-    if (!_stateComponent->CanStartExclusiveAction()) return;
-	if (_heldThrowable)
-		return;
+    if (_curGrenade <= 0 || !_grenadeClass || !GetWorld() || IsValid(_heldThrowable))
+        return false;
 
-	TSubclassOf<AStratagem> selectedStratagem = _stratagemComponent->GetSelectedStratagemClass();
-	if (!selectedStratagem)
-		return;
+    FActorSpawnParameters Params;
+    Params.Owner = this;
+    Params.Instigator = this;
+    Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    _heldThrowable = GetWorld()->SpawnActor<ATimedGrenadeBase>(_grenadeClass, GetHandSocketTransform(), Params);
+    if (!IsValid(_heldThrowable))
+        return false;
 
-    UnequipGun();
-    TryChangeLayer(0);
-	GetStateComponent()->SetWeaponState(EWeaponType::StratagemDevice);
+    _heldThrowable->AttachToHand(TEXT("cc_weaponbone_r_socket"));
+    return true;
+}
 
-	FActorSpawnParameters params;
-	params.Owner = this;
-	params.Instigator = this;
+void AHellDiver::EquipStratagem(TOptional<EWeaponType> InputReturnWeapon)
+{
+    const EWeaponType PreviousWeapon = InputReturnWeapon.Get(_stateComponent->GetWeaponState());
+    if (IsThrowInProgress() || !_stateComponent->CanStartExclusiveAction() || _stateComponent->IsCheckingMap()
+        || _stateComponent->IsCookingGrenade() || (IsValid(_heldThrowable) && PreviousWeapon != EWeaponType::Grenade))
+        return;
 
-	FTransform spawnTransform = GetHandSocketTransform();
-	_heldThrowable = GetWorld()->SpawnActor<AStratagem>(selectedStratagem, spawnTransform, params);
+    const int32 SlotIndex = _stratagemComponent->GetSelectedStratagemSlot();
+    const TSubclassOf<AStratagem> StratagemClass = _stratagemComponent->GetSelectedStratagemClass();
+    if (!StratagemClass || _stratagemComponent->IsStratagemOnCooldown(SlotIndex))
+        return;
 
-	if (_heldThrowable)
-	{
-		_heldThrowable->AttachToHand(TEXT("cc_weaponbone_r_socket"));
-	}
+    FActorSpawnParameters Params;
+    Params.Owner = this;
+    Params.Instigator = this;
+    Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    auto* Device = GetWorld()->SpawnActor<AStratagem>(StratagemClass, GetHandSocketTransform(), Params);
+    if (!IsValid(Device))
+        return;
 
+    if (IsValid(_heldThrowable))
+        _heldThrowable->Destroy(); // Stow the unprimed grenade without spending stock.
+    _heldThrowable = Device;
+    HeldStratagemSlot = SlotIndex;
+    StratagemReturnWeapon = PreviousWeapon;
+    if (!InputReturnWeapon.IsSet())
+        UnequipGun();
+    _stateComponent->SetWeaponState(EWeaponType::StratagemDevice);
+    Device->AttachToHand(TEXT("cc_weaponbone_r_socket"));
+}
+
+void AHellDiver::ConsumeGrenade()
+{
+    _curGrenade = FMath::Max(0, _curGrenade - 1);
+    _grenadeChanged.Broadcast(_curGrenade, _maxGrenade);
+}
+
+void AHellDiver::OnHeldGrenadeExpired(ATimedGrenadeBase* Grenade)
+{
+    if (_heldThrowable != Grenade)
+        return;
+
+    _heldThrowable = nullptr;
+    _stateComponent->SetCookingGrenade(false);
+    StopThrowPreview();
+    FinishThrow(true, false);
+    ConsumeGrenade();
+    RestoreAfterThrow(EWeaponType::Grenade);
+}
+
+FVector AHellDiver::GetThrowDirection() const
+{
+    FRotator Rotation = GetControlRotation();
+    Rotation.Pitch += 20.f;
+    return Rotation.Vector();
 }
 
 void AHellDiver::OnThrowReleased()
 {
-	if (_heldThrowable)
-	{
-		FRotator throwRot = GetControlRotation();
-		throwRot.Pitch += 20.0f; // ≈ı√¥ ∞¢µµ
-		FVector throwDirection = throwRot.Vector();
+    AThrowable* Throwable = PendingThrowable.Get();
+    if (!IsValid(Throwable) || Throwable != _heldThrowable || ReleasedThrowable != EWeaponType::None)
+        return;
 
-		_heldThrowable->Throw(throwDirection); // AThrowable ±‚π› «‘ºˆ »£√‚
+    const bool bIsGrenade = Throwable->IsA<ATimedGrenadeBase>();
+    const int32 SlotIndex = HeldStratagemSlot;
+    if (!bIsGrenade)
+    {
+        const TArray<FStratagemSlot>& Slots = _stratagemComponent->GetStratagemSlots();
+        if (!Slots.IsValidIndex(SlotIndex) || Slots[SlotIndex].StratagemClass.Get() != Throwable->GetClass()
+            || _stratagemComponent->IsStratagemOnCooldown(SlotIndex))
+            return;
+    }
 
-        auto grenade = Cast<ATimedGrenadeBase>(_heldThrowable);
-		_heldThrowable = nullptr;
+    // Ìì®Ï¶àÍ∞Ä Ïù¥ÎØ∏ ÎßåÎ£åÎêòÎ©¥ ThrowÏóêÏÑú ÏÜê Ìè≠Î∞úÏùÑ Ï≤òÎ¶¨ÌïúÎã§. Ïã§Ï†ú Î∞úÏÇ¨Ïóê ÏÑ±Í≥µÌïú Í≤ΩÏö∞Îßå Ïó¨Í∏∞ÏÑú Ï∞®Í∞êÌïúÎã§.
+    if (!Throwable->Throw(GetThrowDirection()))
+        return;
 
-        if (grenade) // ºˆ∑˘≈∫¿Ã∏È «—∞≥ ¬˜∞®
-        {
-            _curGrenade--;
+    _heldThrowable = nullptr;
+    PendingThrowable.Reset();
+    ReleasedThrowable = bIsGrenade ? EWeaponType::Grenade : EWeaponType::StratagemDevice;
+    HeldStratagemSlot = INDEX_NONE;
+    if (bIsGrenade)
+    {
+        _stateComponent->SetCookingGrenade(false);
+        ConsumeGrenade();
+    }
+    else
+    {
+        _stratagemComponent->CommitStratagemUse(SlotIndex);
+    }
+}
 
-            if (_grenadeChanged.IsBound())
-                _grenadeChanged.Broadcast(_curGrenade, _maxGrenade);
-		    //ºˆ∑˘≈∫¿Ã∂Û∏È ªÛ≈¬∏¶ πŸ≤‹« ø‰æ¯¥Ÿ ±◊∑π≥◊¿ÃµÂ ªÛ≈¬ø°º≠ ¥ŸΩ√ ±◊∑π≥◊¿ÃµÂ∑Œ µπæ∆∞°∏È µ»¥Ÿ.
-        }
+void AHellDiver::RestoreAfterThrow(EWeaponType Used)
+{
+    if (!_stateComponent->IsActionable())
+        return;
 
-		if (_stratagemComponent) // «ˆ¿Á ¿Â¬¯«— Ω∫∆Æ∂Û≈∏¡™ ªÁøÎ ƒ≈∏¿” ∞ªΩ≈
-		{
-			_stratagemComponent->CommitStratagemUse();
-            //Ω∫∆Æ∂Û≈∏¡™¿Ã∂Û∏È ≥°≥µ¿ª∂ß ø¯∑° ªÛ≈¬∑Œ µπæ∆∞°æﬂ«—¥Ÿ. 
-           
-		}
-        //ø¯ªÛ≈¬∑Œ µπ∏∞¥Ÿ ºˆ∑˘≈∫¿Ã∂Û∏È ªı∑ŒøÓ ºˆ∑˘≈∫¿ª º’ø° ¡„∞Ì 
-        //√—¿Ãø¥¥Ÿ∏È ¥ŸΩ√ ±◊√—¿ª µÈ∞‘µ«µµ∑œ «—¥Ÿ.
+    const EWeaponType ReturnWeapon = Used == EWeaponType::StratagemDevice
+        ? StratagemReturnWeapon : EWeaponType::Grenade;
+    if (Used == EWeaponType::StratagemDevice)
+        StratagemReturnWeapon = EWeaponType::None;
+
+    if (ReturnWeapon == EWeaponType::Grenade && LoadGrenadeInHand())
+    {
+        _stateComponent->SetWeaponState(EWeaponType::Grenade);
+        return;
+    }
+
+    _stateComponent->SetWeaponState(EWeaponType::None);
+    if (ReturnWeapon == EWeaponType::Gun || ReturnWeapon == EWeaponType::Grenade)
         BackupLastState();
-	}
 }
 
 void AHellDiver::UpdateThrowSpline()
 {
-	if (!_heldThrowable || !_trajectorySpline)
-		return;
+    if (!IsValid(_heldThrowable) || !_trajectorySpline)
+    {
+        StopThrowPreview();
+        return;
+    }
 
-	const FVector start = GetHandSocketTransform().GetLocation();
-	const FRotator throwRot = GetControlRotation() + FRotator(20.f, 0.f, 0.f);
-    const float power = GetStatComponent()->GetPower();
-	const FVector velocity = throwRot.Vector() * power;
+    const UProjectileMovementComponent* Movement = _heldThrowable->GetProjectileMovement();
+    const USkeletalMeshComponent* ThrowableMesh = _heldThrowable->GetMesh();
+    if (!Movement || !ThrowableMesh)
+        return;
 
-	FPredictProjectilePathParams params;
-	params.StartLocation = start;
-	params.LaunchVelocity = velocity;
-	params.bTraceWithCollision = false;
-	params.ProjectileRadius = 5.0f;
-	params.MaxSimTime = 1.5f;
-	params.SimFrequency = 15.f;
-	params.OverrideGravityZ = -980.f; // Match gravity
-	params.TraceChannel = ECC_Visibility;
+    // Ïã§Ï†ú Ìà¨Ï≤ôÎ¨ºÏùò ÏúÑÏπòÏôÄ ÏÜçÎèÑÏóêÏÑú ÏãúÏûëÌïòÍ≥† Î¨ºÏ≤¥ Ï±ÑÎÑêÍ≥º Ï∂©Îèå ÏùëÎãµÎèÑ Í≥µÏú†ÌïúÎã§.
+    FVector Position = _heldThrowable->GetActorLocation();
+    FVector Velocity = _heldThrowable->GetThrowVelocity(GetThrowDirection());
+    const FVector Gravity(0., 0., Movement->GetGravityZ());
+    const double Radius = FMath::Max(2., ThrowableMesh->Bounds.BoxExtent.GetMin());
+    const FCollisionShape Shape = FCollisionShape::MakeSphere(Radius);
+    const FCollisionResponseParams Response(ThrowableMesh->GetCollisionResponseToChannels());
+    constexpr double Step = 1. / 30.;
+    constexpr int32 SampleCount = 45;
 
-	FPredictProjectilePathResult result;
-    UGameplayStatics::PredictProjectilePath(GetWorld(), params, result);
+    FCollisionQueryParams Query(SCENE_QUERY_STAT(ThrowPreview), false, _heldThrowable);
+    FCollisionQueryParams IgnoreOwnerQuery = Query;
+    IgnoreOwnerQuery.AddIgnoredActor(this);
+    _trajectorySpline->ClearSplinePoints(false);
+    _trajectorySpline->AddSplinePoint(Position, ESplineCoordinateSpace::World, false);
+    for (int32 Index = 0; Index < SampleCount; ++Index)
+    {
+        FVector NextVelocity = Velocity + Gravity * Step;
+        if (Movement->MaxSpeed > 0.f)
+            NextVelocity = NextVelocity.GetClampedToMaxSize(Movement->MaxSpeed);
+        const FVector Next = Position + (Velocity + NextVelocity) * (0.5 * Step);
+        FHitResult Hit;
+        if (GetWorld()->SweepSingleByChannel(Hit, Position, Next, FQuat::Identity, ThrowableMesh->GetCollisionObjectType(),
+            Shape, Index * Step < AThrowable::OwnerCollisionGraceTime ? IgnoreOwnerQuery : Query, Response))
+        {
+            _trajectorySpline->AddSplinePoint(Hit.Location, ESplineCoordinateSpace::World, false);
+            break;
+        }
 
-	_trajectorySpline->ClearSplinePoints();
+        _trajectorySpline->AddSplinePoint(Next, ESplineCoordinateSpace::World, false);
+        Position = Next;
+        Velocity = NextVelocity;
+    }
 
-	for (const auto& point : result.PathData)
-	{
-		_trajectorySpline->AddSplinePoint(point.Location, ESplineCoordinateSpace::World);
-	}
-	_trajectorySpline->UpdateSpline();
-
-
+    _trajectorySpline->UpdateSpline();
     DrawThrowSplineMeshes();
 }
 
 void AHellDiver::ClearThrowSpline()
 {
-	// ±À¿˚ Ω√∞¢»≠ ¡¶∞≈
-	for (USplineMeshComponent* mesh :_trajectoryMeshPool)
-	{
-		if (mesh)
-		{
-			mesh->DestroyComponent();
-		}
-	}
-	_trajectoryMeshPool.Empty();
+    for (USplineMeshComponent* Segment : _trajectoryMeshPool)
+        Segment->SetVisibility(false);
 
-	// ∆˜¿Œ∆Æµµ ¡¶∞≈
-	if (_trajectorySpline)
-	{
-		_trajectorySpline->ClearSplinePoints();
-	}
+    if (_trajectorySpline)
+        _trajectorySpline->ClearSplinePoints();
 }
 
 void AHellDiver::DrawThrowSplineMeshes()
 {
-	if (!_trajectoryMesh || !_trajectoryMaterial || !_trajectorySpline)
-		return;
+    if (!_trajectoryMesh || !_trajectoryMaterial || !_trajectorySpline)
+        return;
 
-	// ±‚¡∏ ±À¿˚ ∏ﬁΩ¨ ¡§∏Æ
-	for (USplineMeshComponent* mesh : _trajectoryMeshPool)
-	{
-        if (mesh)
+    const int32 Segments = FMath::Max(0, _trajectorySpline->GetNumberOfSplinePoints() - 1);
+    for (int32 Index = 0; Index < Segments; ++Index)
+    {
+        if (!_trajectoryMeshPool.IsValidIndex(Index))
         {
-            mesh->DestroyComponent();
+            auto* Segment = NewObject<USplineMeshComponent>(this);
+            Segment->SetMobility(EComponentMobility::Movable);
+            Segment->SetupAttachment(_trajectorySpline);
+            Segment->SetStaticMesh(_trajectoryMesh);
+            Segment->SetMaterial(0, _trajectoryMaterial);
+            Segment->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Segment->SetCastShadow(false);
+            Segment->SetStartScale(FVector2D(.2f, .2f));
+            Segment->SetEndScale(FVector2D(.2f, .2f));
+            Segment->RegisterComponent();
+            _trajectoryMeshPool.Add(Segment);
         }
-	}
-	_trajectoryMeshPool.Empty();
 
-	const int32 pointCount = _trajectorySpline->GetNumberOfSplinePoints();
-    const int32 skipCount = 2; // æ’¬  2∞≥ ±∏∞£¿∫ Ω√∞¢»≠ ª˝∑´
-	for (int32 i = skipCount; i < pointCount - 1; ++i)
-	{
-		const FVector start = _trajectorySpline->GetLocationAtSplinePoint(i, ESplineCoordinateSpace::Local);
-		const FVector startTangent = _trajectorySpline->GetTangentAtSplinePoint(i, ESplineCoordinateSpace::Local);
-		const FVector end = _trajectorySpline->GetLocationAtSplinePoint(i + 1, ESplineCoordinateSpace::Local);
-		const FVector endTangent = _trajectorySpline->GetTangentAtSplinePoint(i + 1, ESplineCoordinateSpace::Local);
+        USplineMeshComponent* Segment = _trajectoryMeshPool[Index];
+        Segment->SetStartAndEnd(
+            _trajectorySpline->GetLocationAtSplinePoint(Index, ESplineCoordinateSpace::Local),
+            _trajectorySpline->GetTangentAtSplinePoint(Index, ESplineCoordinateSpace::Local),
+            _trajectorySpline->GetLocationAtSplinePoint(Index + 1, ESplineCoordinateSpace::Local),
+            _trajectorySpline->GetTangentAtSplinePoint(Index + 1, ESplineCoordinateSpace::Local));
+        Segment->SetVisibility(true);
+    }
 
-		USplineMeshComponent* mesh = NewObject<USplineMeshComponent>(this);
-		mesh->SetMobility(EComponentMobility::Movable);
-		mesh->AttachToComponent(_trajectorySpline, FAttachmentTransformRules::KeepRelativeTransform);
-		mesh->RegisterComponent();
-        mesh->SetCastShadow(false);
-		mesh->SetStaticMesh(_trajectoryMesh);
-		mesh->SetMaterial(0, _trajectoryMaterial);
-		mesh->SetStartAndEnd(start, startTangent, end, endTangent);
-
-		mesh->SetStartScale(FVector2D(0.2f, 0.2f));
-		mesh->SetEndScale(FVector2D(0.2f, 0.2f));
-
-		_trajectoryMeshPool.Add(mesh);
-	}
+    for (int32 Index = Segments; Index < _trajectoryMeshPool.Num(); ++Index)
+        _trajectoryMeshPool[Index]->SetVisibility(false);
 }
 
 void AHellDiver::UpdateRotationSettings()
@@ -404,23 +489,20 @@ void AHellDiver::SetDefaultMove()
 
 void AHellDiver::StartThrowPreview()
 {
-    _isPreviewingThrow = true;
-    if (_throwPreviewTimer.IsValid())
+    if (_isPreviewingThrow || !IsValid(_heldThrowable))
         return;
+
+    _isPreviewingThrow = true;
     GetWorldTimerManager().SetTimer(_throwPreviewTimer, this, &AHellDiver::UpdateThrowSpline, 0.05f, true);
+    UpdateThrowSpline();
 }
 
 void AHellDiver::StopThrowPreview()
 {
     _isPreviewingThrow = false;
-
-    GetWorldTimerManager().ClearTimer(_throwPreviewTimer);
+    if (GetWorld())
+        GetWorldTimerManager().ClearTimer(_throwPreviewTimer);
     ClearThrowSpline();
-
-    if (_heldThrowable)
-    {
-        //_heldThrowable = nullptr;
-    }
 }
 
 bool AHellDiver::AttackMelee()
@@ -526,40 +608,90 @@ void AHellDiver::FinishProne()
 
 void AHellDiver::Rolling()
 {
-    //∑—∏µ¿ª «“∂ß øﬁ¬ ¿∏∑Œ∞°¥Ÿ∞° ∑—∏µ¿ª«œ∏È »≠∏È¿« ¡§∏È¿ªπŸ∂Û∫∏∏Á øﬁ¬ ¿∏∑Œ ∂ŸæÓæﬂ«—¥Ÿ
-    //¡Ô Ω√¿¸ ¡˜¿¸ø° æ◊≈Õ∞° ≈∞¿‘∑¬¿ª πﬁ¿∫ πŸ∂Û∫ª πÊ«‚¿ª  πŸ∂Û∫∏∏Á ±◊ªÛ≈¬∑Œ æ˛µÂ∏≤ªÛ≈¬∑Œ µ«æﬂ«—¥Ÿ.
-    // «œ¡ˆ∏∏ ±◊πÊ«‚¿∏∑Œ æ˛µÂ∏Æ∞‘µ»¥Ÿ ¿Ã∑Ø∏Èæ»µ»¥Ÿ. πÊπ˝¿ª √£æ∆∫∏¿⁄.
-    if (this->CanJump() == false)
-        return;
-    if (_stateComponent->IsRolling())
-        return;
-    if (_stateComponent->StartRolling()==false)
-        return;
-    Jump();
-    StartProne();
-    FVector forward;
-    if (_vertical == 0 && _horizontal == 0)
+    StartDodge(FVector2D(_horizontal, _vertical));
+}
+
+// ƒ´∏ﬁ∂Û ±‚¡ÿ ¿Ãµø ¿‘∑¬¿ª »∏«« Ω√¿€ «¡∑π¿”ø° ∞Ì¡§«œ∞Ì ∞¯¡ﬂø°º≠ «¡∑– ≥Ù¿Ã¿« ƒ∏Ω∂¿ª ¿˚øÎ«—¥Ÿ.
+bool AHellDiver::StartDodge(const FVector2D& MoveInput)
+{
+    auto* Movement = GetCharacterMovement();
+    if (!_stateComponent->IsRolling())
     {
-        forward = GetActorForwardVector();
+        ClearDodge();
     }
-    else
+    if (!_proningStance || MoveInput.ContainsNaN() || !Movement->IsMovingOnGround() || Movement->JumpZVelocity <= 0.f
+        || !_stateComponent->StartRolling())
     {
-
-        forward = GetActorForwardVector() * _vertical + GetActorRightVector() * _horizontal;
+        return false;
     }
-    forward.Normalize();
-    SetActorRotation(forward.ToOrientationQuat());
-    float forwardBoost = 500.0f; 
-    FVector boost = forward * forwardBoost;
 
-    // 4. «ˆ¿Á Velocityø° ¥ı«ÿ¡‹
-    GetCharacterMovement()->Velocity += boost;
+    // The dive animations face the starting camera yaw, even when the capsule travels sideways.
+    DodgeFacingYaw = GetControlRotation().Yaw;
+    const FRotator Facing(0.f, DodgeFacingYaw, 0.f);
+    const FVector2D Direction = MoveInput.IsNearlyZero(.01) ? FVector2D(0., 1.) : MoveInput.GetSafeNormal();
+    DodgeDirection = Facing.RotateVector(FVector(Direction.Y, Direction.X, 0.));
 
+    bDodgeLanded = false;
+    bDodgeSavedControllerYaw = bUseControllerRotationYaw;
+    bDodgeSavedDesiredRotation = Movement->bUseControllerDesiredRotation;
+    bDodgeSavedOrientToMovement = Movement->bOrientRotationToMovement;
+    bUseControllerRotationYaw = false;
+    Movement->bUseControllerDesiredRotation = false;
+    Movement->bOrientRotationToMovement = false;
+    SetActorRotation(Facing);
+
+    DodgeStartMeshZ = GetMesh()->GetRelativeLocation().Z;
+    DodgeCollisionBlendElapsed = 0.f;
+    // Shrink around the same center. Moving the capsule down here would erase
+    // the extra clearance at the bottom of the dive.
+    GetCapsuleComponent()->SetCapsuleSize(_proningStance->_capsuleRadius, _proningStance->_capsuleHalfHeight);
+
+    ConsumeMovementInputVector();
+    constexpr double DodgeSpeed = 500.;
+    LaunchCharacter(DodgeDirection * DodgeSpeed + FVector(0., 0., Movement->JumpZVelocity), true, true);
+    Movement->SetMovementMode(MOVE_Falling);
+    return true;
 }
 
 void AHellDiver::FinishRolling()
 {
+    if (bDodgeLanded)
+    {
+        ClearDodge();
+    }
+}
 
+void AHellDiver::ClearDodge()
+{
+    if (DodgeDirection.IsNearlyZero())
+    {
+        return;
+    }
+
+    GetWorldTimerManager().ClearTimer(_rollingTimerHandle);
+    auto* Movement = GetCharacterMovement();
+    const bool bEnterProne = bDodgeLanded && _stateComponent->IsRolling() && _stateComponent->IsActionable()
+        && _stateComponent->GetCharacterState() == ECharacterState::Proning;
+
+    if (bEnterProne)
+    {
+        // Prone uses the direction in which the body was thrown as its heading.
+        SetActorRotation(DodgeDirection.Rotation());
+    }
+    else
+    {
+        Movement->ClearAccumulatedForces();
+        if (!bDodgeLanded && _stateComponent->IsActionable())
+        {
+            SetCollisionState(_stateComponent->GetCharacterState());
+        }
+    }
+
+    bUseControllerRotationYaw = bEnterProne ? false : bDodgeSavedControllerYaw;
+    Movement->bUseControllerDesiredRotation = bEnterProne ? false : bDodgeSavedDesiredRotation;
+    Movement->bOrientRotationToMovement = bEnterProne || bDodgeSavedOrientToMovement;
+    DodgeDirection = FVector::ZeroVector;
+    bDodgeLanded = false;
     _stateComponent->FinishRolling();
 }
 
@@ -609,7 +741,25 @@ void AHellDiver::InitWeapon()
 void AHellDiver::EquipGun(int32 index)
 {
     _invenComponent->EquipGun(index);
+    _stateComponent->SetEquipIndex(index);
     _stateComponent->SetWeaponState(EWeaponType::Gun);
+    SaveLastState(index);
+    switch (index)
+    {
+    case 0:
+        ChangeAnimLayer(_rifleAnimLayer);
+        break;
+    case 1:
+        ChangeAnimLayer(_pistolAnimLayer);
+        break;
+    case 2:
+        ChangeAnimLayer(_rifleAnimLayer);
+        break;
+    case 3:
+        ChangeAnimLayer(_defaultAnimLayer);
+        break;
+    }
+    
 }
 
 void AHellDiver::PickupGun(AGunBase* gun)
@@ -620,8 +770,7 @@ void AHellDiver::PickupGun(AGunBase* gun)
     gun->SetOwner(this);
     gun->InitializeGun();
     _invenComponent->SetGun(gun); // æ»∫•≈‰∏Æ ΩΩ∑‘ ∞¸∏Æ
-    _invenComponent->EquipGun(index);
-    _stateComponent->SetWeaponState(EWeaponType::Gun);
+    EquipGun(index);
 }
 
 bool AHellDiver::CommitWeaponChange(int32 index)
@@ -634,6 +783,8 @@ bool AHellDiver::CommitWeaponChange(int32 index)
     {
         _heldThrowable->Destroy();
         _heldThrowable = nullptr;
+        HeldStratagemSlot = INDEX_NONE;
+        StopThrowPreview();
     
     }
 
@@ -675,37 +826,34 @@ AGunBase* AHellDiver::GetEquippedGun()
 
 void AHellDiver::UnequipGun()
 {
+    if (AGunBase* Gun = _invenComponent->GetEquippedGun(); IsValid(Gun))
+    {
+        SaveLastState(_stateComponent->GetEquipIndex());
+        if (_stateComponent->IsReloading())
+            Gun->CancelReload();
+        Gun->DeactivateGun();
+        _invenComponent->PutBackWeapon(Gun);
+        OnPreSwitchGun(Gun);
+    }
 
-    // ¿Ã¿¸ √— ∫Ò»∞º∫»≠
-    auto prevGun = _invenComponent->GetEquippedGun();
-    prevGun->DeactivateGun();
-    _invenComponent->PutBackWeapon(prevGun);
-    OnPreSwitchGun(prevGun);
-    _cachedHelldiverAnimInterface->SetWeaponOffset(FTransform(), false);
+    _invenComponent->ClearEquippedGun();
+    _stateComponent->SetFiring(false);
+    _stateComponent->SetAiming(false);
+    _stateComponent->SetWeaponState(EWeaponType::None);
+    if (auto* Anim = Cast<IHelldiverAnimInterface>(GetMesh()->GetAnimInstance()))
+        Anim->SetWeaponOffset(FTransform::Identity, false);
+    TryChangeLayer(3);
 }
 
 void AHellDiver::SaveLastState(int32 index)
 {
     _lastState = index;
-
 }
 
 void AHellDiver::BackupLastState()
 {
-    switch (_lastState)
-    {
-    case 0:
-    case 1:
-    case 2:
-    {
+    if (_lastState != INDEX_NONE)
         SwitchGun(_lastState);
-    }
-    break;
-    case 3:
-    default:
-        EquipGrenade();
-        break;
-    }
 }
 
 void AHellDiver::StartFiring()
@@ -719,7 +867,8 @@ void AHellDiver::StartFiring()
 void AHellDiver::StopFiring()
 {
     _stateComponent->SetFiring(false);
-    _invenComponent->GetEquippedGun()->StopFire();
+    if (AGunBase* Gun = _invenComponent->GetEquippedGun(); IsValid(Gun))
+        Gun->StopFire();
 }
 
 void AHellDiver::StartAiming()
@@ -734,7 +883,8 @@ void AHellDiver::StartAiming()
 void AHellDiver::StopAiming()
 {
     _stateComponent->SetAiming(false);
-    _invenComponent->GetEquippedGun()->StopAiming();
+    if (AGunBase* Gun = _invenComponent->GetEquippedGun(); IsValid(Gun))
+        Gun->StopAiming();
 }
 
 void AHellDiver::Reload()
@@ -754,7 +904,8 @@ void AHellDiver::Reload()
     //    if (reloadBackpack->GetCurBulletCount() <= 0) return;   // »§¿∫ ∞°πÊø° √—æÀ¿Ã æ¯¿∏∏È ∏Æ≈œ
     //}
 
-    equippedGun->Reload();
+    if (IsValid(equippedGun))
+        equippedGun->Reload();
 }
 
 bool AHellDiver::CanReloadUsingBackpack()
@@ -836,8 +987,85 @@ void AHellDiver::MotionChangeFinish()
 
 }
 
+// »∏««∑Œ ¬¯¡ˆ«œ∏È ¿Ãµø √Êµπ ªÛ≈¬∏¶ «¡∑–ø° ø¨∞·«œ∞Ì æ÷¥œ∏ﬁ¿Ãº« ¡æ∑·±Ó¡ˆ »∏«« ¥‹∞Ë∏¶ ±∏∫–«—¥Ÿ.
+void AHellDiver::OnMovementModeChanged(EMovementMode PreviousMovementMode, uint8 PreviousCustomMode)
+{
+    Super::OnMovementModeChanged(PreviousMovementMode, PreviousCustomMode);
+    if (GetCharacterMovement()->IsFalling())
+    {
+        bAwaitingLandingNoise = true;
+    }
+}
+
+void AHellDiver::ReportMovementNoise(bool bLanding)
+{
+    if (!GetWorld() || !GetWorld()->IsGameWorld() || _stateComponent->GetLifeState() != ELifeState::Alive)
+    {
+        return;
+    }
+
+    const UCharacterMovementComponent* Movement = GetCharacterMovement();
+    if (!Movement->IsMovingOnGround())
+    {
+        return;
+    }
+    if (bLanding)
+    {
+        // The graph can evaluate the contact visually before or after the physical landing.
+        if (bAwaitingLandingNoise)
+        {
+            ReportLandingNoise(300.f);
+        }
+        return;
+    }
+
+    const double Speed = Movement->Velocity.Size2D();
+    const double Now = GetWorld()->GetTimeSeconds();
+    if (_stateComponent->IsRolling() || Speed < 25.0 || Now - LastFootstepNoiseTime < .12)
+    {
+        return;
+    }
+
+    float Loudness = 1.1f;
+    switch (_stateComponent->GetCharacterState())
+    {
+        case ECharacterState::Sprinting: Loudness = 1.65f; break;
+        case ECharacterState::Crouching: Loudness = .50f; break;
+        case ECharacterState::Proning: Loudness = .32f; break;
+        case ECharacterState::Standing: break;
+        default: return;
+    }
+    const double SpeedScale = FMath::Clamp(Speed / FMath::Max<double>(Movement->GetMaxSpeed(), 1.0), .55, 1.0);
+    LastFootstepNoiseTime = Now;
+    MakeSound(Loudness * static_cast<float>(SpeedScale), TEXT("Footstep"));
+    if (FootstepSound && GetNetMode() != NM_DedicatedServer)
+    {
+        UGameplayStatics::PlaySoundAtLocation(this, FootstepSound, GetNavAgentLocation(),
+            FMath::Clamp(Loudness * static_cast<float>(SpeedScale), .25f, 1.f),
+            FMath::FRandRange(.93f, 1.07f), 0.f, MovementSoundAttenuation);
+    }
+}
+
+void AHellDiver::ReportLandingNoise(float DownwardSpeed)
+{
+    bAwaitingLandingNoise = false;
+    const bool bDive = _stateComponent->IsRolling();
+    if (_stateComponent->GetLifeState() == ELifeState::Alive && (bDive || DownwardSpeed >= 120.f))
+    {
+        const float Loudness = FMath::Clamp(DownwardSpeed / 400.f, bDive ? 1.35f : .65f, 1.75f);
+        MakeSound(Loudness, TEXT("Landing"));
+        if (LandingSound && GetWorld() && GetWorld()->IsGameWorld() && GetNetMode() != NM_DedicatedServer)
+        {
+            UGameplayStatics::PlaySoundAtLocation(this, LandingSound, GetNavAgentLocation(),
+                FMath::Clamp(Loudness, .5f, 1.f), 1.f, 0.f, MovementSoundAttenuation);
+        }
+    }
+}
+
 void AHellDiver::Landed(const FHitResult& Hit)
 {
+    // Sequence Evaluators and Blend Space Evaluators may teleport over animation notifies.
+    ReportLandingNoise(-GetCharacterMovement()->Velocity.Z);
     Super::Landed(Hit);
 
     float zVelocity = GetCharacterMovement()->Velocity.Z;
@@ -847,11 +1075,17 @@ void AHellDiver::Landed(const FHitResult& Hit)
     UE_LOG(LogTemp, Log, TEXT("Landing Z Velocity: %f"), zVelocity);
     
     //∑—∏µ¡ﬂ¿Ã∂Û∏È ∞≈¿« ∆Ú¡ˆø°º≠ ∂Ÿæ˙¥Ÿ∏È ∆Úπ¸«œ∞‘ ≥°≥™∞Ì æ∆¥œ∂Û∏È ≥∑¿∫ ≥Ù¿Ãø°º≠µµ ≥Ù¿∫ √Ê∞›¿ª ¿‘¥¬¥Ÿ.
-    if (_stateComponent->IsRolling())
+    if (_stateComponent->LandDodge())
     {
-        GetWorld()->GetTimerManager().SetTimer(
-            _rollingTimerHandle, this, &AHellDiver::FinishRolling, 0.2f, false);
-        if (zVelocity < -600.f) return;
+        bDodgeLanded = true;
+        Proning();
+        auto* Movement = GetCharacterMovement();
+        Movement->Velocity.X = 0.;
+        Movement->Velocity.Y = 0.;
+        GetWorldTimerManager().SetTimer(_rollingTimerHandle, this, &AHellDiver::FinishRolling, .2f, false);
+
+        // A normal dive absorbs its own landing. A long fall can still hurt the player.
+        if (zVelocity >= -600.f) return;
     }
     else if(_stateComponent->GetCharacterState() == ECharacterState::Standing || _stateComponent->GetCharacterState() == ECharacterState::Sprinting)
     {
@@ -979,32 +1213,116 @@ FRotator AHellDiver::Focusing()
 
 void AHellDiver::Throwing()
 {
-    if (_stateComp->ActionBegin() == false)
+    UAnimInstance* Anim = GetMesh() ? GetMesh()->GetAnimInstance() : nullptr;
+    if (IsThrowInProgress() || !IsValid(_heldThrowable) || !_throwingMontage || !Anim
+        || !_stateComponent->CanStartExclusiveAction() || !_stateComp->ActionBegin())
         return;
-    
-    if (!_throwingMontage) return;
-    if (UCharacterAnimInstance* animInstance = Cast<UCharacterAnimInstance>(GetMesh()->GetAnimInstance()))
+
+    if (Anim->Montage_Play(_throwingMontage) <= 0.f)
     {
+        _stateComponent->ActionEnd();
+        return;
+    }
 
-        animInstance->PlayAnimMontage(_throwingMontage);
+    const FAnimMontageInstance* Instance = Anim->GetActiveInstanceForMontage(_throwingMontage);
+    if (!Instance)
+    {
+        _stateComponent->ActionEnd();
+        return;
+    }
 
-        // ¿Áª˝ »ƒ ¿ŒΩ∫≈œΩ∫ ∞°¡Æø¿±‚
-        if (FAnimMontageInstance* MontageInstance = animInstance->GetActiveInstanceForMontage(_throwingMontage))
-        {
+    PendingThrowable = _heldThrowable;
+    ThrowMontageHost = Anim;
+    ThrowMontageInstanceId = Instance->GetInstanceID();
+    ReleasedThrowable = EWeaponType::None;
+    FOnMontageEnded OnEnded;
+    OnEnded.BindUObject(this, &AHellDiver::OnThrowMontageEnded, ThrowMontageInstanceId);
+    Anim->Montage_SetEndDelegate(OnEnded, _throwingMontage);
+}
 
+bool AHellDiver::HandleThrowNotify(USkeletalMeshComponent* SkelMesh, UAnimSequenceBase* Animation,
+    const FAnimNotifyEventReference& EventReference, bool bRelease)
+{
+    if (Animation != _throwingMontage)
+        return IsThrowInProgress(); // Îã§Î•∏ ÎèôÏûëÏùò ÏßÄÏó∞ ÎÖ∏Ìã∞ÌååÏù¥Í∞Ä ÌòÑÏû¨ Ìà¨Ï≤ôÏùÑ Ï¢ÖÎ£åÌïòÏßÄ ÏïäÍ≤å ÌïúÎã§.
 
-            if (_reservedFunction.IsBound())
-                _reservedFunction.Unbind();
-            _reservedFunction.BindUObject(this, &AHellDiver::OnThrowReleased);
-
-
-            UE_LOG(LogTemp, Error, TEXT("Success to get MontageInstance for %s"), *_throwingMontage->GetName());
-        }
+    UAnimInstance* Anim = ThrowMontageHost.Get();
+    const auto* Context = EventReference.GetContextData<UE::Anim::FAnimNotifyMontageInstanceContext>();
+    if (IsThrowInProgress() && SkelMesh == GetMesh() && Anim && Anim == SkelMesh->GetAnimInstance()
+        && Context && Context->MontageInstanceID == ThrowMontageInstanceId && _stateComponent->IsActionable())
+    {
+        if (bRelease)
+            OnThrowReleased();
         else
-        {
-            UE_LOG(LogTemp, Error, TEXT("Failed to get MontageInstance for %s"), *_throwingMontage->GetName());
-        }
+            FinishThrow(true);
+    }
+    return true;
+}
 
+void AHellDiver::ActionEnd()
+{
+    if (IsThrowInProgress())
+    {
+        FinishThrow(true);
+        return;
+    }
+
+    Super::ActionEnd();
+}
+
+void AHellDiver::OnThrowMontageEnded(UAnimMontage* Montage, bool bInterrupted, int32 InstanceId)
+{
+    if (Montage == _throwingMontage && ThrowMontageInstanceId == InstanceId)
+        FinishThrow(false);
+}
+
+void AHellDiver::FinishThrow(bool bStopMontage, bool bRestoreEquipment)
+{
+    if (!IsThrowInProgress())
+        return;
+
+    const int32 InstanceId = ThrowMontageInstanceId;
+    UAnimInstance* Anim = ThrowMontageHost.Get();
+    const EWeaponType Used = ReleasedThrowable;
+    ThrowMontageInstanceId = INDEX_NONE;
+    ThrowMontageHost.Reset();
+    PendingThrowable.Reset();
+    ReleasedThrowable = EWeaponType::None;
+    _stateComponent->ActionEnd();
+
+    if (FAnimMontageInstance* Instance = bStopMontage && Anim ? Anim->GetMontageInstanceForID(InstanceId) : nullptr)
+        Instance->Stop(FAlphaBlend(.25f), true);
+
+    if (bRestoreEquipment && Used != EWeaponType::None)
+        RestoreAfterThrow(Used);
+}
+
+void AHellDiver::CleanupHeldThrow(bool bDropLitGrenade)
+{
+    FinishThrow(true, false);
+    StopThrowPreview();
+    AThrowable* Throwable = _heldThrowable;
+    _heldThrowable = nullptr;
+    HeldStratagemSlot = INDEX_NONE;
+    StratagemReturnWeapon = EWeaponType::None;
+    _stateComponent->SetCookingGrenade(false);
+    const EWeaponType HeldType = _stateComponent->GetWeaponState();
+    if (HeldType == EWeaponType::Grenade || HeldType == EWeaponType::StratagemDevice)
+        _stateComponent->SetWeaponState(EWeaponType::None);
+
+    if (!IsValid(Throwable))
+        return;
+
+    if (auto* Grenade = Cast<ATimedGrenadeBase>(Throwable); bDropLitGrenade && Grenade && Grenade->IsFuseLit())
+    {
+        ConsumeGrenade();
+        const bool bDropped = Grenade->Throw(FVector::ZeroVector);
+        if (!bDropped && IsValid(Grenade))
+            Grenade->Destroy();
+    }
+    else
+    {
+        Throwable->Destroy();
     }
 }
 
@@ -1091,6 +1409,7 @@ void AHellDiver::Dead()
 
     UE_LOG(LogTemp, Display, TEXT("AHellDiver Dead CB : %s"), *this->GetName());
     _stateComponent->Dead();
+    CleanupHeldThrow(true);
 
     _invenComponent->DropGun(0);
     _invenComponent->DropGun(1);
@@ -1195,10 +1514,15 @@ void AHellDiver::PossessedBy(AController* NewController)
             MoveComp->AvoidanceWeight = 1.0f;
         }
     }
+    if (_invenComponent->GetGunInSlot(0))
+    {
+        EquipGun(0);
+    }
 }
 
 void AHellDiver::UnPossessed()
 {
+    CleanupHeldThrow(true);
     Super::UnPossessed();
 }
 

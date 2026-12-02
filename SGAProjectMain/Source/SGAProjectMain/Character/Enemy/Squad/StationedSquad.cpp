@@ -31,6 +31,7 @@ void AStationedSquad::RecieveDamage(float damage, float armorPen)
 		DestroyFactory();
 }
 
+// 주둔부대의 추가 생성도 공장 스포너의 공통 배치 제한과 정리를 사용한다.
 void AStationedSquad::CallRemainUnit()
 {
 	UE_LOG(LogTemp, Display, TEXT("TryAddUnit"));
@@ -42,7 +43,7 @@ void AStationedSquad::CallRemainUnit()
 		UE_LOG(LogTemp, Display, TEXT("SpawnUnit"));
 		//SpawnUnit(extra);
 		extra->SetActorRotation(this->GetActorQuat());
-		extra->GetCachedController()->RecieveTargetLoc(MakeRandomLocation());
+		extra->GetCachedController()->SetSearchOrder(MakeRandomLocation());
 		
 	}
 

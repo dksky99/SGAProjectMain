@@ -20,10 +20,19 @@ enum class ESquadState : uint8
 
 
 
+enum class EPatrolSpawnResult : uint8
+{
+    Spawned,
+    WaitingForNavigation,
+    NoReadyUnit
+};
+
 UCLASS()
+// 스폰 성공 여부와 배치 수를 명시적으로 관리해 풀 슬롯과 호출 예산을 실제 배치에 맞춰 처리한다.
 class SGAPROJECTMAIN_API AEnemySquad : public AActor
 {
 	GENERATED_BODY()
+    friend class FEnemyPoolLifecycleTest;
 	
 public:	
 	// Sets default values for this actor's properties
@@ -76,6 +85,11 @@ public:
 	void DeactivateAllUnits();
 	// 풀 안에 소환되지 않고 남은 유닛이 있는지 확인. 주둔지에서 사용.
 	class AEnemy* CheckExtraUnit();
+    int32 GetReadyUnitCount() const;
+    bool TrySpawnPooledUnit(const FVector& Location);
+    EPatrolSpawnResult TrySpawnNavigationUnit(const FVector& Origin, float PlacementRadius);
+    void BeginSpawnBatch();
+    void EndSpawnBatch();
 
 
 
@@ -96,7 +110,6 @@ public:
 protected:
 	//내부 체크용 함수. 활성화중인 유닛인지, 살아있는 유닛인지.
 	bool IsActivatedUnit(class AEnemy* unit);
-	bool IsAliveUnit(class AEnemy* unit);
 
 	//
 	FVector MakeRandomLocation();
@@ -104,6 +117,18 @@ protected:
 
 	UPROPERTY()
 	TArray<class AEnemy*> _unitPool;
+
+    bool SpawnPooledUnit(AEnemy& Unit, const FVector& Location);
+    void ClearPatrolOrder();
+    void AssignPatrolRoute(class AEnemy& Unit);
+
+    // 순찰 경로 양옆으로 목표를 배치하는 최소 간격이다. 단위는 cm다.
+    UPROPERTY(EditAnywhere, Category = "Game|Patrol", meta = (ClampMin = "0", Units = "cm"))
+    float PatrolLaneSpacing = 320.f;
+
+    float ActivePatrolLaneSpacing = 0.f;
+    int32 ActiveSpawnBatches = 0;
+    bool bPoolInitialized = false;
 
 
 	//이 부대의 병종과 수

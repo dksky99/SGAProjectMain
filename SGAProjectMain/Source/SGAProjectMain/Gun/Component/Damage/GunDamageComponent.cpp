@@ -43,9 +43,10 @@ void UGunDamageComponent::FireShot(FVector muzzleLocation, FRotator muzzleRotati
 	FVector fireDirection = muzzleRotation.Vector();
 	FVector fireLocation = muzzleLocation + fireDirection * 20.f;
 
-	if (!isAiming)
+	const float SpreadDegrees = _gun ? _gun->GetSpreadHalfAngle(isAiming) : (isAiming ? 0.f : _shakeAmount);
+	if (SpreadDegrees > 0.f)
 	{
-		fireDirection = FMath::VRandCone(fireDirection, FMath::DegreesToRadians(_shakeAmount));
+		fireDirection = FMath::VRandCone(fireDirection, FMath::DegreesToRadians(SpreadDegrees));
 	}
 
 	FRotator fireRotation = fireDirection.Rotation();

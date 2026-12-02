@@ -21,6 +21,7 @@ enum class EVaultType_C :uint8
 
 
 UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
+// Ìä∏ÎûòÎ≤ÑÏÑ§ ÌõÑÎ≥¥Î•º Ìïú Í≥≥ÏóêÏÑú Íµ¨ÏÑ±Ìï¥ Í≤ÄÏÇ¨Ìïú Í≤ΩÎ°úÏôÄ Ïã§Ï†ú Î™ΩÌÉÄÏ£ºÍ∞Ä Ïì∞Îäî ÎèÑÏ∞©Ï†êÏù¥ ÏùºÏπòÌïòÍ≤å ÌïúÎã§.
 class SGAPROJECTMAIN_API UPakourComponent : public UActorComponent
 {
 	GENERATED_BODY()
@@ -33,58 +34,54 @@ protected:
 	// Called when the game starts
 	virtual void BeginPlay() override;
 
-	UFUNCTION(BlueprintCallable)
-	void ReadyPakour(UAnimMontage* Montage, bool bInterrupted);
+    virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
-	UFUNCTION(BlueprintCallable)
-	void ActiveColNMove(UAnimMontage* Montage, bool bInterrupted);
+public:
+    virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
-	UFUNCTION(BlueprintCallable)
-	void DeactiveColNMove();
-public:	
-	// Called every frame
-	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+    UFUNCTION(BlueprintCallable)
+    void TriggerPakour();
 
-	UFUNCTION(BlueprintCallable)
-	void TriggerPakour();
+    UFUNCTION(BlueprintCallable, Category = "My Events")
+    void TryVault(EVaultType_C Type);
 
-	bool DetectWall(FVector& hitLocation, FRotator& normal);
-	void ScanWall(FVector detectLocation, FRotator reverseNormal);
-	void MeasureWall();
-	void Initialize();
-	void TryPakour();
-	UFUNCTION(BlueprintCallable, Category = "My Events")
-	void TryVault(EVaultType_C type);
-
-	class UAnimMontage* OneHandVault();
-	class UAnimMontage* TwoHandVault();
-	class UAnimMontage* FrontFlip()   ;
-	class UAnimMontage* Vault()	   ;
-	class UAnimMontage* LowMantle()   ;
-	class UAnimMontage* HighMantle()  ;
-	
-
-	FOnMontageEnded _montageEnded;
-	FOnMontageBlendingOutStarted _montageBlendOutStarted;
-
-
-	void UpdateHandIKLocation();
+    void UpdateHandIKLocation();
 
 private:
-	//∫Æ πŸ∑Œæ’. ƒ≥∏Ø≈ÕøÕ ∫Æ¿Ã ∏∏≥™¥¬ ¡ˆ¡°
-	FHitResult _facedWallHitResult;
-	//ƒ≥∏Ø≈ÕøÕ ∞°¿Â ∞°±ÓøÓ ∫Æ¿« ¿≠∫Œ∫–. º’¿ª ø√∑¡≥ı¿ª ¿Âº“
-	FHitResult _firstTopHitResult;
-	//ƒ≥∏Ø≈ÕøÕ ∞°¿Â ∏’ ∫Æ¿« ¿≠∫Œ∫–. ∫Æ¿« µŒ≤≤∏¶ æÀºˆ ¿÷∞‘µ»¥Ÿ. 
-	FHitResult _lastTopHitResult;
-	FHitResult _endOfWallHitResult;
-	//∫Æ ≥ ∏”ø° ¬¯¡ˆ«“ ¡ˆ¡°.
-	FHitResult _vaultLandingHitResult;
-	//∫Æ¿« ¡§∏È ∑Œ≈◊¿Ãº«.
-	FRotator _wallRotation;
+    friend class FParkourTraversalTest;
 
+    struct FTraversal
+    {
+        EVaultType_C Type = EVaultType_C::Vault;
+        FVector EntryFeet = FVector::ZeroVector;
+        FVector LandingFeet = FVector::ZeroVector;
+        FVector Approach = FVector::ForwardVector;
+    };
 
-	float _wallHeight;
+    void Initialize();
+    bool FindTraversal(FTraversal& Out) const;
+    bool FindTraversalLanding(const FHitResult& Wall, const FVector& IntoWall, FTraversal& Out) const;
+    bool FindWalkableFloor(const FVector& XY, double TopZ, double BottomZ, FHitResult& Floor,
+        class UPrimitiveComponent* Surface = nullptr) const;
+    bool IsCapsuleClear(const FVector& Center) const;
+    bool IsPathClear(const FVector& Start, const FVector& End) const;
+    UAnimMontage* ResolveTraversalMontage(UAnimMontage* Source);
+    void StartTraversal(const FTraversal& Traversal);
+    void OnTraversalEnded(UAnimMontage* Montage, bool bInterrupted, uint32 Request);
+    void FinishTraversal(bool bInterrupted);
+
+    FRotator _wallRotation = FRotator::ZeroRotator;
+    FTraversal ActiveTraversal;
+    TWeakObjectPtr<UAnimInstance> AnimationHost;
+    UPROPERTY(Transient)
+    TObjectPtr<UAnimMontage> ActiveMontage;
+    UPROPERTY(Transient)
+    TMap<TObjectPtr<UAnimMontage>, TObjectPtr<UAnimMontage>> ParkourMontages;
+    int32 MontageInstanceId = INDEX_NONE;
+    uint32 TraversalRequest = 0;
+    FVector StartCenter = FVector::ZeroVector;
+    float SavedRootMotionScale = 1.f;
+    ECollisionEnabled::Type SavedCollision = ECollisionEnabled::QueryAndPhysics;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Cache", meta = (AllowPrivateAccess = "true"))
 	class AHellDiver* _ownerCharacter;
@@ -114,7 +111,7 @@ private:
 	UAnimMontage* _lowMantle;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Animation", meta = (AllowPrivateAccess = "true"))
 	UAnimMontage* _highMantle;
-	bool _canPakour = true;
+
 
 
 };

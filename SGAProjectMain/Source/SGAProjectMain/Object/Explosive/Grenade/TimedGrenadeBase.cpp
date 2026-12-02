@@ -5,6 +5,7 @@
 
 #include "SGAProjectMain/SGAProjectMain.h"
 #include "../ExplosionComponent.h"
+#include "../../../Character/HellDiver/HellDiver.h"
 
 #include "Engine/EngineTypes.h"
 #include "Engine/OverlapResult.h"
@@ -21,48 +22,55 @@ ATimedGrenadeBase::ATimedGrenadeBase()
 
 void ATimedGrenadeBase::StartCookingGrenade()
 {
-	_cookedTime = GetWorld()->GetTimeSeconds();
+    if (bFuseLit || _isExploded || !GetWorld())
+        return;
+
+    // 점화가 시작되면 입력이나 몽타주가 중단되어도 같은 타이머가 계속 흐른다.
+    bFuseLit = true;
+    _cookedTime = GetWorld()->GetTimeSeconds();
+    FuseEndTime = _cookedTime + _totalFuseTime;
+    if (_totalFuseTime <= 0.f)
+    {
+        ExplodeGrenade();
+        return;
+    }
+
+    GetWorldTimerManager().SetTimer(_explosionTimerHandle, this, &ATimedGrenadeBase::ExplodeGrenade, _totalFuseTime, false);
 }
 
-void ATimedGrenadeBase::UpdateCookingGrenade()
+bool ATimedGrenadeBase::Throw(FVector Direction)
 {
-	if (IsFuseTimeRemaining() || _isExploded)
-		return;
+    if (!IsFuseLit())
+        return false;
 
-	ExplodeGrenade();
-}
+    if (!IsFuseTimeRemaining())
+    {
+        ExplodeGrenade();
+        return false;
+    }
 
-void ATimedGrenadeBase::Throw(FVector direction)
-{
-	float remainingFuseTime = GetRemainingFuseTime();
-	if (remainingFuseTime < 0)
-		ExplodeGrenade();
-	else
-		GetWorldTimerManager().SetTimer(_explosionTimerHandle, this, &ATimedGrenadeBase::ExplodeGrenade, remainingFuseTime, false);
-
-	Super::Throw(direction);
+    return Super::Throw(Direction);
 }
 
 void ATimedGrenadeBase::ExplodeGrenade()
 {
-	if (IsFuseTimeRemaining() || _isExploded)
-		return;
+    if (!IsFuseLit())
+        return;
 
-	_isExploded = true;
-
-	GetWorldTimerManager().ClearTimer(_explosionTimerHandle);  // Ÿ�̸� ����
-
-	_explosionComponent->Explode();
-
-	DestroySelf();
+    _isExploded = true;
+    GetWorldTimerManager().ClearTimer(_explosionTimerHandle);
+    if (IsValid(_owner))
+        _owner->OnHeldGrenadeExpired(this);
+    _explosionComponent->Explode();
+    DestroySelf();
 }
 
-bool ATimedGrenadeBase::IsFuseTimeRemaining()
+bool ATimedGrenadeBase::IsFuseTimeRemaining() const
 {
-	return(GetWorld()->GetTimeSeconds() - _cookedTime) < _totalFuseTime;
+    return IsFuseLit() && GetRemainingFuseTime() > 0.f;
 }
 
-float ATimedGrenadeBase::GetRemainingFuseTime()
+float ATimedGrenadeBase::GetRemainingFuseTime() const
 {
-	return _totalFuseTime - (GetWorld()->GetTimeSeconds() - _cookedTime);
+    return IsFuseLit() && GetWorld() ? FMath::Max(0.f, FuseEndTime - GetWorld()->GetTimeSeconds()) : 0.f;
 }

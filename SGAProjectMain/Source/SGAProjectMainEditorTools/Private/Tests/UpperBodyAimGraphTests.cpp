@@ -3,6 +3,10 @@
 #include "Misc/AutomationTest.h"
 #include "../AnimGraphNode_UpperBodyAim.h"
 #include "AnimGraphNode_LegIK.h"
+#include "AnimGraphNode_ControlRig.h"
+#include "AnimGraphNode_TwoBoneIK.h"
+#include "K2Node_CallFunction.h"
+#include "UObject/UnrealType.h"
 #include "AnimGraphNode_ComponentToLocalSpace.h"
 #include "AnimGraphNode_Root.h"
 #include "Animation/AnimBlueprint.h"
@@ -28,6 +32,16 @@ bool FUpperBodyAimGraphBindingsTest::RunTest(const FString& Parameters)
     for (UEdGraphNode* Node : Graph->Nodes)
     {
         if (auto* Candidate = Cast<UAnimGraphNode_UpperBodyAim>(Node)) { Aim=Candidate; ++AimCount; }
+        if (auto* Rig = Cast<UAnimGraphNode_ControlRig>(Node))
+        {
+            const UEdGraphPin* Alpha = Rig->FindPin(TEXT("Alpha"), EGPD_Input);
+            const auto* Getter = Alpha && Alpha->LinkedTo.Num() == 1
+                ? Cast<UK2Node_VariableGet>(Alpha->LinkedTo[0]->GetOwningNode()) : nullptr;
+            AddInfo(FString::Printf(TEXT("Control Rig %s alpha: %s"),
+                *GetNameSafe(Rig->Node.GetControlRigClass().Get()),
+                Getter ? *Getter->VariableReference.GetMemberName().ToString()
+                    : Alpha ? *Alpha->GetDefaultAsString() : TEXT("(alpha pin hidden)")));
+        }
         if (Node->NodeGuid==LegGuid) Leg=Cast<UAnimGraphNode_LegIK>(Node);
         if (Node->NodeGuid==ConvertGuid) Conversion=Cast<UAnimGraphNode_ComponentToLocalSpace>(Node);
     }
@@ -38,8 +52,28 @@ bool FUpperBodyAimGraphBindingsTest::RunTest(const FString& Parameters)
     { return A && B && A->LinkedTo.Num()==1 && B->LinkedTo.Num()==1 && A->LinkedTo[0]==B && B->LinkedTo[0]==A; };
     TestTrue(TEXT("Final foot and LegIK pose enters the correction directly"),
         Connected(Leg->FindPin(TEXT("Pose"),EGPD_Output),Aim->FindPin(TEXT("ComponentPose"),EGPD_Input)));
-    TestTrue(TEXT("The corrected current pose feeds the final local conversion"),
-        Connected(Aim->FindPin(TEXT("Pose"),EGPD_Output),Conversion->FindPin(TEXT("ComponentPose"),EGPD_Input)));
+    UEdGraphPin* AimOutput = Aim->FindPin(TEXT("Pose"), EGPD_Output);
+    auto* IK = AimOutput && AimOutput->LinkedTo.Num() == 1
+        ? Cast<UAnimGraphNode_TwoBoneIK>(AimOutput->LinkedTo[0]->GetOwningNode()) : nullptr;
+    if (!TestNotNull(TEXT("Both aim modes feed the same downstream Two Bone IK"), IK)) return false;
+    TestEqual(TEXT("The solver drives the left hand"), IK->Node.IKBone.BoneName, FName(TEXT("hand_l")));
+    TestEqual(TEXT("The effector is relative to the evaluated right hand"), IK->Node.EffectorTarget.BoneReference.BoneName, FName(TEXT("hand_r")));
+    TestTrue(TEXT("The grip effector uses Bone Space"), IK->Node.EffectorLocationSpace == BCS_BoneSpace);
+    TestFalse(TEXT("IK cannot stretch the arm"), bool(IK->Node.bAllowStretching));
+    TestTrue(TEXT("The IK pose feeds the final local conversion"),
+        Connected(IK->FindPin(TEXT("Pose"), EGPD_Output), Conversion->FindPin(TEXT("ComponentPose"), EGPD_Input)));
+    for (const auto& Binding : {TPair<FName, FName>(TEXT("EffectorLocation"), TEXT("GetLeftHandEffectorInRightHandSpace")),
+        TPair<FName, FName>(TEXT("Alpha"), TEXT("GetPostAimLeftHandIKAlpha"))})
+    {
+        const UEdGraphPin* Input = IK->FindPin(Binding.Key, EGPD_Input);
+        const auto* Getter = Input && Input->LinkedTo.Num() == 1
+            ? Cast<UK2Node_CallFunction>(Input->LinkedTo[0]->GetOwningNode()) : nullptr;
+        TestTrue(TEXT("The downstream IK input reads its native getter"),
+            Getter && Getter->GetTargetFunction() && Getter->GetTargetFunction()->GetFName() == Binding.Value);
+    }
+    const auto* Enabled = FindFProperty<FBoolProperty>(BP->ParentClass, TEXT("bUseAnimGraphLeftHandIK"));
+    TestTrue(TEXT("The saved MK5 defaults hand off the grip to the graph"),
+        Enabled && BP->GeneratedClass && Enabled->GetPropertyValue_InContainer(BP->GeneratedClass->GetDefaultObject()));
     UEdGraphPin* FinalPose=Conversion->FindPin(TEXT("Pose"),EGPD_Output);
     if (TestNotNull(TEXT("The final local pose output exists"),FinalPose)
         && TestEqual(TEXT("Final conversion has one consumer"),FinalPose->LinkedTo.Num(),1))

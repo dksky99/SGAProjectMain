@@ -7,6 +7,7 @@
 #include "NavigationSystem.h"
 
 // Sets default values
+// 스플라인을 액터의 루트로 두어 레벨에 배치한 액터의 월드 변환이 순찰 경로에도 적용되게 한다.
 ACPatrolPath::ACPatrolPath()
 {
  	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
@@ -17,7 +18,7 @@ ACPatrolPath::ACPatrolPath()
 
 	_spline = CreateDefaultSubobject<USplineComponent>("Spline path");
 
-	_spline->SetupAttachment(RootComponent);
+	SetRootComponent(_spline); // The route transform is owned by its spline.
 }
 
 void ACPatrolPath::OnConstruction(const FTransform& transform)

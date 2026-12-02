@@ -4,52 +4,86 @@
 #include "MissionWidget.h"
 
 #include "MissionSlotWidget.h"
-#include "../CGameInstance.h"
 #include "../MainGameMode.h"
-#include "../Game/PreDeployment/PreDeploymentState.h"
 #include "../Data/MissionDataAsset.h"
-#include "../Data/ObjectiveDataAsset.h"
+#include "../Data/MissionObjectiveEntry.h"
 #include "Components/VerticalBox.h"
 #include "Components/TextBlock.h"
 
 void UMissionWidget::NativeConstruct()
 {
-	Super::NativeConstruct();
-	_completedText->SetVisibility(ESlateVisibility::Collapsed);
-	_missionSlots->ClearChildren();
+    Super::NativeConstruct();
+    if (!_missionSlots || !_completedText)
+    {
+        return;
+    }
 
-	auto GI = Cast<UCGameInstance>(GetWorld()->GetGameInstance());
-	if (!GI) return;
+    _completedText->SetVisibility(ESlateVisibility::Collapsed);
+    _missionSlots->ClearChildren();
+    auto* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<AMainGameMode>() : nullptr;
+    auto* Mission = Mode ? Mode->GetActiveMission() : nullptr;
+    if (!Mission)
+    {
+        return;
+    }
 
-	const auto& mission = GI->GetPreDeployState()->GetCurMission();
-	if (!mission) return;
+    Mode->_objectiveCompletedEvent.RemoveAll(this);
+    Mode->_missionCompletedEvent.RemoveAll(this);
+    Mode->OnMapObjectiveAdded.RemoveAll(this);
+    Mode->_objectiveCompletedEvent.AddUObject(this, &UMissionWidget::SetMissionCompleted);
+    Mode->_missionCompletedEvent.AddUObject(this, &UMissionWidget::OnMissionCompleted);
+    Mode->OnMapObjectiveAdded.AddUObject(this, &UMissionWidget::AddMapObjective);
 
-	auto GM = Cast<AMainGameMode>(UGameplayStatics::GetGameMode(this));
-	if (!GM) return;
-
-	// 모든 mission(미션, 혹은 메인 목표)과 objective(목표)를 해당 클래스에서는 편의상 미션으로 통칭
-	// 미션 완료 이벤트 바인딩
-	GM->_objectiveCompletedEvent.AddUObject(this, &UMissionWidget::SetMissionCompleted); // 선택 목표(optional objective) 완료 이벤트
-	GM->_missionCompletedEvent.AddUObject(this, &UMissionWidget::OnMissionCompleted);       // 메인 목표(mission) 완료 이벤트
-
-	// 메인 목표(미션) 슬롯 추가
-	AddMissionSlot(mission->GetMissionIcon(), mission->GetMissionName(), mission->GetMissionID());
-
-	// 선택 목표 슬롯 추가
-	for (const auto& obj : mission->GetOptionalObjectives())
-	{
-		AddMissionSlot(obj->GetObjectiveIcon(), obj->GetObjectiveName(), obj->GetObjectiveID());
-	}
+    const FName MainID = Mission->GetMissionID();
+    const bool bMainCompleted = Mode->IsObjectiveCompleted(MainID);
+    AddMissionSlot(Mission->GetMissionIcon(), Mission->GetMissionName(), MainID, bMainCompleted);
+    for (const FMissionObjectiveEntry& Objective : Mode->GetOptionalMapObjectives())
+    {
+        AddMapObjective(Objective);
+    }
+    if (bMainCompleted)
+    {
+        OnMissionCompleted();
+    }
 }
 
-void UMissionWidget::AddMissionSlot(UTexture2D* texture, FText text, FName ID)
+void UMissionWidget::NativeDestruct()
 {
-	auto slot = CreateWidget<UMissionSlotWidget>(this, _slotWidgetClass);
-	if (slot)
-	{
-		slot->InitializeSlot(texture, text, ID);
-		_missionSlots->AddChild(slot);
-	}
+    if (UWorld* World = GetWorld())
+    {
+        World->GetTimerManager().ClearTimer(CompletedMessageTimer);
+        if (auto* Mode = World->GetAuthGameMode<AMainGameMode>())
+        {
+            Mode->_objectiveCompletedEvent.RemoveAll(this);
+            Mode->_missionCompletedEvent.RemoveAll(this);
+            Mode->OnMapObjectiveAdded.RemoveAll(this);
+        }
+    }
+    Super::NativeDestruct();
+}
+
+void UMissionWidget::AddMapObjective(const FMissionObjectiveEntry& Objective)
+{
+    const auto* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<AMainGameMode>() : nullptr;
+    AddMissionSlot(Objective.Icon, Objective.Title, Objective.ID, Mode && Mode->IsObjectiveCompleted(Objective.ID));
+}
+
+void UMissionWidget::AddMissionSlot(UTexture2D* Texture, FText Text, FName ID, bool bCompleted)
+{
+    if (!_missionSlots || !_slotWidgetClass)
+    {
+        return;
+    }
+
+    if (auto* NewMissionSlot = CreateWidget<UMissionSlotWidget>(this, _slotWidgetClass))
+    {
+        NewMissionSlot->InitializeSlot(Texture, Text, ID);
+        _missionSlots->AddChild(NewMissionSlot);
+        if (bCompleted)
+        {
+            NewMissionSlot->DeactivateSlot();
+        }
+    }
 }
 
 void UMissionWidget::SetMissionCompleted(FName ID)
@@ -72,8 +106,7 @@ void UMissionWidget::ShowMissionCompletedText()
 {
 	_completedText->SetVisibility(ESlateVisibility::Visible);
 
-	FTimerHandle timerHandle;
-	GetWorld()->GetTimerManager().SetTimer(timerHandle,
+	GetWorld()->GetTimerManager().SetTimer(CompletedMessageTimer,
 		FTimerDelegate::CreateWeakLambda(this, [this]()
 		{
 			_completedText->SetVisibility(ESlateVisibility::Collapsed);

@@ -1,4 +1,4 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+ï»¿// Fill out your copyright notice in the Description page of Project Settings.
 
 #pragma once
 
@@ -9,23 +9,28 @@
 #include "HellDiverAnimInstance.generated.h"
 
 /*
-	¹Í»ç¸ğ¿¡¼­ Ãß°¡ÇØ¿Ã ¾Ö´Ï¸ŞÀÌ¼Ç
-	Taunt : ÀÏºÎ¸¦ °¡Á®¿Í¼­ ½ºÆ®¶óÅ¸ÁªÀ» ´©¸£´Â ¾Ö´Ï¸ŞÀÌ¼ÇÀ¸·Î »ç¿ëÇÒ ¼ö ÀÖÀ»°Í°°´Ù
-	Flying Death : ÀÏºÎ¸¦ °¡Á®¿Í¼­ µÚ·Î RollingÇÒ¶§ »ç¿ëÇÒ ¼ö ÀÖÀ»°Í°°´Ù
-	GoalKeeper Diving Safe : ÀÏºÎ¸¦ °¡Á®¿Í¼­ ¿·À¸·Î RollingÇÒ¶§ »ç¿ëÇÒ ¼ö ÀÖÀ»°Í °°´Ù.
+	ë¯¹ì‚¬ëª¨ì—ì„œ ì¶”ê°€í•´ì˜¬ ì• ë‹ˆë©”ì´ì…˜
+	Taunt : ì¼ë¶€ë¥¼ ê°€ì ¸ì™€ì„œ ìŠ¤íŠ¸ë¼íƒ€ì ¬ì„ ëˆ„ë¥´ëŠ” ì• ë‹ˆë©”ì´ì…˜ìœ¼ë¡œ ì‚¬ìš©í•  ìˆ˜ ìˆì„ê²ƒê°™ë‹¤
+	Flying Death : ì¼ë¶€ë¥¼ ê°€ì ¸ì™€ì„œ ë’¤ë¡œ Rollingí• ë•Œ ì‚¬ìš©í•  ìˆ˜ ìˆì„ê²ƒê°™ë‹¤
+	GoalKeeper Diving Safe : ì¼ë¶€ë¥¼ ê°€ì ¸ì™€ì„œ ì˜†ìœ¼ë¡œ Rollingí• ë•Œ ì‚¬ìš©í•  ìˆ˜ ìˆì„ê²ƒ ê°™ë‹¤.
 
 
 */
 
 
+struct FAnimNode_UpperBodyAim;
+
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnMoveAnimStateChanged, FString, newState);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnLookAnimStateChanged, FString, newState);
 
 UCLASS()
+// ê°±ì‹ ë§ˆë‹¤ Pawn ìƒì˜ ìƒíƒœë¥¼ ì½ì–´ í—¬ë‹¤ì´ë²„ ì• ë‹ˆë©”ì´ì…˜ í‰ê°€ì— í•„ìš”í•œ ê°’ì„ ì „ë‹¬í•œë‹¤.
 class SGAPROJECTMAIN_API UHellDiverAnimInstance : public UCharacterAnimInstance,public IHelldiverAnimInterface
 {
 	GENERATED_BODY()
 	friend class FHelldiverAnimEquipChangeTest;
+	friend class FUpperBodyAimPoseTest;
+	friend class UHelldiverAnimLayerInstance;
 public:
 	UHellDiverAnimInstance();
 
@@ -47,13 +52,37 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Game/Anim/HandIK", meta = (BlueprintThreadSafe))
 	float GetLeftHandIKAlpha() const { return _leftHandIKAlpha; }
 
+    // Two Bone IKê°€ í‰ê°€í•  ë•Œ í˜„ì¬ í¬ì¦ˆì˜ hand_r ê¸°ì¤€ìœ¼ë¡œ ì´ ë²¡í„°ë¥¼ ë³€í™˜í•œë‹¤.
+    UFUNCTION(BlueprintPure, Category = "Game/Anim/HandIK", meta = (BlueprintThreadSafe))
+    FVector GetLeftHandEffectorInRightHandSpace() const { return _upperBodyLeftGripInHand.GetLocation(); }
+
+    UFUNCTION(BlueprintPure, Category = "Game/Anim/HandIK", meta = (BlueprintThreadSafe))
+    float GetPostAimLeftHandIKAlpha() const { return PostAimLeftHandIKAlpha; }
+
 	UFUNCTION(BlueprintPure, Category = "Animation|Aim", meta = (BlueprintThreadSafe))
 	float GetAimRigAlpha() const { return _aimRigAlpha; }
+
+    // Keeps the authored aim-ready upper body during ADS and hip fire.
+    UFUNCTION(BlueprintPure, Category = "Animation|Aim", meta = (BlueprintThreadSafe))
+    float GetStableADSUpperBodyWeight() const { return StableADSUpperBodyWeight; }
+
+    float GetUpperBodyAimAlpha() const { return _upperBodyAimAlpha; }
+    virtual ELocomotionDirections GetDodgePoseDirection() const override { return DodgePoseDirection; }
+    float GetDodgeTravelAngle() const { return DodgeTravelAngle; }
+    float GetDodgeVisualYaw() const { return DodgeVisualYaw; }
+    float GetDodgeAscentPhase() const { return DodgeAscentPhase; }
+    float GetDodgeDescentTime() const { return DodgeDescentTime; }
+    float GetDodgeContactTime() const { return DodgeContactTime; }
+    float GetProneGroundContactAlpha() const { return ProneGroundContactAlpha; }
+    virtual bool IsDodgePoseActive() const override { return _isRolling; }
+
+    UFUNCTION(BlueprintPure, Category = "Animation|Dodge", meta = (BlueprintThreadSafe))
+    float GetDodgeUpperBodyBlendWeight() const { return _isRolling ? 0.f : 1.f; }
 
 	UFUNCTION(BlueprintPure, Category = "Game/Anim/HandIK", meta = (BlueprintThreadSafe))
 	bool HasValidLeftHandIKTarget() const { return _hasValidLeftHandIKTarget; }
 
-	//ÇöÀç ¾Ö´Ï¸ŞÀÌ¼Ç º¯È¯ »óÅÂ¸¦ È®ÀÎ.
+	//í˜„ì¬ ì• ë‹ˆë©”ì´ì…˜ ë³€í™˜ ìƒíƒœë¥¼ í™•ì¸.
 	void GetCurrentMoveNode();
 
 	UFUNCTION()
@@ -68,6 +97,11 @@ public:
 	FOnLookAnimStateChanged _lookChanged;
 
 	virtual void SetWeaponOffset(FTransform offset, bool useAim=true) override;
+
+public:
+	const FName _leftGripSocketName = TEXT("LeftGrip");
+	const FName _rightHandSocketName = TEXT("hand_r");
+	const FName _muzzleSocketName = TEXT("Muzzle");
 
 protected:
 	bool MoveStateChanged(FString curState);
@@ -89,8 +123,41 @@ protected:
 	void DrawDebugs();
 	void ResetRuntimeSnapshot();
 	void UpdateLeftHandIKSnapshot();
+	virtual bool TryGetAimOffsetAngles(CharacterAimMath::FAimAngles& OutAngles) const override;
+
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Prone")
+	float ProneGroundContactAlpha = 0.f;
+
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Prone")
+	FVector ProneFloorReference = FVector::ZeroVector;
+
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Prone")
+	FVector ProneGroundUp = FVector::UpVector;
+
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Prone")
+	float GroundFootPlacementAlpha = 1.f;
+
 	bool _refreshWeaponOffsetOnNextUpdate = false;
 	bool _weaponOffsetExplicitlyDisabled = false;
+
+	float _actionAimBlendProgress = 0.f;
+	float _aimRigBlendProgress = 0.f;
+	float _upperBodyAimBlendProgress = 0.f;
+	float _hipMoveLeftHandIKBlendProgress = 0.f;
+	float _blendedActionAimAlpha = 0.f;
+	TOptional<FRotator> FilteredAimWorld;
+	TOptional<FRotator> UnarmedLookLocalRotation;
+
+private:
+    bool ShouldLimitPostMoveAim() const;
+    // ì¡°ì¤€ ì†”ë²„ ë’¤ì— Two Bone IKë¥¼ ì—°ê²°í•œ AnimBPì—ì„œ ì¼ ë‹¤.
+    UPROPERTY(EditDefaultsOnly, Category = "Animation|Aim", meta = (DisplayName = "Use AnimGraph Left Hand IK"))
+    bool bUseAnimGraphLeftHandIK = false;
+
+    float PostAimLeftHandIKAlpha = 0.f;
+    TArray<FAnimNode_UpperBodyAim*> UpperBodyAimNodes;
+    float PostMoveAimGuard = 0.f;
+    float StableADSUpperBodyWeight = 0.f;
 
 protected:
 	UPROPERTY(Transient)
@@ -116,7 +183,7 @@ protected:
 	class AGunBase* _curWeapon = nullptr;
 
 
-	//¾ËÆÄ°¡ 1ÀÌ¸é Á¶ÁØ 0ÀÌ¸é Æò¹üÇÑ ¾Ö´Ï¸ŞÀÌ¼Ç
+	//ì•ŒíŒŒê°€ 1ì´ë©´ ì¡°ì¤€ 0ì´ë©´ í‰ë²”í•œ ì• ë‹ˆë©”ì´ì…˜
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
 	float _focusAlpha = 0.0f;
 
@@ -150,14 +217,14 @@ protected:
 	FTransform _muzzleTrans = FTransform();
 
 
-	//ÃÑ±¸ÀÇ À§Ä¡->ÃÑ ¸Ş½¬ÀÇ ·çÆ®·ÎºÎÅÍ=¿À¸¥¼Õ ¼ÒÄÏÀ¸·ÎºÎÅÍ-> ¿À¸¥¼Õ¼ÒÄ¹Æ®·£½ºÆû¿¡ ÀÌ°É °öÇÏ¸é ÃÑ±¸ÀÇ Æ®·£½ºÆûÀ» ¾òÀ»¼öÀÖ´Ù.
+	//ì´êµ¬ì˜ ìœ„ì¹˜->ì´ ë©”ì‰¬ì˜ ë£¨íŠ¸ë¡œë¶€í„°=ì˜¤ë¥¸ì† ì†Œì¼“ìœ¼ë¡œë¶€í„°-> ì˜¤ë¥¸ì†ì†Œìº£íŠ¸ëœìŠ¤í¼ì— ì´ê±¸ ê³±í•˜ë©´ ì´êµ¬ì˜ íŠ¸ëœìŠ¤í¼ì„ ì–»ì„ìˆ˜ìˆë‹¤.
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
 	FTransform _muzzleTrans_Relation = FTransform();
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
 	FTransform _rightHand_WorldTrans = FTransform();
 
-	//Á¶ÁØº¸Á¤ °­µµ
+	//ì¡°ì¤€ë³´ì • ê°•ë„
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
 	float _aimAlpha = 0.0f;
 
@@ -189,6 +256,13 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
 	bool _isAiming = false;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
+	bool _bMotionChanging = false;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
+	bool _bWeaponChanging = false;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
+	bool _actionAimAlpha = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
 	bool _isFocusing = false;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
 	bool _isFiring = false;
@@ -196,6 +270,14 @@ protected:
 	bool _isReloading = false;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
 	bool _isRolling = false;
+    ELocomotionDirections DodgePoseDirection = ELocomotionDirections::Forward;
+    float DodgeViewYaw = 0.f;
+    float DodgeTravelAngle = 0.f;
+    float DodgeVisualYaw = 0.f;
+    float DodgeAscentPhase = 0.f;
+    float DodgeDescentTime = 0.f;
+    float DodgeContactTime = 0.f;
+    bool bHasDodgeVisualPose = false;
 
 
 
@@ -220,7 +302,7 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
 	bool _bUseAim = false;
 
-	// IHelldiverAnimInterfaceÀ»(¸¦) ÅëÇØ »ó¼ÓµÊ
+	// IHelldiverAnimInterfaceì„(ë¥¼) í†µí•´ ìƒì†ë¨
 	bool SetLeftHandLocation(FVector inHandLocation) override;
 
 };

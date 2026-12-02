@@ -5,7 +5,10 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "Components/TimelineComponent.h"
+#include "PatrolRouteMath.h"
 #include "PatrolComponent.generated.h"
+
+class UWorldPartitionStreamingSourceComponent;
 
 /*
 	정찰의 로직.
@@ -21,6 +24,7 @@
 
 
 UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
+// 스플라인 진행과 마지막 검증 목표는 유닛별 컴포넌트에 두어 경로를 공유해도 도착 판정이 섞이지 않게 한다.
 class SGAPROJECTMAIN_API UPatrolComponent : public UActorComponent
 {
 	GENERATED_BODY()
@@ -31,11 +35,17 @@ public:
 
 	bool GetMoveTo(FVector& OutLocation, float& OutAcceptanceRadius);
 
+	bool GetNavigationGoal(const FVector& AgentLocation, float LookAheadDistance,
+		FVector& OutGoal, bool& bOutFinalWaypoint, FVector* OutPreferredGoal = nullptr);
+	void RememberNavigationGoal(const FVector& ProjectedGoal, bool bFinalWaypoint);
+	void UpdateReachedNavigationGoal(const FVector& AgentLocation);
+
 	void UpdateNextIndex(); //distance를 사용할 경우, 곡선의 형태를 직접 따서 벡터+타임라인으로 쓰는 경우가 많아서
 
-	void SetPatrolPath(class ACPatrolPath* path);
+	void SetPatrolPath(class ACPatrolPath* path, float LateralOffset = 0.f);
 
-	bool HasPath() { return _path != nullptr; }
+	bool HasPath() const;
+    void UpdateStreamingSource();
 
 protected:
 
@@ -59,7 +69,7 @@ public:
 
 protected:
 	UPROPERTY(BlueprintReadWrite,EditAnywhere, meta = (AllowPrivateAccess = "true"))
-	int32 _index=1;
+	int32 _index=0;
 
 	UPROPERTY(BlueprintReadWrite,EditAnywhere, meta = (AllowPrivateAccess = "true"))
 	float _distance;
@@ -77,6 +87,27 @@ protected:
 	UCurveFloat* patrolCurve;
 
 	FTimeline patrolTimeline;
+
+private:
+	class USplineComponent* GetValidSpline() const;
+	class USplineComponent* ValidateRoute();
+	void ResetNavigationProgress();
+	float GetArrivalAcceptanceRadius() const;
+	float GetArrivalVerticalTolerance() const;
+	float GetCurrentSegmentLength(const class USplineComponent& Spline) const;
+	float GetSplineDistanceAtSegmentOffset(const class USplineComponent& Spline, float Offset) const;
+	FVector SampleCurrentSegment(const class USplineComponent& Spline, float Offset) const;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UWorldPartitionStreamingSourceComponent> StreamingSource;
+
+	PatrolRouteMath::FNavigationGoalState _navigationGoal;
+	int32 _segmentStartIndex = 0;
+	int32 _knownPointCount = 0;
+	float _segmentProgressDistance = 0.f;
+	float _pendingGoalSegmentOffset = 0.f;
+	float PatrolLateralOffset = 0.f;
+	bool _hasReachedPathStart = false;
 
 
 };

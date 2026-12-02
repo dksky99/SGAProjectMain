@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "PlayerCurrency.h"
+#include "MissionObjectiveEntry.h"
 #include "MissionResult.generated.h"
 
 /**
@@ -42,6 +43,13 @@ struct FMissionResult
 
 	UPROPERTY()
 	TSet<FName> _completedOptionalObjectives;
+
+    UPROPERTY()
+    TArray<FMissionObjectiveEntry> OptionalMapObjectives;
+
+	// Snapshot before applying the result, which can reset the operation.
+	UPROPERTY()
+	TSet<FName> ClearedMissionIDs;
 
 	bool _isMissionCleared = false; // 메인 목표 클리어 여부
 	int32 _extractedHelldiversNum = 0; // 탈출한 헬다이버 수

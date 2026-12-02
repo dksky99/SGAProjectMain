@@ -22,6 +22,9 @@ public:
 	// 사망 지점 근처의 하늘에서 드랍포드를 스폰하고, 풀에서 꺼낸 헬다이버를 드랍포드에 주입합니다
 	void ReinforceHelldiver(const FVector& deathPoint);
 
+    bool FindInitialLandingSurface(const FVector& StartLocation, FVector& OutGround) const;
+    class AHellDiverDropPod* DeployInitialHelldiver(AController& Controller, const FVector& Ground);
+
 	// 사망한 플레이어의 컨트롤러를 큐에 반환(리스폰 준비)
 	void ReturnDeadController(AController* controller);
 
@@ -31,6 +34,9 @@ protected:
 
 	// 풀에서 사용 가능한 헬다이버 하나를 꺼냅니다(없으면 nullptr)
 	class APlayerCharacter* AcquirePooledDiver();
+
+    class AHellDiverDropPod* SpawnDeploymentPod(AController& Controller, const FVector& Ground, float CameraBlendTime);
+    TMap<TWeakObjectPtr<class APlayerCharacter>, TWeakObjectPtr<class AHellDiverDropPod>> InFlightPassengers;
 
 	// 네비게이션 이용: deathPoint를 기준으로 유효한 지면 좌표를 찾습니다(실패 시 입력 좌표 그대로 반환)
 	FVector ComputeGroundPoint(const FVector& deathPoint) const;

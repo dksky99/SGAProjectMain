@@ -4,148 +4,117 @@
 
 #include "CoreMinimal.h"
 #include "AIController.h"
-#include "Perception/AIPerceptionTypes.h"	//∞®∞¢ ±∏∫– ¡¶æÓ, ∞®∞¢ ¿⁄±ÿ ∞¸∏Æ
-#include "GenericTeamAgentInterface.h"
-#include "../Interface/Targetable.h"
+#include "AITypes.h"
+#include "Perception/AIPerceptionTypes.h"
 #include "../Character/Enemy/Enemy.h"
 #include "EnemyController.generated.h"
-
 
 UENUM(BlueprintType)
 enum class EAIPerceptionSense : uint8
 {
-	EPS_None UMETA(DisplayName = "EPS_None"),			
-	EPS_Sight UMETA(DisplayName = "EPS_Sight"),			
-	EPS_Hearing UMETA(DisplayName = "EPS_Hearing"),		
-	EPS_Damage UMETA(DisplayName = "EPS_Damage"),		
-	EPS_MAX
+    EPS_None UMETA(DisplayName = "EPS_None"),
+    EPS_Sight UMETA(DisplayName = "EPS_Sight"),
+    EPS_Hearing UMETA(DisplayName = "EPS_Hearing"),
+    EPS_Damage UMETA(DisplayName = "EPS_Damage"),
+    EPS_MAX
 };
-
 
 UENUM(BlueprintType)
 enum class EAIAlertStep : uint8
 {
-	None UMETA(DisplayName = "None"),
-	LowAlert UMETA(DisplayName = "LowAlert"),	//√ª∞¢∞≈∏Æ 300, Ω√æﬂ∞≈∏Æ 1000
-	MediumAlert UMETA(DisplayName = "MediumAlert"),//√ª∞¢∞≈∏Æ 500, Ω√æﬂ∞≈∏Æ 1500
-	HighAlert UMETA(DisplayName = "HighAlert"),// √ª∞¢∞≈∏Æ 700, Ω√æﬂ∞≈∏Æ 2000
-	MAX
+    None UMETA(DisplayName = "None"),
+    LowAlert UMETA(DisplayName = "LowAlert"),
+    MediumAlert UMETA(DisplayName = "MediumAlert"),
+    HighAlert UMETA(DisplayName = "HighAlert"),
+    MAX
 };
 
-/**
- * 
- */
 UCLASS()
+// Í∞êÏßÄÌïú ÎåÄÏÉÅÍ≥º Í∏∞ÏñµÌïú Ï°∞ÏÇ¨ Ï¢åÌëúÎäî ÏÜåÏú† Í∏∞Í∞ÑÏóê Í∑ÄÏÜçÎêòÎØÄÎ°ú ÏÜåÏú†Í∞Ä Î∞îÎÄåÎ©¥ Ìï®Íªò Ï¥àÍ∏∞ÌôîÌïúÎã§.
 class SGAPROJECTMAIN_API AEnemyController : public AAIController
 {
-	GENERATED_BODY()
-protected:
+    GENERATED_BODY()
+    friend class FPatrolNavigationRetryTest;
 
-	//ƒ¡∆Æ∑—∑Ø∞° ∆˘ø° ∫˘¿«µ…∂ßøÕ «ÿ¡¶µ…∂ß »£√‚µ«¥¬ «‘ºˆ.
-	virtual void OnPossess(APawn* InPawn) override;
-	virtual void OnUnPossess() override;
-
-	virtual void BeginPlay() override;
 public:
-	AEnemyController();
+    AEnemyController(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
+    virtual FPathFollowingRequestResult MoveTo(const FAIMoveRequest& MoveRequest, FNavPathSharedPtr* OutPath = nullptr) override;
 
+    static constexpr float StrongAlertThreshold = 5.f;
 
-	void ResetController();
+    UFUNCTION()
+    void OnTargetDetected(AActor* Actor, FAIStimulus Stimulus);
 
-	UFUNCTION()
-	void OnTargetDetected(AActor* Actor, FAIStimulus Stimulus);
+    UFUNCTION()
+    void PerceptionUpdated(const TArray<AActor*>& UpdatedActors);
 
-	UFUNCTION()
-	void PerceptionUpdated(const TArray<AActor*>& UpdatedActors);
+    void SetAlertStep(EUnitState UnitState);
+    void SetNone();
+    AActor* GetCurTargetActor();
+    float GetAlertStack();
+    FVector GetTargetLoc() const;
 
-	void HandleSensedSight(AActor* Actor);
-	void HandleSensedHearing(FVector hearedLoc);
-	void HandleSensedDamage(AActor* Actor);
+    void RecieveTargetLoc(FVector TargetLocation);
+    void RecieveTarget(AActor* Target);
+    void SetSearchOrder(const FVector& Location);
+    void ClearSearchOrder();
 
-	FAIStimulus CanSenseActor(AActor* Actor, EAIPerceptionSense AIPerceptionSense);
-
-	void SetAlertStep(EUnitState unitState);
-	void SetNone();
-	void SetLowAlert();
-	void SetMediumAlert();
-	void SetHighAlert();
-	void AddTargetActor(class AActor* target);
-
-	void AddAlertStack(float loudness);
-	void ReadyToStack();
-	void ResetAlertStack();
-
-	float GetAlertStack() { return _curLoudnessStack; }
-	class AActor* GetCurTargetActor();
-	//∫Ì∑¢∫∏µÂø° ≈∏∞Ÿ¿ª ∞ªΩ≈«“ ∏Ò¿˚. ¡ˆ±› ¿˚øÎµ»≈∏∞Ÿ∫∏¥Ÿ ¥ı ∞°±ÓøÓ ¿ßƒ°ø° ≈∏∞Ÿ¿Ãµ…ºˆ¿÷¥¬ ø¿∫Í¡ß∆Æ∞° ¿÷¥Ÿ∏È ±◊ ø¿∫Í¡ß∆Æ∑Œ πŸ≤Ó∞‘µ… øπ¡§.
-	class AActor* GetNewTargetActor();
-	bool CheckTargetRefresh();
-	void RefreshTargets();
-	
-	void RecieveTarget(AActor* target);
-	void RecieveTargetLoc(FVector targetLoc);
-
-
-	FVector GetTargetLoc() { return _lastSensedLoc; }
-
-	class UBehaviorControlComponent* GetBehaviorControl() { return _behaviorControlComponent; }
-
-	virtual ETeamAttitude::Type GetTeamAttitudeTowards(const AActor& Other) const override;
+    class UBehaviorControlComponent* GetBehaviorControl() { return _behaviorControlComponent; }
+    virtual ETeamAttitude::Type GetTeamAttitudeTowards(const AActor& Other) const override;
 
 protected:
-	//≈∏∞Ÿ¿Ã ∞°¥…«—¡ˆ »Æ¿Œ«—¥Ÿ. ≈∏∞ŸæÓ∫Ì¿ª ∞ËΩ¬«ÿæﬂ«œ∞Ì Enemy∞° æ∆¥œæÓæﬂ«œ∞Ì ¡◊æÓ¿÷∞≈≥™ ∆ƒ±´µ«æÓ¿÷¡ˆ æ æ∆æﬂ«‘.
-	bool CheckTargetable(AActor* target);
-public:
+    virtual void OnPossess(APawn* InPawn) override;
+    virtual void OnUnPossess() override;
+    virtual void BeginPlay() override;
 
-	
-	class AEnemy* _pawn;
+private:
+    void ResetAwareness();
+    void ApplyAlertStep(EAIAlertStep Step, float SightRange, float HearingRange);
+    void SetConfiguredSensesEnabled(bool bEnabled);
+    void HandleSensedHearing(const FVector& Location);
+    void ScheduleAlertDecay(float Delay);
+    void DecayAlert();
+    void RefreshSearchOrder();
+    bool CheckTargetable(AActor* Target) const;
+    FVector ReadSightLocation(const AActor& Actor) const;
+    void LoseSightOfTarget(AActor* PreviousTarget, const FVector& StimulusLocation);
 
-	class UBlackboardData* _blackBoard;
+    UPROPERTY(VisibleAnywhere, Category = "AI|Awareness")
+    EAIAlertStep _alertStep = EAIAlertStep::None;
 
+    UPROPERTY(EditDefaultsOnly, Category = "AI|Awareness", meta = (ClampMin = "0.01"))
+    float HearingStackInterval = .5f;
 
+    UPROPERTY(EditDefaultsOnly, Category = "AI|Awareness", meta = (ClampMin = "0.01"))
+    float AlertHoldTime = 15.f;
 
-	class UBehaviorTree* _behaviorTree;
+    UPROPERTY(EditDefaultsOnly, Category = "AI|Awareness", meta = (ClampMin = "0.01"))
+    float WeakAlertHoldTime = 5.f;
 
-protected:
-	//Ω∫≈√¿Ã ≥ π´∫¸∏•Ω√∞£≥ªø° ¥Ÿ ¬˜ø¿∏£¡ˆ æ ∞‘«œ±‚¿ß«ÿ
-	UPROPERTY()
-	FTimerHandle _alertStackTimer;
-	float _alertStackTime = 0.5f;
-	bool _isReadyToStack = true;
-	//æË¿∫∞Ê∞ËøÕ ∞≠«—∞Ê∞Ë∂ß 15√ ¿ÃªÛ º“∏Æ∏¶ µË¡ˆ ∏¯«œ∏È ∞Ê∞Ëƒ°∏¶ ∏Æº¬
-	UPROPERTY()
-	FTimerHandle _alertResetTimer;
-	float _alertResetTime = 15.0f;
+    UPROPERTY(EditDefaultsOnly, Category = "AI|Awareness", meta = (ClampMin = "0.01"))
+    float SearchOrderTimeout = 60.f;
 
-	//≈∏∞Ÿ
-	UPROPERTY(VisibleAnywhere)
-	TArray<class AActor*> _targets;
+    AEnemy* _pawn = nullptr;
+    class UBehaviorControlComponent* _behaviorControlComponent = nullptr;
 
+    // Combat uses the visible actor. Investigation stores only positions and can outlive that actor.
+    TWeakObjectPtr<AActor> VisibleTarget;
+    FVector LastSeenLocation = FAISystem::InvalidLocation;
+    FVector LastInvestigationLocation = FAISystem::InvalidLocation;
+    FVector SearchOrderLocation = FAISystem::InvalidLocation;
+    double SearchOrderDeadline = 0.;
+    double LastHearingStackTime = -1.;
+    float LoudnessStack = 0.f;
+    FTimerHandle AlertDecayTimer;
 
-	 AActor* _curTarget=nullptr;
+    UPROPERTY()
+    class UAISenseConfig_Sight* _sightConfig;
 
-	//∞Ê∞Ëƒ°ø°µ˚∏• ∞®∞¢ »Æ¿Â.
-	UPROPERTY(VisibleAnywhere ,Category="AIertStep")
-	EAIAlertStep _alertStep = EAIAlertStep::None;
+    UPROPERTY()
+    class UAISenseConfig_Hearing* _hearingConfig;
 
+    UPROPERTY()
+    class UAISenseConfig_Damage* _damageSenseConfig;
 
-	//∞Ê∞Ëƒ°
-	float _highAlertThreshold = 5.0f;
-	float _curLoudnessStack = 0.0f;
-
-	//∏∂¡ˆ∏∑ º“∏Æ∞° µÈ∏∞¿ßƒ°
-	FVector _lastSensedLoc;
-
-
-	class UBehaviorControlComponent* _behaviorControlComponent;
-
-	UPROPERTY()
-	class UAISenseConfig_Sight* _sightConfig;
-	UPROPERTY()
-	class UAISenseConfig_Hearing* _hearingConfig;
-	UPROPERTY()
-	class UAISenseConfig_Damage* _damageSenseConfig;
-
-	FGenericTeamId TeamId;
-	
+    FGenericTeamId TeamId;
 };

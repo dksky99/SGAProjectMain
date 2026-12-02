@@ -1,336 +1,316 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
-
 #include "EnemyController.h"
 
-#include "NavigationSystem.h"
-#include "Perception/AIPerceptionComponent.h"
-#include "Perception/AISenseConfig_Sight.h"
-#include "Perception/AISenseConfig_Hearing.h"
-#include "Perception/AISenseConfig_Damage.h"
-#include "Perception/AISense_Sight.h"
-#include "Perception/AISense_Hearing.h"
-#include "Perception/AISense_Damage.h"
-#include "Perception/AIPerceptionTypes.h"  // FAIStimulus\
-
-#include "GenericTeamAgentInterface.h" // ¿Ã «Ï¥ı∆ƒ¿œ¿ª cpp ªÛ¥‹ø° include «ÿæﬂ «’¥œ¥Ÿ.
-#include "Blueprint/AIBlueprintHelperLibrary.h"
-
-#include "BehaviorTree/BlackboardData.h"
-#include "BehaviorTree/BehaviorTree.h"
 #include "BehaviorTree/BlackboardComponent.h"
-
-#include "../Character/Enemy/Enemy.h"
-#include "../Character/StatComponent.h"
+#include "BrainComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Navigation/CrowdFollowingComponent.h"
+#include "Navigation/CrowdManager.h"
+#include "Perception/AIPerceptionComponent.h"
+#include "Perception/AIPerceptionSystem.h"
+#include "Perception/AISenseConfig_Damage.h"
+#include "Perception/AISenseConfig_Hearing.h"
+#include "Perception/AISenseConfig_Sight.h"
+#include "Perception/AISense_Damage.h"
+#include "Perception/AISense_Hearing.h"
+#include "Perception/AISense_Sight.h"
 #include "../Character/Enemy/BehaviorControlComponent.h"
+#include "../Character/Enemy/PatrolComponent.h"
+#include "../Interface/Targetable.h"
 
-#include "Algo/MinElement.h"
-AEnemyController::AEnemyController()
+namespace
 {
+    constexpr float AlertStackLimit = 6.f;
+    constexpr float SearchArrivalRadius = 200.f;
+}
 
+AEnemyController::AEnemyController(const FObjectInitializer& ObjectInitializer)
+    : Super(ObjectInitializer.SetDefaultSubobjectClass<UCrowdFollowingComponent>(TEXT("PathFollowingComponent")))
+{
     PerceptionComponent = CreateDefaultSubobject<UAIPerceptionComponent>(TEXT("AIPerception"));
 
     _sightConfig = CreateDefaultSubobject<UAISenseConfig_Sight>(TEXT("Sight Config"));
-
-    _sightConfig->SightRadius = 1500.f  ;
-    _sightConfig->LoseSightRadius = 2000.f;
+    _sightConfig->SightRadius = 1000.f;
+    _sightConfig->LoseSightRadius = 1500.f;
     _sightConfig->PeripheralVisionAngleDegrees = 160.f;
-
-    //_sightConfig->SetMaxAge(5.f);
-    //_sightConfig->AutoSuccessRangeFromLastSeenLocation = -1.f;
-
     _sightConfig->DetectionByAffiliation.bDetectEnemies = true;
     _sightConfig->DetectionByAffiliation.bDetectFriendlies = false;
     _sightConfig->DetectionByAffiliation.bDetectNeutrals = false;
-
     PerceptionComponent->ConfigureSense(*_sightConfig);
     PerceptionComponent->SetDominantSense(_sightConfig->GetSenseImplementation());
 
-
     _hearingConfig = CreateDefaultSubobject<UAISenseConfig_Hearing>(TEXT("Hearing Config"));
-    _hearingConfig->HearingRange = 700.f;
+    _hearingConfig->HearingRange = 500.f;
     _hearingConfig->SetMaxAge(3.f);
-
     _hearingConfig->DetectionByAffiliation.bDetectEnemies = true;
-    _hearingConfig->DetectionByAffiliation.bDetectNeutrals = false;
     _hearingConfig->DetectionByAffiliation.bDetectFriendlies = false;
+    _hearingConfig->DetectionByAffiliation.bDetectNeutrals = false;
     PerceptionComponent->ConfigureSense(*_hearingConfig);
 
-
-    _damageSenseConfig= CreateDefaultSubobject<UAISenseConfig_Damage>(TEXT("Damage Config"));
-    
+    _damageSenseConfig = CreateDefaultSubobject<UAISenseConfig_Damage>(TEXT("Damage Config"));
     PerceptionComponent->ConfigureSense(*_damageSenseConfig);
 
-
-    TeamId = FGenericTeamId((uint8)(ETeamID::Enemy));
-
-    PerceptionComponent->OnTargetPerceptionUpdated.AddDynamic(this, &AEnemyController::OnTargetDetected);
-    PerceptionComponent->OnPerceptionUpdated.AddDynamic(this, &AEnemyController::PerceptionUpdated);
+    TeamId = FGenericTeamId(static_cast<uint8>(ETeamID::Enemy));
+    SetGenericTeamId(TeamId);
 }
 
 void AEnemyController::OnPossess(APawn* InPawn)
 {
     Super::OnPossess(InPawn);
+    _pawn = Cast<AEnemy>(GetPawn());
+    if (!_pawn)
+    {
+        return;
+    }
 
-    AEnemy* pawnTemp = Cast<AEnemy>(InPawn);
-    if (pawnTemp)
-    {
-        _pawn = pawnTemp;
-        _blackBoard = pawnTemp->GetBlackboardData();
-        _behaviorTree = pawnTemp->GetBehaviorTree();
-        _behaviorControlComponent = pawnTemp->GetBehaviorControl();
-        _behaviorControlComponent->Init();
-        SetAlertStep(_pawn->GetUnitState());
-    }
-    if (PerceptionComponent)
-    {
-        PerceptionComponent->Activate(true);
-    }
-    UBlackboardComponent* temp = Blackboard;
-    IGenericTeamAgentInterface* TeamAgent = Cast<IGenericTeamAgentInterface>(InPawn);
-    if (TeamAgent)
-    {
-        TeamAgent->SetGenericTeamId(TeamId);
-    }
-    if (UseBlackboard(_blackBoard, temp))
-    {
+    _behaviorControlComponent = _pawn->GetBehaviorControl();
+    _behaviorControlComponent->Init();
+    _pawn->SetGenericTeamId(TeamId);
 
-        if (RunBehaviorTree(_behaviorTree))
+    if (auto* CrowdPath = Cast<UCrowdFollowingComponent>(GetPathFollowingComponent()))
+    {
+        // DetourÏùò Ïù¥ÏõÉ Í≤ÄÏÉâÏóêÎäî Í∞ôÏùÄ ÌåÄÎßå ÎÑ£ÎäîÎã§. ÌîåÎ†àÏù¥Ïñ¥ÏôÄÏùò Ï∫°Ïäê Ï∂©Îèå ÏÑ§Ï†ïÏùÄ Í±¥ÎìúÎ¶¨ÏßÄ ÏïäÎäîÎã§.
+        const uint8 CrowdTeam = GetGenericTeamId().GetId();
+        if (CrowdTeam < 32)
         {
-
-            
+            const int32 TeamMask = static_cast<int32>(1u << CrowdTeam);
+            UCharacterMovementComponent* Movement = _pawn->GetCharacterMovement();
+            Movement->SetAvoidanceEnabled(false);
+            Movement->SetAvoidanceGroupMask(TeamMask);
+            Movement->SetGroupsToAvoidMask(TeamMask);
+            Movement->SetGroupsToIgnoreMask(~TeamMask);
+            CrowdPath->SetCrowdSimulationState(ECrowdSimulationState::Enabled);
+            CrowdPath->SetCrowdSeparation(true, false);
+            CrowdPath->UpdateCrowdAgentParams();
         }
         else
         {
-
-            UE_LOG(LogTemp, Error, TEXT("%s :  BT_Failed"),*(InPawn->GetName()));
+            CrowdPath->SetCrowdSimulationState(ECrowdSimulationState::Disabled);
         }
-
-
-
     }
-    else
+
+    // Bind on the live component after Blueprint defaults have been applied.
+    PerceptionComponent->OnPerceptionUpdated.RemoveDynamic(this, &AEnemyController::PerceptionUpdated);
+    PerceptionComponent->OnTargetPerceptionUpdated.AddUniqueDynamic(this, &AEnemyController::OnTargetDetected);
+    PerceptionComponent->RequestStimuliListenerUpdate();
+
+    // A reused pawn may still have its previous movement state before the new tree starts.
+    const EUnitState InitialState = _pawn->GetPatrol()->HasPath() ? EUnitState::Patrol : EUnitState::Stay;
+    _pawn->SetUnitState(InitialState);
+    SetAlertStep(InitialState);
+    PerceptionComponent->Activate(true);
+
+    UBehaviorTree* Tree = _pawn->GetBehaviorTree();
+    UBlackboardComponent* UnitBlackboard = Blackboard;
+    if (_pawn->GetBlackboardData() && Tree && UseBlackboard(_pawn->GetBlackboardData(), UnitBlackboard))
     {
-
-        UE_LOG(LogTemp, Error, TEXT("%s :  BB_Failed"), *(InPawn->GetName()));
+        _behaviorControlComponent->ChangeUnitType(InitialState);
+        if (!RunBehaviorTree(Tree))
+        {
+            UE_LOG(LogTemp, Error, TEXT("%s: behavior tree failed to start"), *GetNameSafe(InPawn));
+        }
     }
+}
+
+FPathFollowingRequestResult AEnemyController::MoveTo(const FAIMoveRequest& MoveRequest, FNavPathSharedPtr* OutPath)
+{
+    auto* CrowdPath = Cast<UCrowdFollowingComponent>(GetPathFollowingComponent());
+    if (_pawn && GetGenericTeamId().GetId() < 32 && CrowdPath && CrowdPath->GetStatus() == EPathFollowingStatus::Idle)
+    {
+        UCrowdManager* Manager = UCrowdManager::GetCurrent(GetWorld());
+        if (Manager && !CrowdPath->IsCrowdSimulationEnabled())
+        {
+            CrowdPath->SetCrowdSimulationState(ECrowdSimulationState::Enabled);
+        }
+        // ÏàúÏ∞∞Í≥º Ï†ÑÌà¨ Î™®Îëê DetourÎ•º ÏÇ¨Ïö©ÌïúÎã§. ÌÉÄÏùº Ï¥àÍ∏∞ÌôîÎÇò ÏóêÏù¥Ï†ÑÌä∏ ÌïúÎèÑÎ°ú Îì±Î°ùÏóê Ïã§Ìå®Ìïú
+        // Í≤ΩÏö∞ÏóêÎäî Ïù¥Î≤à Ïù¥ÎèôÏùÑ ÏùºÎ∞ò Í≤ΩÎ°ú Ï∂îÏ¢ÖÏúºÎ°ú Ï≤òÎ¶¨Ìï¥ Ï†ïÏßÄÌïòÏßÄ ÏïäÍ≤å ÌïúÎã§.
+        if (CrowdPath->IsCrowdSimulationEnabled() && (!Manager || !Manager->IsAgentValid(CrowdPath)))
+        {
+            CrowdPath->SetCrowdSimulationState(ECrowdSimulationState::Disabled);
+        }
+    }
+    return Super::MoveTo(MoveRequest, OutPath);
 }
 
 void AEnemyController::OnUnPossess()
 {
+    _pawn = nullptr; // Ignore perception while releasing the old pawn and stopping the tree.
     Super::OnUnPossess();
-
-    UBrainComponent* Brain = GetBrainComponent();
-    if (Brain)
+    if (UBrainComponent* Brain = GetBrainComponent())
     {
         Brain->StopLogic(TEXT("Unpossessed"));
     }
-
-    // <<< 2. ∆€º¡º« ƒƒ∆˜≥Õ∆Æ ∫Ò»∞º∫»≠ >>>
-    // ¿Ã «‘ºˆ∞° »£√‚µ«∏È ∆€º¡º« ƒƒ∆˜≥Õ∆Æ∞° ¥ı ¿ÃªÛ ∆Ω¿ª µπ¡ˆ æ ∞Ì, ∞®∞¢ æ˜µ•¿Ã∆Æ∏¶ ºˆΩ≈«œ¡ˆ æ Ω¿¥œ¥Ÿ.
-    if (PerceptionComponent)
-    {
-        PerceptionComponent->Deactivate();
-    }
-
-    _pawn = nullptr;
-    _blackBoard = nullptr;
-    _behaviorTree = nullptr;
-    ResetController();
+    ResetAwareness();
+    _behaviorControlComponent = nullptr;
 }
 
 void AEnemyController::BeginPlay()
 {
     Super::BeginPlay();
-    _curTarget = nullptr;
-
+    if (!_pawn)
+    {
+        SetNone();
+        PerceptionComponent->Deactivate();
+    }
 }
 
-void AEnemyController::ResetController()
+void AEnemyController::ResetAwareness()
 {
+    GetWorldTimerManager().ClearTimer(AlertDecayTimer);
+    VisibleTarget.Reset();
+    LastSeenLocation = FAISystem::InvalidLocation;
+    LastInvestigationLocation = FAISystem::InvalidLocation;
+    ClearSearchOrder();
+    LastHearingStackTime = -1.;
+    LoudnessStack = 0.f;
 
-    _isReadyToStack = true;
-     _targets.Empty();
+    PerceptionComponent->Deactivate();
+    SetNone();
+    PerceptionComponent->ForgetAll();
+    if (UAIPerceptionSystem* PerceptionSystem = UAIPerceptionSystem::GetCurrent(GetWorld()))
+    {
+        // Delayed stimuli address the old listener ID. Give the next possession a fresh listener.
+        PerceptionSystem->UnregisterListener(*PerceptionComponent);
+    }
 
+    if (_behaviorControlComponent && Blackboard)
+    {
+        Blackboard->ClearValue(_behaviorControlComponent->targetKey);
+        Blackboard->ClearValue(_behaviorControlComponent->targetLocKey);
+        Blackboard->ClearValue(_behaviorControlComponent->alertThresholdKey);
+        Blackboard->ClearValue(_behaviorControlComponent->_battleStateKey);
+        Blackboard->ClearValue(_behaviorControlComponent->distanceKey);
+        Blackboard->ClearValue(_behaviorControlComponent->IsAbleToActKey);
+        Blackboard->ClearValue(_behaviorControlComponent->IsTargetLookAtMeKey);
+        Blackboard->ClearValue(_behaviorControlComponent->IsTargetAimingMeKey);
+    }
+}
 
-     _curTarget = nullptr;
-
-    _alertStep = EAIAlertStep::None;
-
-
-   _curLoudnessStack = 0.0f;
+void AEnemyController::PerceptionUpdated(const TArray<AActor*>&)
+{
+    // Retained for saved delegate compatibility. Awareness consumes each individual stimulus below.
 }
 
 void AEnemyController::OnTargetDetected(AActor* Actor, FAIStimulus Stimulus)
 {
-
-    if (Stimulus.WasSuccessfullySensed())
+    if (!_pawn || !PerceptionComponent->IsActive() || !IsValid(Actor) || Actor == _pawn)
     {
-        UE_LOG(LogTemp, Warning, TEXT("¿˚ ∞®¡ˆ: %s"), *Actor->GetName());
-    }
-    else
-    {
-        UE_LOG(LogTemp, Warning, TEXT("¿˚ ≥ıƒß: %s"), *Actor->GetName());
+        return;
     }
 
-}
-
-void AEnemyController::PerceptionUpdated(const TArray<AActor*>& UpdatedActors)
-{
-    for (AActor* UpdatedActor : UpdatedActors)
+    const bool bSensed = Stimulus.WasSuccessfullySensed() && !Stimulus.IsExpired();
+    if (Stimulus.Type == UAISense::GetSenseID<UAISense_Sight>())
     {
-        
-        FAIStimulus AIStimulus;
-        AIStimulus = CanSenseActor(UpdatedActor, EAIPerceptionSense::EPS_Sight);
-        if (AIStimulus.WasSuccessfullySensed())
+        if (bSensed && CheckTargetable(Actor))
         {
-            HandleSensedSight(UpdatedActor);
+            // Retain the current visible target when a second hostile enters view.
+            if (!CheckTargetable(VisibleTarget.Get()) || VisibleTarget.Get() == Actor)
+            {
+                VisibleTarget = Actor;
+                LastSeenLocation = Stimulus.StimulusLocation;
+            }
         }
-        AIStimulus = CanSenseActor(UpdatedActor, EAIPerceptionSense::EPS_Hearing);
-        if (AIStimulus.WasSuccessfullySensed())
+        else if (VisibleTarget.Get() == Actor)
         {
-            HandleSensedHearing(AIStimulus.StimulusLocation);
+            LoseSightOfTarget(Actor, Stimulus.StimulusLocation);
         }
-        AIStimulus = CanSenseActor(UpdatedActor, EAIPerceptionSense::EPS_Damage);
-        if (AIStimulus.WasSuccessfullySensed())
-        {
-            HandleSensedDamage(UpdatedActor);
-        }
+        return;
     }
 
-}
-
-void AEnemyController::HandleSensedSight(AActor* Actor)
-{
-
-    if (_pawn == nullptr)
-        return;
-    if (CheckTargetable(Actor) == false)
-        return;
-
-    ITargetable* temp = Cast<ITargetable>(Actor);
-    if (temp == nullptr)
-        return;
-
-    _curTarget = Actor;
-    UE_LOG(LogTemp, Display, TEXT("Hostile Target Acquired by Sight: %s"), *Actor->GetName());
-   
-}
-void AEnemyController::HandleSensedHearing(FVector directionHeared)
-{
-
-    if (_pawn == nullptr)
-        return;
-
-    _lastSensedLoc = directionHeared;
-    if (_isReadyToStack == false)
-        return;
-    _isReadyToStack = false;
-    GetWorld()->GetTimerManager().SetTimer(
-        _alertStackTimer, // ∞¸∏Æ«“ ≈∏¿Ã∏” «⁄µÈ
-        this,                      // ≈∏¿Ã∏”∞° ∏∏∑·µ∆¿ª ∂ß «‘ºˆ∏¶ »£√‚«“ ø¿∫Í¡ß∆Æ
-        &AEnemyController::ReadyToStack, // »£√‚µ… «‘ºˆ
-        _alertStackTime,                     // ¡ˆø¨ Ω√∞£ (√ )
-        false                      // π›∫π ø©∫Œ (false = «— π¯∏∏ Ω««‡)
-    );
-    
-	 _curLoudnessStack +=1.f;
-    
-
-     if (_pawn->GetUnitState() == EUnitState::InBattle)
-     {
-         return;
-     }
-     if (GetWorld()->GetTimerManager().IsTimerActive(_alertResetTimer))
-     {
-         // ¿ÃπÃ Ω««‡ ¡ﬂ¿Ã∂Û∏È, ±‚¡∏ ≈∏¿Ã∏”∏¶ ¡ﬂ¥‹«œ∞Ì ªı∑Œ Ω√¿€
-         GetWorld()->GetTimerManager().ClearTimer(_alertResetTimer);
-     }
-     GetWorld()->GetTimerManager().SetTimer(
-         _alertResetTimer, // ∞¸∏Æ«“ ≈∏¿Ã∏” «⁄µÈ
-         this,                      // ≈∏¿Ã∏”∞° ∏∏∑·µ∆¿ª ∂ß «‘ºˆ∏¶ »£√‚«“ ø¿∫Í¡ß∆Æ
-         &AEnemyController::ResetAlertStack, // »£√‚µ… «‘ºˆ
-         _alertResetTime,                     // ¡ˆø¨ Ω√∞£ (√ )
-         false                      // π›∫π ø©∫Œ (false = «— π¯∏∏ Ω««‡)
-     );
-}
-
-void AEnemyController::HandleSensedDamage(AActor* Actor)
-{
-
-    if (_pawn == nullptr)
-        return;
-    if (CheckTargetable(Actor) == false)
-        return;
-
-    ITargetable* temp = Cast<ITargetable>(Actor);
-    if (temp == nullptr)
-        return;
-
-    _curTarget = Actor;
-
-}
-
-FAIStimulus AEnemyController::CanSenseActor(AActor* Actor, EAIPerceptionSense AIPerceptionSense)
-{
-    FActorPerceptionBlueprintInfo ActorPerceptionBlueprintInfo;
-    FAIStimulus ResultStimulus;
-
-    PerceptionComponent->GetActorsPerception(Actor, ActorPerceptionBlueprintInfo);
-
-    TSubclassOf<UAISense> QuerySenseClass;
-    switch (AIPerceptionSense)
+    // Hearing and damage are new evidence only on successful events of their own sense.
+    if (!bSensed || !FAISystem::IsValidLocation(Stimulus.StimulusLocation))
     {
-    case EAIPerceptionSense::EPS_None:
-        break;
-    case EAIPerceptionSense::EPS_Sight:
-        QuerySenseClass = UAISense_Sight::StaticClass();
-        break;
-    case EAIPerceptionSense::EPS_Hearing:
-        QuerySenseClass = UAISense_Hearing::StaticClass();
-        break;
-    case EAIPerceptionSense::EPS_Damage:
-        QuerySenseClass = UAISense_Damage::StaticClass();
-        break;
-    case EAIPerceptionSense::EPS_MAX:
-        break;
-    default:
-        break;
+        return;
     }
-
-    TSubclassOf<UAISense> LastSensedStimulusClass;
-
-    for (const FAIStimulus& AIStimulus : ActorPerceptionBlueprintInfo.LastSensedStimuli)
+    if (Stimulus.Type == UAISense::GetSenseID<UAISense_Hearing>())
     {
-        LastSensedStimulusClass = UAIPerceptionSystem::GetSenseClassForStimulus(this, AIStimulus);
-
-
-        if (QuerySenseClass == LastSensedStimulusClass)
+        if (Stimulus.Tag == TEXT("Gunshot") && CheckTargetable(Actor))
         {
-            ResultStimulus = AIStimulus;
-            return ResultStimulus;
+            // A shot is enough to investigate its source. Sight still confirms a live target.
+            RecieveTargetLoc(Stimulus.StimulusLocation);
         }
-
+        else
+        {
+            HandleSensedHearing(Stimulus.StimulusLocation);
+        }
     }
-    return ResultStimulus;
+    else if (Stimulus.Type == UAISense::GetSenseID<UAISense_Damage>() && CheckTargetable(Actor))
+    {
+        RecieveTargetLoc(Stimulus.StimulusLocation);
+    }
 }
 
-void AEnemyController::SetAlertStep(EUnitState unitState)
+void AEnemyController::HandleSensedHearing(const FVector& Location)
 {
-    switch (unitState)
+    if (LoudnessStack < StrongAlertThreshold)
+    {
+        LastInvestigationLocation = Location;
+    }
+
+    // Rapid footsteps extend the quiet deadline, but contribute at most once per interval.
+    const double Now = GetWorld()->GetTimeSeconds();
+    if (LastHearingStackTime < 0. || Now - LastHearingStackTime >= HearingStackInterval)
+    {
+        LastHearingStackTime = Now;
+        LoudnessStack = FMath::Min(LoudnessStack + 1.f, AlertStackLimit);
+    }
+    ScheduleAlertDecay(AlertHoldTime);
+}
+
+void AEnemyController::ScheduleAlertDecay(float Delay)
+{
+    GetWorldTimerManager().SetTimer(AlertDecayTimer, this, &AEnemyController::DecayAlert, Delay, false);
+}
+
+void AEnemyController::DecayAlert()
+{
+    if (LoudnessStack >= StrongAlertThreshold)
+    {
+        // Keep the same clue during the final weak-alert interval.
+        LoudnessStack = 1.f;
+        ScheduleAlertDecay(WeakAlertHoldTime);
+        return;
+    }
+
+    LoudnessStack = 0.f;
+    LastInvestigationLocation = FAISystem::InvalidLocation;
+}
+
+void AEnemyController::SetAlertStep(EUnitState UnitState)
+{
+    if (auto* CrowdPath = Cast<UCrowdFollowingComponent>(GetPathFollowingComponent()))
+    {
+        const auto* Defaults = Cast<UCrowdFollowingComponent>(CrowdPath->GetArchetype());
+        if (!Defaults)
+        {
+            Defaults = GetDefault<UCrowdFollowingComponent>();
+        }
+        const bool bPatrolling = UnitState == EUnitState::Patrol;
+        const float DefaultWeight = Defaults->GetCrowdSeparationWeight();
+        const float DefaultRange = Defaults->GetCrowdCollisionQueryRange();
+        const float Weight = bPatrolling ? FMath::Max(DefaultWeight, 3.5f) : DefaultWeight;
+        const float Range = bPatrolling ? FMath::Max(DefaultRange, 650.f) : DefaultRange;
+        if (Weight != CrowdPath->GetCrowdSeparationWeight() || Range != CrowdPath->GetCrowdCollisionQueryRange())
+        {
+            CrowdPath->SetCrowdSeparationWeight(Weight, false);
+            CrowdPath->SetCrowdCollisionQueryRange(Range, false);
+            CrowdPath->UpdateCrowdAgentParams();
+        }
+    }
+
+    switch (UnitState)
     {
     case EUnitState::Stay:
     case EUnitState::Patrol:
-        SetLowAlert();
+        ApplyAlertStep(EAIAlertStep::LowAlert, 1000.f, 500.f);
         break;
     case EUnitState::Weak_Alert:
-        SetMediumAlert();
+        ApplyAlertStep(EAIAlertStep::MediumAlert, 1500.f, 700.f);
         break;
     case EUnitState::Strong_Alert:
     case EUnitState::InBattle:
-        SetHighAlert();
-        break;
-    case EUnitState::MAX:
+        ApplyAlertStep(EAIAlertStep::HighAlert, 2000.f, 1000.f);
         break;
     default:
         break;
@@ -339,190 +319,194 @@ void AEnemyController::SetAlertStep(EUnitState unitState)
 
 void AEnemyController::SetNone()
 {
-    if (_alertStep == EAIAlertStep::None)
-        return;
     _alertStep = EAIAlertStep::None;
-    _hearingConfig->HearingRange = 0.f;
-    _sightConfig->SightRadius = 0.f;
+    SetConfiguredSensesEnabled(false);
 }
 
-void AEnemyController::SetLowAlert()
+// ÏÉÅÏúÑ Í≤ΩÍ≥Ñ Îã®Í≥ÑÍ∞Ä Î∞îÎÄåÎ©¥ ÌòÑÏû¨ Îì±Î°ùÎêú Í∞êÍ∞Å ÏÑ§Ï†ïÏùÑ Îã§Ïãú Îì±Î°ùÌï¥ Ïã§Ï†ú Í∞êÏßÄ Î≤îÏúÑÍ∞Ä Í∞±Ïã†ÎêòÍ≤å ÌïúÎã§.
+void AEnemyController::ApplyAlertStep(EAIAlertStep Step, float SightRange, float HearingRange)
 {
-    if (_alertStep == EAIAlertStep::LowAlert)
+    if (_alertStep == Step)
+    {
         return;
-    _alertStep = EAIAlertStep::LowAlert;
+    }
+    _alertStep = Step;
 
-    _hearingConfig->HearingRange = 500.f;
-    _sightConfig->SightRadius = 1000.f;
+    // Blueprint controllers can have their own instanced configs or omit a sense entirely.
+    if (auto* Sight = Cast<UAISenseConfig_Sight>(PerceptionComponent->GetSenseConfig(UAISense::GetSenseID<UAISense_Sight>())))
+    {
+        Sight->SightRadius = SightRange;
+        Sight->LoseSightRadius = SightRange + 500.f;
+        PerceptionComponent->ConfigureSense(*Sight);
+    }
+    if (auto* Hearing = Cast<UAISenseConfig_Hearing>(PerceptionComponent->GetSenseConfig(UAISense::GetSenseID<UAISense_Hearing>())))
+    {
+        Hearing->HearingRange = HearingRange;
+        PerceptionComponent->ConfigureSense(*Hearing);
+    }
+    SetConfiguredSensesEnabled(true);
 }
 
-void AEnemyController::SetMediumAlert()
+void AEnemyController::SetConfiguredSensesEnabled(bool bEnabled)
 {
-    if (_alertStep == EAIAlertStep::MediumAlert)
-        return;
-    _alertStep = EAIAlertStep::MediumAlert;
-    _hearingConfig->HearingRange = 700.f;
-    _sightConfig->SightRadius = 1500.f;
+    for (auto It = PerceptionComponent->GetSensesConfigIterator(); It; ++It)
+    {
+        if (const UAISenseConfig* Config = *It)
+        {
+            // The engine skips listener updates when the channel is already in the requested state.
+            PerceptionComponent->SetSenseEnabled(Config->GetSenseImplementation(), bEnabled && Config->GetStartsEnabled());
+        }
+    }
 }
 
-void AEnemyController::SetHighAlert()
+FVector AEnemyController::ReadSightLocation(const AActor& Actor) const
 {
-    if (_alertStep == EAIAlertStep::HighAlert)
-        return;
-    _alertStep = EAIAlertStep::HighAlert;
-    _hearingConfig->HearingRange = 1000.f;
-    _sightConfig->SightRadius = 2000.f;
+    const FActorPerceptionInfo* Info = PerceptionComponent->GetActorInfo(Actor);
+    const FAISenseID SightId = UAISense::GetSenseID<UAISense_Sight>();
+    return Info && Info->LastSensedStimuli.IsValidIndex(SightId)
+        ? Info->LastSensedStimuli[SightId].StimulusLocation : FAISystem::InvalidLocation;
 }
 
-void AEnemyController::AddTargetActor(AActor* target)
+// ÏãúÏïºÎ•º ÏûÉÏúºÎ©¥ ÏÇ¥ÏïÑ ÏûàÎäî Ï†ÑÌà¨ ÎåÄÏÉÅ Ï∞∏Ï°∞ÏôÄ ÎßàÏßÄÎßâÏúºÎ°ú ÌôïÏù∏Ìïú Ï°∞ÏÇ¨ ÏúÑÏπòÎ•º Íµ¨Î∂ÑÌïúÎã§.
+void AEnemyController::LoseSightOfTarget(AActor* PreviousTarget, const FVector& StimulusLocation)
 {
-    _targets.AddUnique(target);
+    // A failed sight stimulus keeps its last successful position in UE's perception store.
+    // Never sample the actor's transform once it has left sight.
+    RecieveTargetLoc(FAISystem::IsValidLocation(StimulusLocation) ? StimulusLocation : LastSeenLocation);
+    VisibleTarget.Reset();
+    LastSeenLocation = FAISystem::InvalidLocation;
 
-    if (_curTarget == nullptr)
-        _curTarget = target;
-
-}
-
-void AEnemyController::AddAlertStack(float loudness)
-{
-
-    _curLoudnessStack += loudness;
-}
-
-void AEnemyController::ReadyToStack()
-{
-    _isReadyToStack = true;
-}
-
-void AEnemyController::ResetAlertStack()
-{
-
-    _curLoudnessStack = 0.0f;
+    TArray<AActor*> SightedActors;
+    PerceptionComponent->GetCurrentlyPerceivedActors(UAISense_Sight::StaticClass(), SightedActors);
+    double ClosestDistance = TNumericLimits<double>::Max();
+    for (AActor* Candidate : SightedActors)
+    {
+        if (Candidate != PreviousTarget && CheckTargetable(Candidate))
+        {
+            const double Distance = FVector::DistSquared(_pawn->GetActorLocation(), Candidate->GetActorLocation());
+            if (Distance < ClosestDistance)
+            {
+                ClosestDistance = Distance;
+                VisibleTarget = Candidate;
+                LastSeenLocation = ReadSightLocation(*Candidate);
+            }
+        }
+    }
 }
 
 AActor* AEnemyController::GetCurTargetActor()
 {
-    if (CheckTargetRefresh())
+    if (!_pawn)
     {
-        //RefreshTargets();
-        _curTarget = nullptr;
-    }
-    return _curTarget;
-}
-
-AActor* AEnemyController::GetNewTargetActor()
-{
-    RefreshTargets();
-    if(_targets.IsEmpty())
         return nullptr;
-    AActor* pawn = GetPawn();
-    auto min = Algo::MinElementBy(_targets, [pawn](AActor* target) {return target->GetDistanceTo(pawn); });
-    
-    return *min;
-
-    
-}
-
-bool AEnemyController::CheckTargetRefresh()
-{
-    ITargetable* targetable = Cast<ITargetable>(_curTarget);
-    if (targetable == nullptr)
-        return true;
-    if (targetable->IsTargetable() == false)
-        return true;
-    if (_curTarget->IsHidden())
-        return true;
-    return false;
-}
-
-void AEnemyController::RefreshTargets()
-{
-    if (_curTarget == nullptr)
-        return;
-    ITargetable* targetable = Cast<ITargetable>(_curTarget);
-    if (targetable == nullptr)
-    {
-        _curTarget = nullptr;
-        return;
-    }
-    if (targetable->IsTargetable() == false)
-    {
-        _curTarget = nullptr;
-        return;
-
     }
 
+    AActor* Target = VisibleTarget.Get();
+    if (CheckTargetable(Target) && PerceptionComponent->HasActiveStimulus(*Target, UAISense::GetSenseID<UAISense_Sight>()))
+    {
+        const FVector CachedLocation = ReadSightLocation(*Target);
+        if (FAISystem::IsValidLocation(CachedLocation))
+        {
+            LastSeenLocation = CachedLocation;
+        }
+        return Target;
+    }
+    if (!VisibleTarget.IsExplicitlyNull())
+    {
+        LoseSightOfTarget(Target, Target ? ReadSightLocation(*Target) : LastSeenLocation);
+        if (IsValid(Target))
+        {
+            // A hidden or disabled actor may become targetable again without a new sight edge.
+            PerceptionComponent->ForgetActor(Target);
+        }
+    }
+    return VisibleTarget.Get();
 }
 
-void AEnemyController::RecieveTarget(AActor* target)
+void AEnemyController::RecieveTargetLoc(FVector TargetLocation)
 {
-    auto temp = Cast<ITargetable>(target);
-    if (temp)
+    if (!_pawn || !FAISystem::IsValidLocation(TargetLocation))
     {
+        return;
+    }
 
-        _curTarget = target;
+    LastInvestigationLocation = TargetLocation;
+    LoudnessStack = AlertStackLimit;
+    ScheduleAlertDecay(AlertHoldTime);
+}
+
+void AEnemyController::RecieveTarget(AActor* Target)
+{
+    if (CheckTargetable(Target))
+    {
+        // A squad order supplies an approach point. Only sight opens the combat target.
+        SetSearchOrder(Target->GetActorLocation());
     }
 }
 
-void AEnemyController::RecieveTargetLoc(FVector targetLoc)
+void AEnemyController::SetSearchOrder(const FVector& Location)
 {
-    _curLoudnessStack = 6.0f;
-    _lastSensedLoc = targetLoc;
+    if (_pawn && FAISystem::IsValidLocation(Location))
+    {
+        SearchOrderLocation = Location;
+        SearchOrderDeadline = GetWorld()->GetTimeSeconds() + SearchOrderTimeout;
+    }
+}
+
+void AEnemyController::ClearSearchOrder()
+{
+    SearchOrderLocation = FAISystem::InvalidLocation;
+    SearchOrderDeadline = 0.;
+}
+
+void AEnemyController::RefreshSearchOrder()
+{
+    if (_pawn && FAISystem::IsValidLocation(SearchOrderLocation)
+        && (GetWorld()->GetTimeSeconds() >= SearchOrderDeadline
+            || FVector::DistSquared(_pawn->GetNavAgentLocation(), SearchOrderLocation) <= FMath::Square(SearchArrivalRadius)))
+    {
+        // Use actual arrival, since a partial MoveTo can finish short of the requested point.
+        ClearSearchOrder();
+    }
+}
+
+float AEnemyController::GetAlertStack()
+{
+    RefreshSearchOrder();
+    return FAISystem::IsValidLocation(SearchOrderLocation) ? FMath::Max(StrongAlertThreshold, LoudnessStack) : LoudnessStack;
+}
+
+FVector AEnemyController::GetTargetLoc() const
+{
+    if (LoudnessStack < StrongAlertThreshold && FAISystem::IsValidLocation(SearchOrderLocation))
+    {
+        return SearchOrderLocation;
+    }
+    return LastInvestigationLocation;
 }
 
 ETeamAttitude::Type AEnemyController::GetTeamAttitudeTowards(const AActor& Other) const
 {
-    const APawn* OtherPawn = Cast<const APawn>(&Other);
-    if (OtherPawn == nullptr)
+    if (!Cast<APawn>(&Other))
     {
         return ETeamAttitude::Neutral;
     }
-
-    // 2. ªÛ¥ÎπÊ¿Ã ≥™øÕ ∞∞¿∫ 'IGenericTeamAgentInterface'∏¶ ªÛº”πﬁ¿∫ AI(Enemy)¿Œ¡ˆ »Æ¿Œ
-    auto OtherTeamAgent = Cast<const IGenericTeamAgentInterface>(&Other);
-    if (OtherTeamAgent && OtherTeamAgent->GetGenericTeamId() == TeamId)
+    const auto* OtherTeam = Cast<IGenericTeamAgentInterface>(&Other);
+    if (OtherTeam && OtherTeam->GetGenericTeamId() == TeamId)
     {
-        // ≥™øÕ ∆¿ ID∞° ∞∞¥Ÿ∏È 'æ∆±∫(Friendly)' -> ∆€º¡º« « ≈Õø°º≠ ∞…∑Ø¡¸
         return ETeamAttitude::Friendly;
     }
-
-    // 3. ªÛ¥ÎπÊ¿Ã «√∑π¿ÃæÓ(ITargetable ¿Œ≈Õ∆‰¿ÃΩ∫∏¶ ∞°¡¯ ¥ÎªÛ)∂Û∏È '¿˚¥Î¿˚(Hostile)'
-    // ¡÷¿«: «√∑π¿ÃæÓ ƒ≥∏Ø≈Õ ≈¨∑°Ω∫∞° ITargetable¿ª ªÛº”πﬁ∞Ì ¿÷æÓæﬂ «’¥œ¥Ÿ.
-    auto Targetable = Cast<const ITargetable>(&Other);
-    if (Targetable && Targetable->IsTargetable()) // « ø‰«œ¥Ÿ∏È IsTargetable √º≈©
-    {
-        // «√∑π¿ÃæÓ¥¬ ¿˚¿∏∑Œ ∞£¡÷ -> ∆€º¡º«¿Ã ∞®¡ˆ«‘
-        return ETeamAttitude::Hostile;
-    }
-
-    // ±◊ ø‹¥¬ ¡ﬂ∏≥
-    return ETeamAttitude::Neutral;
+    const auto* Targetable = Cast<ITargetable>(&Other);
+    return Targetable && Targetable->IsTargetable() ? ETeamAttitude::Hostile : ETeamAttitude::Neutral;
 }
 
-bool AEnemyController::CheckTargetable(AActor* target)
+bool AEnemyController::CheckTargetable(AActor* Target) const
 {
-
-    if (target == nullptr || target == GetPawn()) // ¿⁄±‚ ¿⁄Ω≈¿∫ ¡¶ø‹
+    if (!IsValid(Target) || Target == GetPawn() || Target->IsHidden() || Target->IsA<AEnemy>()
+        || !Cast<IGenericTeamAgentInterface>(Target) || GetTeamAttitudeTowards(*Target) != ETeamAttitude::Hostile)
+    {
         return false;
-    IGenericTeamAgentInterface* TargetTeamAgent = Cast<IGenericTeamAgentInterface>(target);
-    if (TargetTeamAgent == nullptr) // ∆¿ ±∏∫–¿Ã æ¯¥¬ ¥ÎªÛ¿∫ π´Ω√
-        return false;
-    // GetTeamAttitudeTowards «‘ºˆ∑Œ ≥™øÕ ªÛ¥ÎπÊ¿« ∞¸∞Ë∏¶ »Æ¿Œ«’¥œ¥Ÿ.
-    ETeamAttitude::Type Attitude = GetTeamAttitudeTowards(*target);
-    // ∞¸∞Ë∞° '¿˚¥Î¿˚(Hostile)'¿œ ∞ÊøÏø°∏∏ ≈∏∞Ÿ¿∏∑Œ º≥¡§«’¥œ¥Ÿ.
-    if (Attitude != ETeamAttitude::Hostile)
-        return false;
-
-    AEnemy* enemy = Cast<AEnemy>(target);
-    if (enemy)
-        return false;
-    //≈∏∞ŸæÓ∫Ì ∞ËΩ¬«— ≈¨∑°Ω∫∞°æ∆¥œ∏È false
-    ITargetable* targetable = Cast<ITargetable>(target);
-    if (targetable == nullptr)
-        return false;
-    //≈∏∞ŸæÓ∫Ì¿∫ ≈∏∞Ÿ∆√¿Ã µ…ºˆ¿÷¥¬ªÛ≈¬¿Œ¡ˆ∏¶ √ﬂªÛ«‘ºˆ∏¶ ∞Æ¿Ω. ±◊ ¡∂∞«ø° æ»∏¬¿∏∏È false
-    if (targetable->IsTargetable() == false)
-        return false;
-    //æ∆±∫ AI¿Ø¥÷¿Ã æ¯¥¬ ¿ÃªÛ»≤ø£ Enemy∏¶ ∞ËΩ¬«œ∏È ¿¸∫Œ ∞∞¿∫ ∆Ì ≈∏∞Ÿø°º≠ ¡¶ø‹
-    return true;
+    }
+    auto* Targetable = Cast<ITargetable>(Target);
+    return !Targetable || Targetable->IsTargetable();
 }

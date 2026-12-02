@@ -19,7 +19,6 @@
 #include "NavigationSystem.h"
 
 #include "Kismet/BlueprintFunctionLibrary.h"
-#include "Enemy_Spitter.h"
 
 AEnemy_Pouncer::AEnemy_Pouncer(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
 {
@@ -73,101 +72,45 @@ bool AEnemy_Pouncer::TryFar(AActor* target)
 
 bool AEnemy_Pouncer::JumpAttack(AActor* target)
 {
-    if (target == nullptr)
+    if (!IsValid(target) || !_isJumpReady || !IsValid(_jumpAttackData))
         return false;
-    if (_isJumpReady == false)
+
+    const FVector Start = GetActorLocation();
+    FVector Direction;
+    if (!UAIActingHelperLibrary::CalculateLaunchDirection(Direction, Start, target->GetActorLocation(), _jumpPower))
         return false;
-    FVector targetLoc;
 
-    FVector muzzleLocation = GetActorLocation();
-    targetLoc = target->GetActorLocation();
-
-    FVector direction;
-    bool check = UAIActingHelperLibrary::CalculateLaunchDirection(
-        direction,
-        muzzleLocation,
-        targetLoc,
-        _jumpPower
-    );
-
-    if (check == false)
-    {
+    if (!StartMontageAction(_jumpAttackData->Motion))
         return false;
-    }
 
-    UE_LOG(LogTemp, Display, TEXT("JumpDirection: %f %f %f"), direction.X, direction.Y, direction.Z);
-    DrawDebugLine(GetWorld(), muzzleLocation, muzzleLocation + direction * 500.f, FColor::Yellow, false,1.f, 0, 2.0f);
-
-
-    UCharacterAnimInstance* anim = Cast<UCharacterAnimInstance>(GetMesh()->GetAnimInstance());
-
-
-    if (_jumpAttackData->Motion == nullptr)
-        return false;
-    if (anim == nullptr)
-        return false;
-    if (_stateComp->ActionBegin() == false)
-        return false;
+    UE_LOG(LogTemp, Display, TEXT("JumpDirection: %f %f %f"), Direction.X, Direction.Y, Direction.Z);
+    DrawDebugLine(GetWorld(), Start, Start + Direction * 500.f, FColor::Yellow, false, 1.f, 0, 2.f);
 
     _isJumpReady = false;
-
     _curAttackData = _jumpAttackData;
     SetMeleeColisions(_jumpAttackData);
-
     GetCharacterMovement()->StopMovementImmediately();
-    LaunchCharacter(direction * _jumpPower, true, true);
-
-    GetWorld()->GetTimerManager().SetTimer(_jumpTimer, this, &AEnemy_Pouncer::JumpReady, _jumpCooldown, false);
-    const float Duration = anim->PlayAnimMontage(_jumpAttackData->Motion);
-
-
-
+    LaunchCharacter(Direction * _jumpPower, true, true);
+    GetWorldTimerManager().SetTimer(_jumpTimer, this, &AEnemy_Pouncer::JumpReady, _jumpCooldown, false);
     return true;
-
-
-
 }
 
 bool AEnemy_Pouncer::JumpAttack(FVector target)
 {
-    FVector start = GetActorLocation();
-    FVector targetLoc = target;
-
-    float speed = _jumpPower;
-
-    FVector calculatedVelocity;
-    float flightTime;
-
-    if (CalculateLaunchDirectionWithTime(start, targetLoc, speed, calculatedVelocity, flightTime))
-    {
-        UCharacterAnimInstance* anim = Cast<UCharacterAnimInstance>(GetMesh()->GetAnimInstance());
-
-        if (anim == nullptr)
-            return false;
-        if (_stateComp->ActionBegin() == false)
-            return false;
-        if (_jumpAttackData == nullptr)
-            return false;
-        if (_jumpAttackData->Motion)
-        {
-            if (flightTime <= 0.0f)
-                flightTime = 1.0f;
-            float originalAnimLength = _jumpAttackData->Motion->GetPlayLength(); // 원래 애니메이션 길이
-            float playRate = originalAnimLength / flightTime;
-            anim->PlayAnimMontage(_jumpAttackData->Motion, playRate);
-
-        }
-
-        LaunchCharacter(calculatedVelocity, true, true);
-        return true;
-
-
-    }
-    else
-    {
+    if (!IsValid(_jumpAttackData) || !IsValid(_jumpAttackData->Motion))
         return false;
-    }
 
+    FVector LaunchVelocity;
+    float FlightTime;
+    if (!CalculateLaunchDirectionWithTime(GetActorLocation(), target, _jumpPower, LaunchVelocity, FlightTime))
+        return false;
+
+    const float PlayRate = _jumpAttackData->Motion->GetPlayLength() / (FlightTime > 0.f ? FlightTime : 1.f);
+    if (!StartMontageAction(_jumpAttackData->Motion, {}, PlayRate))
+        return false;
+
+    LaunchCharacter(LaunchVelocity, true, true);
+    return true;
 }
 
 
@@ -259,10 +202,12 @@ bool AEnemy_Pouncer::CalculateLaunchDirectionWithTime(const FVector& Start, cons
     return true;
 }
 
-void AEnemy_Spitter::ResetUnit()
+// 풀에서 돌아온 적이 이전 도약을 실행하지 않도록 도약 예약과 준비 상태를 지운다.
+void AEnemy_Pouncer::ResetPooledUnitState()
 {
-    Super::ResetUnit();
-    _isExplode = false;
+    Super::ResetPooledUnitState();
+    GetWorldTimerManager().ClearTimer(_jumpTimer);
+    _isJumpReady = true;
 }
 
 void AEnemy_Pouncer::PartInit()

@@ -4,17 +4,19 @@
 
 #include "CoreMinimal.h"
 #include "TerminalOperable.h"
+#include "../../Game/Mission/MapMissionObjectiveSource.h"
 #include "GeometryCollection/GeometryCollectionComponent.h"
 #include "BroadcastTower.generated.h"
 
 UCLASS()
-class SGAPROJECTMAIN_API ABroadcastTower : public ATerminalOperable
+class SGAPROJECTMAIN_API ABroadcastTower : public ATerminalOperable, public IMapMissionObjectiveSource
 {
 	GENERATED_BODY()
 	
 public:	
 	// Sets default values for this actor's properties
 	ABroadcastTower();
+    virtual void RegisterMapMissionObjectives(AMainGameMode& Mode) const override;
 
 protected:
 	// Called when the game starts or when spawned

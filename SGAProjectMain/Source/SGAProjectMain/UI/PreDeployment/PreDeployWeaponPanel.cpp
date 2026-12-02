@@ -4,6 +4,7 @@
 #include "PreDeployWeaponPanel.h"
 
 #include "PreDeployDetailBase.h"
+#include "../../Gun/GunBase.h"
 #include "Components/Border.h"
 
 void UPreDeployWeaponPanel::InitializePanel(UPreDeploymentState* state)
@@ -21,7 +22,7 @@ void UPreDeployWeaponPanel::InitializePanel(UPreDeploymentState* state)
 
         int32 itemID = item._id;
         FGunData gunData = GI->GetGunDataFromTable(itemID);
-        if (gunData._slotType == _panelSlotType) // 특정 슬롯 타입에 해당하는 총만
+        if (gunData._gunClass && gunData._slotType == _panelSlotType) // 특정 슬롯 타입에 해당하는 총만
         {
             groupedGuns.FindOrAdd(gunData._category).Add(itemID); // 카테고리별로 배열에 추가
         }

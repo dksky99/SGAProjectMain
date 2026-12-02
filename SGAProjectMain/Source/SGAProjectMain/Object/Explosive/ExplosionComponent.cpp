@@ -8,6 +8,7 @@
 #include "TimerManager.h"
 
 #include "../../Character/StatComponent.h"
+#include "../../Character/CharacterBase.h"
 #include "../../SGAProjectMain.h"
 
 // Sets default values for this component's properties
@@ -59,7 +60,7 @@ void UExplosionComponent::HandleExplosion(const FVector& centerLocation, bool ca
 	// 1) Overlap 검사
 	TArray<FOverlapResult> overlaps;
 	FCollisionQueryParams params(NAME_None, false, GetOwner());
-	bool bHit = GetWorld()->OverlapMultiByChannel(
+	GetWorld()->OverlapMultiByChannel(
 		overlaps,
 		centerLocation,
 		FQuat::Identity,
@@ -68,7 +69,7 @@ void UExplosionComponent::HandleExplosion(const FVector& centerLocation, bool ca
 		params
 	);
 
-	if (bHit)
+	if (!overlaps.IsEmpty())
 	{
 		ApplyDamageToOverlaps(overlaps, centerLocation, canDamageOwner);
 	}
@@ -84,12 +85,23 @@ void UExplosionComponent::HandleExplosion(const FVector& centerLocation, bool ca
 	}
 }
 
+// 폭발 중심에 가까운 충돌체부터 확인해 같은 유닛의 같은 부위에는 한 번만 피해를 주고 서로 다른 부위는 각각 처리한다.
 void UExplosionComponent::ApplyDamageToOverlaps(const TArray<FOverlapResult>& Overlaps, const FVector& centerLocation, bool canDamageOwner)
 {
 	// 폭심지(폭발 중심)는 보통 이 컴포넌트를 가진 액터의 위치로 사용한다.
 	const FVector center = centerLocation;
 
-	for (const FOverlapResult& overlap : Overlaps)
+    // Keep distinct body parts but count a body part only once per blast.
+    TMap<ACharacterBase*, TSet<EBodyPart>> HitParts;
+    TArray<FOverlapResult> Ordered = Overlaps;
+    Ordered.StableSort([&center](const FOverlapResult& A, const FOverlapResult& B)
+    {
+        const auto* AComp = A.GetComponent();
+        const auto* BComp = B.GetComponent();
+        return (AComp ? FVector::DistSquared(center, AComp->GetComponentLocation()) : TNumericLimits<double>::Max())
+             < (BComp ? FVector::DistSquared(center, BComp->GetComponentLocation()) : TNumericLimits<double>::Max());
+    });
+    for (const FOverlapResult& overlap : Ordered)
 	{
 		AActor* hitActor = overlap.GetActor();
 		UPrimitiveComponent* hitComp = overlap.GetComponent();
@@ -127,7 +139,9 @@ void UExplosionComponent::ApplyDamageToOverlaps(const TArray<FOverlapResult>& Ov
 		// FPointDamageEvent 기반 필드(FHitResult)를 채워준다.
 		FHitResult hitInfo;
 		hitInfo.TraceStart = center;
-		hitInfo.ImpactPoint = colliderLoc;
+        FVector SurfacePoint;
+        // When the blast center is inside a hit box, its own position supplies the side of the hit.
+        hitInfo.ImpactPoint = hitComp->GetClosestPointOnCollision(center, SurfacePoint) > 0.f ? SurfacePoint : center;
 		hitInfo.Component = hitComp;
 		hitInfo.bBlockingHit = true;
 
@@ -146,7 +160,22 @@ void UExplosionComponent::ApplyDamageToOverlaps(const TArray<FOverlapResult>& Ov
 
 		// 폭발 피해 플래그와 이번에 맞은 콜리전 컴포넌트 설정
 		damageEvent.IsExplosionDamage = true;
-		damageEvent.ColComp = hitComp;
+        damageEvent.ColComp = hitComp;
+
+        if (auto* Character = Cast<ACharacterBase>(hitActor))
+        {
+            if (hitComp->GetCollisionProfileName() != FName(TEXT("HitBox")))
+                continue;
+            const auto* ResolvedPart = Character->ResolveHitPartStat(damageEvent);
+            if (!ResolvedPart)
+                continue;
+            const EBodyPart Part = ResolvedPart == Character->GetStatComponent()->GetCoreStat()
+                ? EBodyPart::Core : Character->GetHittedPart(&damageEvent);
+            auto& Parts = HitParts.FindOrAdd(Character);
+            if (Parts.Contains(Part))
+                continue;
+            Parts.Add(Part);
+        }
 
 		// 데미지 타입 (나중에 폭발 전용 UCDamageType BP로 교체 가능)
 		damageEvent.DamageTypeClass = UCDamageType::StaticClass();

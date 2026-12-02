@@ -85,51 +85,23 @@ void AEnemy_Spitter::AcidbagDestroyed()
 
 bool AEnemy_Spitter::Spit(AActor* target)
 {
-    if (target == nullptr)
-        return false;
-    if (_isSpitReady == false)
-        return false;
-    FVector targetLoc;
-
-    FVector muzzleLocation = GetMesh()->GetSocketLocation(TEXT("attach_acid_spray"))+GetActorForwardVector()*10.f;
-    targetLoc = target->GetActorLocation()+FVector::UpVector*55.f;
-    float projectileSpeed=3500.f;  //투사체의 속도를 고려하여 사격해야함. 그런데 인스턴스가 필요. 
-    FVector direction;
-    bool check = UAIActingHelperLibrary::CalculateLaunchDirection(
-        direction,
-        muzzleLocation,
-        targetLoc,
-        projectileSpeed
-    );
-
-    if (check == false)
-    {
-        return false;
-    }
-    _spitDirection = direction;
-
-    UE_LOG(LogTemp, Display, TEXT("SpitDirection: %f %f %f"), direction.X, direction.Y, direction.Z);
-    DrawDebugLine(GetWorld(), muzzleLocation, muzzleLocation + direction * 500.f, FColor::Yellow, false, 1.f, 0, 2.0f);
-
-    if (_reservedFunction.IsBound())
-        _reservedFunction.Unbind();
-    _reservedFunction.BindUObject(this, &AEnemy_Spitter::SpitProjectile);
-
-
-    UCharacterAnimInstance* anim = Cast<UCharacterAnimInstance>(GetMesh()->GetAnimInstance());
-
-
-    if (_spitAttack_Animation->Motion==nullptr)
-        return false;
-    if (anim == nullptr)
-        return false;
-    if (_stateComp->ActionBegin() == false)
+    if (!IsValid(target) || !_isSpitReady || !IsValid(_spitAttack_Animation))
         return false;
 
+    const FVector MuzzleLocation = GetMesh()->GetSocketLocation(TEXT("attach_acid_spray")) + GetActorForwardVector() * 10.f;
+    const FVector TargetLocation = target->GetActorLocation() + FVector::UpVector * 55.f;
+    const float ProjectileSpeed = 3500.f;
+    FVector Direction;
+    if (!UAIActingHelperLibrary::CalculateLaunchDirection(Direction, MuzzleLocation, TargetLocation, ProjectileSpeed))
+        return false;
 
+    if (!StartMontageAction(_spitAttack_Animation->Motion,
+        FReservedFunctionDelegate::CreateUObject(this, &AEnemy_Spitter::SpitProjectile)))
+        return false;
 
-    const float Duration = anim->PlayAnimMontage(_spitAttack_Animation->Motion);
-
+    _spitDirection = Direction;
+    UE_LOG(LogTemp, Display, TEXT("SpitDirection: %f %f %f"), Direction.X, Direction.Y, Direction.Z);
+    DrawDebugLine(GetWorld(), MuzzleLocation, MuzzleLocation + Direction * 500.f, FColor::Yellow, false, 1.f, 0, 2.f);
     return true;
 }
 
@@ -154,6 +126,16 @@ void AEnemy_Spitter::SpitProjectile()
 }
 
 
+
+// 산성 발사 타이머와 발사 방향을 지워 이전 공격이 다시 활성화된 유닛에서 이어지지 않게 한다.
+void AEnemy_Spitter::ResetPooledUnitState()
+{
+    Super::ResetPooledUnitState();
+    GetWorldTimerManager().ClearTimer(_spitTimer);
+    _isSpitReady = true;
+    _isExplode = false;
+    _spitDirection = FVector::ZeroVector;
+}
 
 void AEnemy_Spitter::PartInit()
 {

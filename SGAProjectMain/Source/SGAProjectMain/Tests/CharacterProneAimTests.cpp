@@ -77,6 +77,20 @@ bool FCharacterTurnCurveTest::RunTest(const FString& Parameters)
         CharacterAimMath::ConsumeTurnCurve(-5.f, -10.f), 0.f);
     TestEqual(TEXT("An unrelated curve cannot increase the existing twist"),
         CharacterAimMath::ConsumeTurnCurve(30.f, -10.f), 30.f);
+
+    TOptional<float> PreviousAimTurn;
+    constexpr float FrameTime = 1.f / 60.f;
+    TestEqual(TEXT("Ignore turn curves whose blend weight is too low"),
+        CharacterAimMath::SampleAimTurnCurve(PreviousAimTurn, .2f, -2.f, FrameTime), 0.f);
+    TestEqual(TEXT("The first valid blended frame seeds the turn curve"),
+        CharacterAimMath::SampleAimTurnCurve(PreviousAimTurn, .5f, -10.f, FrameTime), 0.f);
+    TestTrue(TEXT("Partially blended turn progress is consumed before full curve weight"),
+        FMath::IsNearlyEqual(CharacterAimMath::SampleAimTurnCurve(PreviousAimTurn, .75f, -16.5f, FrameTime), -2.f, .001f));
+    TestTrue(TEXT("An abrupt 45 degree curve jump can consume at most four degrees at 60 Hz"),
+        FMath::IsNearlyEqual(CharacterAimMath::SampleAimTurnCurve(PreviousAimTurn, 1.f, -67.f, FrameTime), -4.f, .001f));
+    CharacterAimMath::SampleAimTurnCurve(PreviousAimTurn, 0.f, 0.f, FrameTime);
+    TestEqual(TEXT("A re-entered turn does not use the last clip's curve endpoint"),
+        CharacterAimMath::SampleAimTurnCurve(PreviousAimTurn, .5f, 35.f, FrameTime), 0.f);
     return true;
 }
 

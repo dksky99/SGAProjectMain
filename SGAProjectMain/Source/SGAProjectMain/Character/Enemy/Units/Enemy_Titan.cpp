@@ -23,75 +23,41 @@ void AEnemy_Titan::AcidbagDestroyed()
     _isSpitReady = false;
 }
 
-FUnitPartStat* AEnemy_Titan::GetHittedPartStat(EBodyPart part, const UPrimitiveComponent* OverlappedComponent, FVector hitLoc)
+// 타이탄은 실제 피격 부위 정보를 사용해 머리와 산성 주머니 등 개별 레이어에 피해를 전달한다.
+FUnitPartStat* AEnemy_Titan::GetHittedPartStat(EBodyPart Part, const UPrimitiveComponent* Collider, FVector HitLocation)
 {
+    auto* Data = _statComponent->GetPartData(Part);
+    if (!Data)
+        return nullptr;
 
-	auto datas = _statComponent->GetPartData(part);
-	if (datas == nullptr)
-		return nullptr;
-	//타이탄은 몸통은 등과 옆구리로 나뉘어져있다. 일단은 절반으로 나누자 나중에 시간나면 좀더 세밀하게 쪼개보자
-	switch (part)
-	{
-        //몸통은 위아래로 등장갑과 옆구리살이있다
-    case EBodyPart::Torso:
+    auto& PartLayers = Data->PartStats;
+    const bool bLowerHit = Collider && GetActorTransform().InverseTransformVectorNoScale(HitLocation - Collider->GetComponentLocation()).Z < 0.f;
+    int32 Index = 0;
+    switch (Part)
     {
-        FVector location = OverlappedComponent->GetComponentLocation();
-        if (hitLoc.Z >= location.Z)
-            return &datas->PartStats[0];
-        else
-        {
-            return &datas->PartStats[1];
-        }
+        case EBodyPart::Torso:
+            Index = bLowerHit ? 1 : 0;
+            break;
+        case EBodyPart::Tail:
+            if (bLowerHit)
+                Index = PartLayers.IsValidIndex(1) && PartLayers[1]._curHP <= 0.f ? 2 : 1;
+            break;
+        case EBodyPart::LeftArm:
+        case EBodyPart::RightArm:
+        case EBodyPart::LeftLeg:
+        case EBodyPart::RightLeg:
+            Index = PartLayers[0]._curHP <= 0.f ? 1 : 0;
+            break;
+        default:
+            break;
     }
-    break;
-    //꼬리는 위로 엉덩이장갑, 아래로 담즙낭과 그속에 내장이있다
-	case EBodyPart::Tail:
-	{
-		FVector location = OverlappedComponent->GetComponentLocation();
-		if (hitLoc.Z >= location.Z)
-			return &datas->PartStats[0];
-        else
-        {
-            if (datas->PartStats[1]._curHP > (int32)0)
-                return &datas->PartStats[1];
-            else
-                return &datas->PartStats[2];
-        }
-
-	}
-		break;
-	//다리는 첫번쨰 장갑이 파괴되야 맨살이 나온다 
-	case EBodyPart::LeftArm:
-	case EBodyPart::RightArm:
-	case EBodyPart::LeftLeg:
-	case EBodyPart::RightLeg:
-	{
-		if ( datas->PartStats[0]._curHP>(int32)0)
-			return &datas->PartStats[0];
-		else
-			return &datas->PartStats[1];
-	}
-		break;
-	case EBodyPart::Core:
-	case EBodyPart::Head:
-	case EBodyPart::LeftClaw:
-	case EBodyPart::RightClaw:
-	case EBodyPart::Max:
-	default:
-	{
-		return &datas->PartStats[0];
-	}
-		break;
-	}
-
-	//return &datas->PartStats[0];
+    return &PartLayers[PartLayers.IsValidIndex(Index) ? Index : 0];
 }
 
-void AEnemy_Titan::ResetUnit()
+void AEnemy_Titan::ResetPooledUnitState()
 {
-    Super::ResetUnit();
+    Super::ResetPooledUnitState();
     _isBleeding = false;
-    _isSpitReady = true;
 }
 
 void AEnemy_Titan::Titan_Bleeding()
@@ -101,7 +67,8 @@ void AEnemy_Titan::Titan_Bleeding()
         return;
     _isBleeding = true;
     //체력을 추가체력만남기고 전부 소거, 
-    _statComponent->GetCoreStat()->_curHP = _additiveHP;
+    if (const FUnitPartStat* Core = _statComponent->GetCoreStat(); Core && Core->_curHP > _additiveHP)
+        _statComponent->ChangeCoreHp(_additiveHP - Core->_curHP);
 }
 
 void AEnemy_Titan::PartInit()

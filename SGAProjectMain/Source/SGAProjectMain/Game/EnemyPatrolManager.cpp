@@ -4,127 +4,131 @@
 #include "EnemyPatrolManager.h"
 #include "../Character/Enemy/Squad/ReinforceSquadSpawner.h"
 #include "../Character/Enemy/EnemySquad.h"
-#include "../Character/Enemy/AI/Patrol/BT_Task_Patrol.h"
+#include "Components/SplineComponent.h"
 #include "../Character/Enemy/AI/Patrol/CPatrolPath.h"
 
-// Sets default values
 AEnemyPatrolManager::AEnemyPatrolManager()
 {
- 	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
-	PrimaryActorTick.bCanEverTick = true;
-	//ªÛ≈¬∏¶ ¿⁄¡÷»Æ¿Œ«“ « ø‰æ¯¥Ÿ. ø©¿Ø∑”∞‘ »Æ¿Œ«œ¿⁄.
-	PrimaryActorTick.TickInterval = 5.f;
-
+    PrimaryActorTick.bCanEverTick = true;
+    PrimaryActorTick.TickInterval = 5.f;
 }
 
-// Called when the game starts or when spawned
 void AEnemyPatrolManager::BeginPlay()
 {
-	Super::BeginPlay();
-	Init();
-
-
-
+    Super::BeginPlay();
+    if (HasAuthority())
+    {
+        Init();
+    }
+    else
+    {
+        SetActorTickEnabled(false);
+    }
 }
 
 void AEnemyPatrolManager::Init()
 {
+    TArray<FPatrolDeployment> Deployments = PatrolDeployments;
+    if (Deployments.IsEmpty())
+    {
+        // Preserve the loaded order of the two legacy fields for maps saved before explicit assignments.
+        for (const auto& Entry : _squadList)
+        {
+            for (int32 Index = 0; Index < Entry.Value && Deployments.Num() < _paths.Num(); ++Index)
+            {
+                const int32 PathIndex = Deployments.Num();
+                auto& Deployment = Deployments.AddDefaulted_GetRef();
+                Deployment.Path = _paths[PathIndex];
+                Deployment.SquadClass = Entry.Key;
+            }
+        }
+        if (Deployments.Num() != _paths.Num())
+        {
+            UE_LOG(LogTemp, Warning, TEXT("%s has %d patrol paths but only %d legacy squad assignments"),
+                *GetName(), _paths.Num(), Deployments.Num());
+        }
+    }
 
-	UE_LOG(LogTemp, Display, TEXT("AEnemyPatrolManager Init"));
-	FActorSpawnParameters param;
-	param.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	for (auto pair : _squadList)
-	{
-		for (int i = 0; i < pair.Value; i++)
-		{
-			auto temp = GetWorld()->SpawnActor< AEnemySquad>(pair.Key, FVector::ZeroVector, FRotator::ZeroRotator, param);
-			
-			_squadPool.Add(temp);
-		}
-	}
+    FActorSpawnParameters Params;
+    Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    for (const auto& Deployment : Deployments)
+    {
+        const auto* Spline = IsValid(Deployment.Path) ? Deployment.Path->GetSpline() : nullptr;
+        if (!Spline || Spline->GetNumberOfSplinePoints() < 2 || !Deployment.SquadClass
+            || DeploymentPaths.Contains(Deployment.Path))
+        {
+            UE_LOG(LogTemp, Warning, TEXT("%s skipped invalid or duplicate patrol assignment for %s"),
+                *GetName(), *GetNameSafe(Deployment.Path.Get()));
+            continue;
+        }
 
-	UE_LOG(LogTemp, Display, TEXT("AEnemyPatrolManager Spawn_Squad :%d"), _squadPool.Num());
-	for (int i = 0; i < _squadPool.Num(); i++)
-	{
-		AReinforceSquadSpawner* spawner= GetWorld()->SpawnActor< AReinforceSquadSpawner>(AReinforceSquadSpawner::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, param);
-
-		_spawners.Add(spawner);
-	}
-
-	UE_LOG(LogTemp, Display, TEXT("AEnemyPatrolManager Spawn_Spawner:%d"), _spawners.Num());
-
+        auto* Spawner = GetWorld()->SpawnActor<AReinforceSquadSpawner>(
+            AReinforceSquadSpawner::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, Params);
+        if (!Spawner)
+        {
+            continue;
+        }
+        auto* Squad = GetWorld()->SpawnActor<AEnemySquad>(
+            Deployment.SquadClass, FVector::ZeroVector, FRotator::ZeroRotator, Params);
+        if (!Squad)
+        {
+            Spawner->Destroy();
+            continue;
+        }
+        DeploymentPaths.Add(Deployment.Path);
+        _squadPool.Add(Squad);
+        _spawners.Add(Spawner);
+    }
 }
 
-// Called every frame
 void AEnemyPatrolManager::Tick(float DeltaTime)
 {
-	Super::Tick(DeltaTime);
-
-	GetExtraCallableSquad();
+    Super::Tick(DeltaTime);
+    GetExtraCallableSquad();
 }
-
 
 void AEnemyPatrolManager::GetExtraCallableSquad()
 {
-
-	UE_LOG(LogTemp, Display, TEXT("AEnemyPatrolManager::GetExtraCallableSquad %d "),_paths.Num());
-	for (int i = 0; i < _paths.Num(); i++)
-	{
-		auto squad = _squadPool.IsValidIndex(i) ? _squadPool[i]: nullptr;
-		auto spawner = _spawners.IsValidIndex(i) ? _spawners[i]: nullptr;
-		//∆–Ω∫ø° ∏¬¥¬ Ω∫ƒıµÂøÕ Ω∫∆˜≥  ∞° ¿÷¥¬¡ˆ »Æ¿Œ.
-		if (!squad || !spawner)
-		{
-
-			UE_LOG(LogTemp, Display, TEXT("Squad or Spawner Nullptr "));
-			continue;
-		}
-
-		//ªÁøÎ∞°¥…«— Ω∫ƒıµÂ
-		if (CheckRestoredSquad(squad, spawner))
-		{
-			DeploySquad(squad, spawner, _paths[i]);
-
-			UE_LOG(LogTemp, Display, TEXT("Try DeploySquad : %d "),i);
-		}
-
-		
-
-	}
-
-
-
-
-	return ;
+    for (int32 Index = 0; Index < DeploymentPaths.Num(); ++Index)
+    {
+        DeploySquad(_squadPool[Index], _spawners[Index], DeploymentPaths[Index]);
+    }
 }
 
-bool AEnemyPatrolManager::DeploySquad(AEnemySquad* squad, class AReinforceSquadSpawner* spawner, ACPatrolPath* path)
+// Î∞∞Ïπò Ïãú Î∂ÑÎåÄÏôÄ Ïä§ÌîåÎùºÏù∏ÏùÑ Ìï®Íªò Í≤∞Ï†ïÌïòÏó¨ Ïú†ÎãõÏù¥ Í≤ΩÎ°ú ÏãúÏûëÏ†êÎ∂ÄÌÑ∞ ÏàúÏ∞∞Ìï† Ïàò ÏûàÍ≤å ÌïúÎã§.
+bool AEnemyPatrolManager::DeploySquad(AEnemySquad* Squad, AReinforceSquadSpawner* Spawner, ACPatrolPath* Path)
 {
-	if (squad == nullptr)
-		return false;
-	if (path == nullptr)
-		return false;
-	if (squad->IsActivatedSquad() == true)
-		return false;
-	FVector targetLoc = path->GetStartPosition();
+    const auto* Spline = IsValid(Path) ? Path->GetSpline() : nullptr;
+    if (!Spline || Spline->GetNumberOfSplinePoints() < 2 || !CheckRestoredSquad(Squad, Spawner))
+    {
+        return false;
+    }
 
-	squad->Command_Patrol(path);
-	spawner->ActivateSpawner(squad, targetLoc);
+    const TWeakObjectPtr<ACPatrolPath> WeakPath(Path);
+    if (GetWorld()->GetTimeSeconds() < NextDeploymentAttempt.FindRef(WeakPath))
+    {
+        return false;
+    }
 
+    const FVector Start = Spline->GetLocationAtSplinePoint(0, ESplineCoordinateSpace::World);
+    auto OnFinished = FOnSquadDeploymentFinished::CreateWeakLambda(this, [this, WeakPath](int32 Spawned)
+    {
+        if (Spawned == 0 && WeakPath.IsValid())
+        {
+            NextDeploymentAttempt.Add(WeakPath, GetWorld()->GetTimeSeconds() + 30.);
+        }
+    });
+    if (!Spawner->TryActivateDeployment(Squad, Start, MoveTemp(OnFinished)))
+    {
+        NextDeploymentAttempt.Add(WeakPath, GetWorld()->GetTimeSeconds() + 30.);
+        return false;
+    }
 
-	UE_LOG(LogTemp, Display, TEXT("DeploySquad "));
-
-
-	return true;
+    Squad->Command_Patrol(Path);
+    return true;
 }
 
-bool AEnemyPatrolManager::CheckRestoredSquad(AEnemySquad* squad, AReinforceSquadSpawner* spawner)
+bool AEnemyPatrolManager::CheckRestoredSquad(AEnemySquad* Squad, AReinforceSquadSpawner* Spawner)
 {
-	if (squad->IsCallableSquad() == false)
-		return false;
-	if(spawner->IsActivatedSpawner())
-		return false;
-	return true;
+    return IsValid(Squad) && IsValid(Spawner) && Squad->IsCallableSquad() && !Spawner->IsActivatedSpawner();
 }
-
-

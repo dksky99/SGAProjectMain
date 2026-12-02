@@ -13,9 +13,20 @@ void UMissionTimerWidget::NativeConstruct()
     {
         if (auto* GM = Cast<AMainGameMode>(World->GetAuthGameMode()))
         {
+            GM->_timerUpdatedEvent.RemoveAll(this);
             GM->_timerUpdatedEvent.AddUObject(this, &UMissionTimerWidget::HandleTimerUpdated);
+            HandleTimerUpdated(GM->GetRemainingMissionTime());
         }
     }
+}
+
+void UMissionTimerWidget::NativeDestruct()
+{
+    if (auto* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<AMainGameMode>() : nullptr)
+    {
+        Mode->_timerUpdatedEvent.RemoveAll(this);
+    }
+    Super::NativeDestruct();
 }
 
 void UMissionTimerWidget::HandleTimerUpdated(float remainingTime)

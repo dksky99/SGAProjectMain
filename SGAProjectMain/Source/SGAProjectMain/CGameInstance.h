@@ -108,6 +108,10 @@ class SGAPROJECTMAIN_API UCGameInstance : public UGameInstance
 public:
 	UCGameInstance();
 	virtual void Init() override;
+    virtual void Shutdown() override;
+
+    void PrepareDeploymentTravelScreen();
+    void SetDeploymentScreenVisible(bool bVisible);
 
 	UPROPERTY(BlueprintReadWrite)
 	TMap<FName, FSelectedStratagemSet> AllPlayerStratagemSets;
@@ -169,7 +173,7 @@ public:
 	struct FPlayerCurrency GetShopItemPriceByID(EShopType type, int32 id);
 
 	// 경험치
-	void AddExperience(int32 amount);
+	void AddExperience(int32 amount, bool bSaveImmediately = true);
 	int32 GetExpToNextLevel(int32 curLevel);
 
 	class UPreDeploymentState* GetPreDeployState() { return _preDeployState; }
@@ -182,12 +186,17 @@ public:
 
 
 protected:
+#if WITH_DEV_AUTOMATION_TESTS
+	friend class FAbnormalityLifecycleTest;
+#endif
 	//미리 데이터들을 캐싱
 	void CachingAbnormalityDataFromTable();
 	void CachingUnitDataFromTable();
 	void CachingOperationAndMissionData();
 
 private:
+    TSharedPtr<class SWidget> DeploymentScreen;
+
 	UPROPERTY(EditAnywhere, meta = (AllowPrivateAccess = "true"))
 	class UDataTable* _gunTable;
 	UPROPERTY(EditAnywhere, meta = (AllowPrivateAccess = "true"))
@@ -222,6 +231,10 @@ private:
 
 	UPROPERTY()
 	class UCSaveGame* _curSaveGame = nullptr;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Game|Save")
+	FString SaveSlotName = TEXT("SaveSlot");
+	bool bCanWriteSaveSlot = true;
 
 	UPROPERTY(EditAnywhere, meta = (AllowPrivateAccess = "true"))
 	class UDataTable* _shopItemTable;

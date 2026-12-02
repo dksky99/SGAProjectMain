@@ -148,11 +148,12 @@ void UPreDeployPanelBase::OnEntrySpawned(UPreDeployEntryBase* entry)
 
 int32 UPreDeployPanelBase::GetColumnNumInRow(int32 sec, int32 row)
 {
-    auto curSection = _sections[sec];
-    int32 entryNum = curSection->GetEntryNumPerRow();
-    int32 lastEntryIndex = curSection->GetEntries().Num() - 1;
+    auto* Section = _sections.IsValidIndex(sec) ? _sections[sec] : nullptr;
+    if (!Section) return 0;
+    int32 entryNum = Section->GetEntryNumPerRow();
+    int32 lastEntryIndex = Section->GetEntries().Num() - 1;
 
-    if (!curSection || entryNum <= 0 || lastEntryIndex < 0)
+    if (entryNum <= 0 || lastEntryIndex < 0)
         return 0;
 
     // 쉽게 생각하기 위한 예시
@@ -168,18 +169,15 @@ int32 UPreDeployPanelBase::GetColumnNumInRow(int32 sec, int32 row)
         return 0;
 }
 
-int32 UPreDeployPanelBase::GetRowNumInSection(int32 sec)
+int32 UPreDeployPanelBase::GetRowNumInSection(int32 SectionIndex)
 {
-    auto curSection = _sections[sec];
-    int32 entryNum = curSection->GetEntryNumPerRow();
-
-    return (curSection->GetEntries().Num() + entryNum - 1) / entryNum;
+    auto* Section = _sections.IsValidIndex(SectionIndex) ? _sections[SectionIndex] : nullptr;
+    const int32 ColumnCount = Section ? Section->GetEntryNumPerRow() : 0;
+    return ColumnCount > 0 ? FMath::DivideAndRoundUp(Section->GetEntries().Num(), ColumnCount) : 0;
 }
 
 void UPreDeployPanelBase::SelectSectionJumpTargetEntry(int32 sec)
 {
-    auto curSection = _sections[sec];
-
     int32 lastRow = GetRowNumInSection(sec) - 1;
     if (lastRow < 0)
         return;
@@ -217,13 +215,18 @@ void UPreDeployPanelBase::SelectSectionJumpTargetEntry(int32 sec)
     }
 }
 
-void UPreDeployPanelBase::SelectEntry(int32 sectionIndex, int32 row, int32 col)
+void UPreDeployPanelBase::SelectEntry(int32 SectionIndex, int32 Row, int32 Column)
 {
-    int32 entryNum = _sections[sectionIndex]->GetEntryNumPerRow(); // 한 행에 몇 열 들어갈 수 있는지
-    if (entryNum <= 0) return;
-
-    int32 entryIndex = row * entryNum + col;
-
-    auto entry = _sections[sectionIndex]->GetEntries()[entryIndex];
-    FocusEntry(entry);
+    const int32 Columns = GetColumnNumInRow(SectionIndex, Row);
+    if (Column < 0 || Column >= Columns)
+    {
+        return;
+    }
+    auto* Section = _sections[SectionIndex];
+    const auto& Entries = Section->GetEntries();
+    const int32 Index = Row * Section->GetEntryNumPerRow() + Column;
+    if (Entries.IsValidIndex(Index) && Entries[Index])
+    {
+        FocusEntry(Entries[Index]);
+    }
 }

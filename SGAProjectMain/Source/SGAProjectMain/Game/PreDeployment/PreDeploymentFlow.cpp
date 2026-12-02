@@ -7,6 +7,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Blueprint/WidgetBlueprintLibrary.h"
 #include "PreDeploymentState.h"
+#include "../../Data/MissionDataAsset.h"
 #include "../../UI/PreDeployment/PreDeployHubWidget.h"
 #include "../../Character/PlayerCharacter.h"
 #include "../../CGameInstance.h"
@@ -21,7 +22,7 @@ void UPreDeploymentFlow::Initialize(APlayerCharacter* player)
 
 void UPreDeploymentFlow::EnterFlow()
 {
-    if (!_player) return;
+    if (!_player || (_hubWidget && _hubWidget->IsInViewport())) return;
 
     if (_previewStage)
     {
@@ -37,20 +38,21 @@ void UPreDeploymentFlow::EnterFlow()
     
     _hubWidgetClass = LoadClass<UPreDeployHubWidget>(nullptr, TEXT("/Game/Blueprints/UI/PreDeployment/BP_PreDeployHub.BP_PreDeployHub_C"));
 
-    if (auto* subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))
-    { // IMC 교체
-        subsystem->RemoveMappingContext(_gameIMC);
-        subsystem->AddMappingContext(_preDeployWidgetIMC, 10);
-    }
-    
-    if (_hubWidgetClass)
+    _hubWidget = _hubWidgetClass ? CreateWidget<UPreDeployHubWidget>(PC, _hubWidgetClass) : nullptr;
+    if (!_hubWidget || !_state)
     {
-        _hubWidget = CreateWidget<UPreDeployHubWidget>(PC, _hubWidgetClass);
-        _hubWidget->InitializeHubWidget(_state);
-        _hubWidget->AddToViewport();
-
-        _hubWidget->_OnLaunchEvent.AddDynamic(this, &UPreDeploymentFlow::HandleLaunch);
+        return;
     }
+
+    if (auto* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))
+    {
+        Subsystem->RemoveMappingContext(_gameIMC);
+        Subsystem->AddMappingContext(_preDeployWidgetIMC, 10);
+    }
+
+    _hubWidget->InitializeHubWidget(_state);
+    _hubWidget->AddToViewport();
+    _hubWidget->_OnLaunchEvent.AddDynamic(this, &UPreDeploymentFlow::HandleLaunch);
 
     FInputModeGameAndUI mode;
     mode.SetWidgetToFocus(_hubWidget->TakeWidget());
@@ -61,9 +63,15 @@ void UPreDeploymentFlow::EnterFlow()
 
 void UPreDeploymentFlow::HandleLaunch()
 {
-    APlayerController* PC = Cast<APlayerController>(_player->GetController());
-    if (!PC) return;
-    
+    APlayerController* PC = _player ? Cast<APlayerController>(_player->GetController()) : nullptr;
+    UMissionDataAsset* Mission = _state ? _state->GetCurMission() : nullptr;
+    if (!PC || bLaunchRequested || !Mission || !FMath::IsFinite(Mission->GetTimeLimitSeconds())
+        || Mission->GetTimeLimitSeconds() <= 0.f)
+    {
+        return;
+    }
+    bLaunchRequested = true;
+
     if (auto* subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))
     { // IMC 교체
         subsystem->RemoveMappingContext(_preDeployWidgetIMC);
@@ -76,6 +84,9 @@ void UPreDeploymentFlow::HandleLaunch()
 
     UWidgetBlueprintLibrary::SetFocusToGameViewport();
 
-    //UGameplayStatics::OpenLevel(this, FName("LeveL_Proto3"));
-    UGameplayStatics::OpenLevel(this, FName("FirstPersonMap"));
+    if (auto* GI = GetWorld()->GetGameInstance<UCGameInstance>())
+    {
+        GI->PrepareDeploymentTravelScreen();
+    }
+    UGameplayStatics::OpenLevel(PC, FName(TEXT("/Game/Level/LeveL_Proto3")));
 }

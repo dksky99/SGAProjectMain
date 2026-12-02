@@ -13,6 +13,7 @@
  */
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnObjectiveCompleted, FName)
 DECLARE_MULTICAST_DELEGATE(FOnMissionCompleted)
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnMapObjectiveAdded, const FMissionObjectiveEntry&)
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnTimerUpdated, float)
 
 USTRUCT()
@@ -36,25 +37,41 @@ class SGAPROJECTMAIN_API AMainGameMode : public AGameModeBase
 	GENERATED_BODY()
 
 public:
+    AMainGameMode();
 	virtual void BeginPlay() override;
 	virtual void StartPlay() override;
+    virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+    virtual void HandleStartingNewPlayer_Implementation(APlayerController* NewPlayer) override;
 
 	void OnObjectiveCleared(FName objectiveID);
-	void EnableExtraction();
+    void RegisterPrimaryMissionSource(FName MissionID);
+    void RegisterOptionalMapObjective(FName ObjectiveID, const FText& Title, UTexture2D* Icon);
+    const TArray<FMissionObjectiveEntry>& GetOptionalMapObjectives() const { return OptionalMapObjectives; }
+	void RegisterExtractionBeacon(class ADropPlaneBeacon* Beacon);
 	void CallEscapePlane();
 	void EndBattle();
 
 	class AEnemyReinforceManager* GetEnemyReinforceManager() { return _enemyReinforceManager; }
 	class AHelldiverReinforceManager* GetHelldiverReinforceManager() { return _helldiverReinforceManager; }
+    AActor* GetSuperDestroyer() const { return SuperDestroyer.Get(); }
 
-	bool IsTimeOver() const { return _remainingTime <= 0.f; }
+    class UMissionDataAsset* GetActiveMission() const { return _missionProgress._curMission; }
+    float GetRemainingMissionTime() const { return _remainingTime; }
+    bool IsObjectiveCompleted(FName ObjectiveID) const;
+
+	bool IsTimeOver() const { return _missionProgress._curMission && _remainingTime <= 0.f; }
 
 	FOnObjectiveCompleted _objectiveCompletedEvent;
 	FOnMissionCompleted _missionCompletedEvent;
+    FOnMapObjectiveAdded OnMapObjectiveAdded;
 	FOnTimerUpdated _timerUpdatedEvent;
 
 protected:
-	void UpdateTimer(); 
+    void InitializeMission();
+    void StartMissionTimer();
+    bool ContainsOptionalMapObjective(FName ObjectiveID) const;
+	void UpdateTimer();
+	void UpdateExtractionBeacon();
 	void CalculateMissionReward();
 
 	void OnHelldiverExtracted();
@@ -62,6 +79,11 @@ protected:
 
 	UPROPERTY()
 	FMissionProgress _missionProgress;
+
+    UPROPERTY()
+    TArray<FMissionObjectiveEntry> OptionalMapObjectives;
+
+    TArray<FName> MapPrimaryMissionIDs;
 	UPROPERTY()
 	FMissionResult _missionResult;
 
@@ -72,13 +94,13 @@ protected:
 	TSubclassOf<class AEscapePlane> _escapePlaneClass;
 
 	UPROPERTY()
-	class AEscapePlane* _escapePlane;
+	class AEscapePlane* _escapePlane = nullptr;
 
 	UPROPERTY(EditAnywhere, Category = "Game/Plane")
 	FVector _planeSpawnLoc;
 
 	UPROPERTY(EditAnywhere, Category = "Game/Console")
-	class ADropPlaneBeacon* _planeBeacon;
+	class ADropPlaneBeacon* _planeBeacon = nullptr;
 
 	UPROPERTY(EditAnywhere, Category = "Game/GamePlay")
 	TSubclassOf<class AEnemyReinforceManager> _enemyReinforceManagerClass;
@@ -96,6 +118,36 @@ protected:
 	UPROPERTY(VisibleAnywhere, Category = "Game/EnemyReinforce")
 	class AHelldiverReinforceManager* _helldiverReinforceManager;
 
+	bool bBattleEnded = false;
 	float _remainingTime = 0.f;
 	FTimerHandle _missionTimerHandle;
+
+private:
+    bool UsesInitialDeployment() const;
+    void CheckInitialDeployment();
+    void SpawnSuperDestroyer(const FVector& LandingPoint);
+    void FinishInitialDeployment();
+    void HandleInitialDeploymentFailure(APlayerController& Player, const TCHAR* Reason);
+    void ClearInitialDeployment();
+
+    friend class FSuperDestroyerOrbitalOriginTest;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Game|Initial Deployment")
+    TSubclassOf<AActor> SuperDestroyerClass;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Game|Initial Deployment", meta = (ClampMin = "0.0", Units = "cm"))
+    float SuperDestroyerHeight = 30000.f;
+
+    TWeakObjectPtr<AActor> SuperDestroyer;
+    TWeakObjectPtr<APlayerController> InitialDeploymentPlayer;
+    TWeakObjectPtr<AActor> InitialDeploymentStart;
+    TWeakObjectPtr<class AHellDiverDropPod> InitialDropPod;
+
+    UPROPERTY(Transient)
+    TObjectPtr<class UWorldPartitionStreamingSourceComponent> InitialDeploymentSource;
+
+    FTimerHandle InitialDeploymentTimer;
+    double InitialDeploymentDeadline = 0.0;
+    bool bInitialDropLaunched = false;
+    bool bInitialDeploymentFinished = false;
 };

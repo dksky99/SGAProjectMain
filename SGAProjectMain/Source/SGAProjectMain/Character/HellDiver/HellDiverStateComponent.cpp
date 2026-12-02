@@ -8,7 +8,6 @@ UHellDiverStateComponent::UHellDiverStateComponent()
 {
 	// Set this component to be initialized when the game starts, and to be ticked every frame.  You can turn these features
 	// off to improve performance if you don't need them.
-	PrimaryComponentTick.bCanEverTick = false;
 
 	// ...
 }
@@ -124,13 +123,13 @@ bool UHellDiverStateComponent::StartProne()
 	if (!IsActionable())
 		return false;
 	//누운상태에선 누울 수 없다.
-	if (_characterState == ECharacterState::Proning)
+	if (_characterState == ECharacterState::Proning || _isRolling)
 		return false;
 	//모션 변경을 시도.
 	if (TryMotionChange())
 		return false;
 	UE_LOG(LogTemp, Log, TEXT("StartProne"));
-	if (!_isRolling) BeginMotionChange(ECharacterState::Proning);
+	BeginMotionChange(ECharacterState::Proning);
 	_characterState = ECharacterState::Proning;
 	//_waitingMove = "Proning";
 	if (_characterStateChanged.IsBound())
@@ -177,6 +176,20 @@ bool UHellDiverStateComponent::StartRolling()
 	UE_LOG(LogTemp, Log, TEXT("StartRolling"));
 	_isRolling = true;
 	return true;
+}
+
+// 지상 자세를 프론으로 바꾸는 시점과 회피 착지 모션이 끝나 행동 잠금을 풀 시점을 분리한다.
+bool UHellDiverStateComponent::LandDodge()
+{
+    if (!_isRolling || !IsActionable() || _characterState == ECharacterState::Proning)
+    {
+        return false;
+    }
+
+    // Dodge already owns the action lock and supplies its own landing clip.
+    _characterState = ECharacterState::Proning;
+    _characterStateChanged.Broadcast(_characterState);
+    return true;
 }
 
 bool UHellDiverStateComponent::FinishRolling()
@@ -229,13 +242,20 @@ bool UHellDiverStateComponent::FinishPakour()
 	return true;
 }
 
-bool UHellDiverStateComponent::IsFocusing()
+bool UHellDiverStateComponent::IsStandingCrouchTransition() const
+{
+    return _isMotionChange
+        && ((_motionChangeSource == ECharacterState::Standing && _characterState == ECharacterState::Crouching)
+            || (_motionChangeSource == ECharacterState::Crouching && _characterState == ECharacterState::Standing));
+}
+
+bool UHellDiverStateComponent::IsFocusing(bool bAllowStandingCrouchTransition)
 {
 	//조준을 유지하는 상황.
 	//행동불능상태가 아니여야한다.
 	if (!IsActionable())
 		return false;
-	if (_isMotionChange) return false;
+	if (_isMotionChange && !(bAllowStandingCrouchTransition && IsStandingCrouchTransition())) return false;
 	//None상태가 아니라면 false. 맵을 보거나 물체와 상호작용중이거나 스트라타젬을 입력중이거나.
 	if (_actionState != EActionState::None)
 		return false;
@@ -372,9 +392,10 @@ bool UHellDiverStateComponent::TryWeaponChange()
     return !CanStartExclusiveAction();
 }
 
+// 회피 플래그는 이 공통 검사에서 제외된다. 사격도 이 검사를 쓰므로 회피만으로는 새 사격 요청을 차단하지 않는다.
 bool UHellDiverStateComponent::CanStartExclusiveAction()
 {
-    return IsActionable() && !_isActing && !_isRolling && !_isMotionChange && !_isWeaponChange;
+    return IsActionable() && !_isActing &&  !_isMotionChange && !_isWeaponChange;
 }
 
 void UHellDiverStateComponent::BeginMotionChange(ECharacterState Target)
@@ -410,6 +431,7 @@ void UHellDiverStateComponent::CancelAnimationChanges()
 {
     ++_motionChangeId;
     ++_weaponChangeId;
+    _isRolling = false;
     _isMotionChange = false;
     _isWeaponChange = false;
 }
@@ -418,6 +440,5 @@ void UHellDiverStateComponent::Reset()
 {
     Super::Reset();
     CancelAnimationChanges();
-    _isRolling = false;
     _isActing = false;
 }

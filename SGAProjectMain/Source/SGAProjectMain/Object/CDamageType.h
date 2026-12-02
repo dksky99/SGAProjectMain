@@ -76,6 +76,9 @@ struct FCDamageEvent : public FPointDamageEvent
     UPROPERTY()
     UPrimitiveComponent* ColComp = nullptr;
 
+    // A periodic status pulse still deals damage, but cannot trigger another status application or hit reaction.
+    bool bIsAbnormalityTick = false;
+
 };
 /**
  * 

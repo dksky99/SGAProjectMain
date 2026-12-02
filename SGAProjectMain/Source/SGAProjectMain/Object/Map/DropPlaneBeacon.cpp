@@ -15,6 +15,15 @@ ADropPlaneBeacon::ADropPlaneBeacon()
     _terminalChild->SetupAttachment(RootComponent);
 }
 
+void ADropPlaneBeacon::BeginPlay()
+{
+    Super::BeginPlay();
+    if (auto* GameMode = Cast<AMainGameMode>(UGameplayStatics::GetGameMode(this)))
+    {
+        GameMode->RegisterExtractionBeacon(this);
+    }
+}
+
 void ADropPlaneBeacon::OnCommandCompleted()
 {
     AMainGameMode* GM = Cast<AMainGameMode>(UGameplayStatics::GetGameMode(this));

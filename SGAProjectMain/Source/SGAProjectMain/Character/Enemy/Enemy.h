@@ -33,7 +33,19 @@ enum class EBattleState : uint8
 /**
  * 
  */
+// The BT consumes the result of its own action, identified by a nonzero ID.
+enum class EEnemyMontageActionResult : uint8
+{
+    None,
+    Running,
+    Succeeded,
+    Interrupted
+};
+
+struct FAnimNotifyEventReference;
+
 UCLASS(Blueprintable,BlueprintType)
+// ¿˚ ∞¯≈Î ∞Ëæ‡¿∫ ∏˘≈∏¡÷ «‡µø¿« º“¿Ø±«∞˙ «Æø°º≠ ¥Ÿ¿Ω ª˝∏Ì¡÷±‚∏¶ Ω√¿€«œ±‚ ¿ß«— √ ±‚»≠ ¡¯¿‘¡°¿ª ¡¶∞¯«—¥Ÿ.
 class SGAPROJECTMAIN_API AEnemy : public ACharacterBase
 {
 	GENERATED_BODY()
@@ -42,6 +54,26 @@ public:
 	AEnemy(const FObjectInitializer& ObjectInitializer);
 
 	virtual void BeginPlay() override;
+    virtual void Tick(float DeltaSeconds) override;
+    virtual void Spawn() override;
+    virtual void ResetUnit() override;
+    virtual void UnitDeactivate() override;
+    virtual void UnitActivate() override;
+    virtual void RecoverFromKnockDown() override;
+    virtual void RecoverFromDead() override;
+
+    bool IsInEnemyPool() const { return bInEnemyPool; }
+    bool CanSpawnFromPool() const;
+    virtual void UnitUnable() override;
+    virtual void KnockDown(float Time = 3.f) override;
+    virtual bool AttackMelee() override;
+    virtual void ActionEnd() override;
+
+    uint32 GetActiveMontageActionId() const { return ActiveMontageActionId; }
+    EEnemyMontageActionResult GetMontageActionResult(uint32 ActionId) const;
+    void CancelMontageAction(uint32 ActionId);
+    bool CanApplyActionNotify(USkeletalMeshComponent* MeshComp, const FAnimNotifyEventReference& EventReference) const;
+    void EndActionFromNotify();
 
 	//virtual float TakeDamage(float damageAmount, FDamageEvent const& damageEvent, AController* eventInstigator, AActor* damageCauser) override;
 
@@ -60,7 +92,7 @@ public:
 	virtual void RaiseAlert();
 
 	//∞Ê∫∏∏¶ πﬁæ∆µÈ¿”. πﬁ¿∏∏È πŸ∑Œ ∞≠«— ∞Ê∞Ë. πﬁ¿∫ ¿ßƒ°∑Œ ¿Ãµø.
-	virtual void RecieveAlert(AActor* target);
+	virtual void RecieveAlert(const FVector& TargetLocation);
 
 	bool AddToSquad(class AEnemySquad* temp);
 
@@ -90,11 +122,13 @@ public:
 	void SetBattleMode();
 	void SetNormalMode();
 
-	virtual bool TryNear(AActor* target) { return false; }
+	virtual bool TryNear(AActor* target);
+    // TrueÏù∏ Ïú†ÎãõÏùÄ ÎãàÏñ¥ Î†àÏù∏ÏßÄÏóêÏÑú ÏõêÍ±∞Î¶¨ Í≥µÍ≤©ÏùÑ Ï§ÄÎπÑÌïòÍ≥† Í∑ºÏ†ë Ïä¨Î°ØÏùÑ Ï†êÏú†ÌïòÏßÄ ÏïäÎäîÎã§.
+    virtual bool IsNearAttackRanged() const { return false; }
 	virtual bool TryMiddle(AActor* target) { return false; }
 	virtual bool TryFar(AActor* target) { return false; }
 
-	virtual bool CheckAbleTryNear(AActor* target) { return false; }
+	virtual bool CheckAbleTryNear(AActor* target);
 	virtual bool CheckAbleTryMiddle(AActor* target) { return false; }
 	virtual bool CheckAbleTryFar(AActor* target) { return false; }
 
@@ -109,8 +143,45 @@ public:
 	virtual FVector GetTargetLoc() override;
 
 protected:
+    // Commit movement, cooldowns and attack data only after the montage starts.
+    bool StartMontageAction(UAnimMontage* Montage, FReservedFunctionDelegate NotifyEffect = {}, float PlayRate = 1.f);
+    // Burrow keeps the same action ID while its timer hands off between montages.
+    bool WaitForMontageContinuation();
+    bool ResumeMontageAction(UAnimMontage* Montage);
+    virtual void OnMontageActionCancelled() {}
+
+private:
+    bool PlayActionMontage(UAnimMontage* Montage, FReservedFunctionDelegate NotifyEffect, float PlayRate);
+    void FinishMontageAction(uint32 ActionId, EEnemyMontageActionResult Result, bool bStopMontage);
+    void OnActionMontageEnded(UAnimMontage* Montage, bool bInterrupted, uint32 ActionId, int32 InstanceId);
+    void OnActionMontageBlendingOut(UAnimMontage* Montage, bool bInterrupted, uint32 ActionId, int32 InstanceId);
+
+    void ResetPoolTransients();
+    void SaveRagdollSetup();
+
+    FTransform RagdollMeshTransform;
+    FName RagdollMeshCollisionProfile;
+    ECollisionEnabled::Type RagdollCapsuleCollision = ECollisionEnabled::NoCollision;
+    bool bRagdollCapsuleAbsoluteRotation = false;
+    bool bHasRagdollSetup = false;
+    bool bAwaitingDeathRecovery = false;
+    FTimerHandle CorpseRecoveryTimer;
+
+    TWeakObjectPtr<UAnimInstance> ActionAnimInstance;
+    uint32 MontageActionSequence = 0;
+    uint32 ActiveMontageActionId = 0;
+    uint32 LastFinishedMontageActionId = 0;
+    EEnemyMontageActionResult LastMontageActionResult = EEnemyMontageActionResult::None;
+    int32 ActionMontageInstanceId = INDEX_NONE;
+    bool bWaitingForMontageContinuation = false;
+
+protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/UI", meta = (AllowPrivateAccess = "true"))
 	class UWidgetComponent* _hpBarWidget;
+
+    // Subclasses cancel their own timers before the pool can reuse this actor.
+    virtual void ResetPooledUnitState() {}
+    bool bInEnemyPool = false;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Patrol", meta = (AllowPrivateAccess = "true"))
 	class UPatrolComponent* _patrolComponent;

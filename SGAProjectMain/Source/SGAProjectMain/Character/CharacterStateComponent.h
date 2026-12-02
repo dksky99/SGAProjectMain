@@ -82,6 +82,7 @@ protected:
 
 	//틱을 상시 켜놓기엔 부담스럽다 필요할떄만 켜놓을예정이다.
 	void CheckTickOnOff();
+	void UpdateAbnormalityEffects(bool bWasSlow, bool bWasUnable);
 public:	
 	// Called every frame
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
@@ -110,8 +111,6 @@ public:
 	
 	bool IsUnable();
 	bool IsSlow();
-	void ActiveSlow();
-	void DeactiveSlow();
 	virtual void ActiveUnable();
 	virtual void DeactiveUnable();
 	void CalcAbnormalityTime(float deltaTime);
@@ -140,12 +139,13 @@ protected:
 
 
 	UPROPERTY()
-	uint32 _activeAbnormalities;
-	uint32 _activeAbnormalitiesWeight;
+	uint32 _activeAbnormalities = 0;
+	uint32 _activeAbnormalitiesWeight = 0;
 
 	UPROPERTY()
 	TMap<EAbnormalityState, float> _remainTimes;
 	TMap<EAbnormalityState, float> _remainWeights;
+	TMap<EAbnormalityState, float> DamageTickRemainders;
 
 
 

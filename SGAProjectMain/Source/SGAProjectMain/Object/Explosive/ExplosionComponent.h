@@ -29,6 +29,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Game/Explosion")
 	void Explode(FVector explosionCenter = FVector::ZeroVector, bool canDamageOwner = true);
 
+    void SetDemolitionDamage(float Damage) { _demolitionDamage = Damage; }
+
 protected:
 	// 폭발 감지 및 이펙트 재생
 	void HandleExplosion(const FVector& centerLocation, bool canDamageOwner);

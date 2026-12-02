@@ -47,10 +47,9 @@ void UGunEffectComponent::InitializeEffect(USkeletalMeshComponent* gunMesh)
 			FVector::ZeroVector,
 			FRotator::ZeroRotator,
 			EAttachLocation::SnapToTarget,
+			false,
 			false
 		);
-		_fireEffect->SetAutoDestroy(false);
-		_fireEffect->Deactivate();
 	}
 
 	if (_shellEjectNS)
@@ -62,10 +61,9 @@ void UGunEffectComponent::InitializeEffect(USkeletalMeshComponent* gunMesh)
 			FVector::ZeroVector,
 			FRotator::ZeroRotator,
 			EAttachLocation::SnapToTarget,
+			false,
 			false
 		);
-		_shellEjectEffect->SetAutoDestroy(false);
-		_shellEjectEffect->Deactivate();
 	}
 }
 

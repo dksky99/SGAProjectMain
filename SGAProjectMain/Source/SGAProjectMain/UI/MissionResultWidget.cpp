@@ -3,8 +3,6 @@
 
 #include "MissionResultWidget.h"
 #include "MissionResultSlotWidget.h"
-#include "../CGameInstance.h"
-#include "../Game/PreDeployment/PreDeploymentState.h"
 #include "../Data/MissionDataAsset.h"
 #include "../Data/OperationDataAsset.h"
 #include "Components/VerticalBox.h"
@@ -166,36 +164,29 @@ void UMissionResultWidget::ShowOperationStatus()
 
 	if (auto operation = _missionResult._operation)
 	{
-		auto GI = Cast<UCGameInstance>(GetGameInstance());
-		if (!GI) return;
-
 		const auto& missions = operation->GetMissions();
 		const auto& rewardMedals = operation->GetRewardMedals();
-		const TMap<UMissionDataAsset*, EMissionState>& missionStates = GI->GetPreDeployState()->GetMissionStates();
 
-		for (int32 i = 0; i < missions.Num(); i++)
+		TSet<FName> PresentedMissionIDs;
+		int32 i = 0;
+		for (auto* missionData : missions)
 		{
 			if (i >= _missionIcons.Num()) break;
-
-			auto missionData = missions[i];
-			if (!missionData) continue;
+			if (!missionData || PresentedMissionIDs.Contains(missionData->GetMissionID())) continue;
+			PresentedMissionIDs.Add(missionData->GetMissionID());
 
 			// 미션 아이콘 설정
 			_missionIcons[i]->SetBrushFromTexture(missionData->GetMissionIcon());
 			_missionIcons[i]->SetVisibility(ESlateVisibility::Visible);
-			if (const EMissionState* state = missionStates.Find(missionData))
+			if (_missionChecks.IsValidIndex(i) && _missionChecks[i] && _missionResult.ClearedMissionIDs.Contains(missionData->GetMissionID()))
 			{
-				if (*state == EMissionState::Cleared)
-				{
-					_missionChecks[i]->SetVisibility(ESlateVisibility::Hidden);	// 미리 공간 차지한 채로 숨김
-					// 클리어된 미션은 2초 후에 체크 표시
-					FTimerHandle checkTimerHandle;
-					GetWorld()->GetTimerManager().SetTimer(checkTimerHandle, 
-						FTimerDelegate::CreateWeakLambda(this, [this, i]()
-						{
-							_missionChecks[i]->SetVisibility(ESlateVisibility::Visible);
-						}), 2.f, false);
-				}
+				_missionChecks[i]->SetVisibility(ESlateVisibility::Hidden);
+				FTimerHandle CheckTimer;
+				GetWorld()->GetTimerManager().SetTimer(CheckTimer,
+					FTimerDelegate::CreateWeakLambda(this, [this, i]()
+					{
+						_missionChecks[i]->SetVisibility(ESlateVisibility::Visible);
+					}), 2.f, false);
 			}
 
 			if (_bonusBoxes.IsValidIndex(i))
@@ -204,6 +195,7 @@ void UMissionResultWidget::ShowOperationStatus()
 				if (_bonusTexts.IsValidIndex(i) && rewardMedals.IsValidIndex(i))
 					_bonusTexts[i]->SetText(FText::AsNumber(rewardMedals[i]));
 			}
+			++i;
 		}
 	}
 

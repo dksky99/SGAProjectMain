@@ -9,6 +9,7 @@
 #include "../Character/CharacterAnimLayerInstance.h"
 #include "../Character/CharacterStateComponent.h"
 #include "../Character/HellDiver/HellDiverStateComponent.h"
+#include "../Character/HellDiver/HelldiverAnimLayerInstance.h"
 #include "UObject/UnrealType.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCharacterAnimationCompletionTest,
@@ -29,12 +30,18 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCharacterAnimLayerPreviewTest,
     "SGA.Character.Animation.LayerWithoutOwner",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
+// 헬다이버 정보가 없는 미리보기 환경에서도 레이어가 안전하게 평가되는지 검사한다.
 bool FCharacterAnimLayerPreviewTest::RunTest(const FString& Parameters)
 {
     auto* Mesh = NewObject<USkeletalMeshComponent>();
     auto* Layer = NewObject<UCharacterAnimLayerInstance>(Mesh);
     const FAnimUpdateContext Context;
     const FAnimNodeReference Node;
+    TestNull(TEXT("The shared layer has no Helldiver aim gate"),
+        FindFProperty<FFloatProperty>(Layer->GetClass(), TEXT("_actionAimAlpha")));
+    auto* HelldiverLayer = NewObject<UHelldiverAnimLayerInstance>(Mesh);
+    HelldiverLayer->UpperBodyOnUpdate(Context, Node);
+    TestEqual(TEXT("The unlinked Helldiver preview retains its neutral aim gate"), HelldiverLayer->_actionAimAlpha, 1.f);
     // Reproduce opening a layer by itself, before a main anim instance is linked.
     Layer->IdleOnUpdate(Context, Node);
     Layer->CycleOnUpdate(Context, Node);

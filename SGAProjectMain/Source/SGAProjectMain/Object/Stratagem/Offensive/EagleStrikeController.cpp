@@ -3,6 +3,8 @@
 
 #include "EagleStrikeController.h"
 #include "EaglePlane.h"
+// 폭탄 타입의 정의를 직접 포함해 다른 헤더의 간접 포함 순서에 의존하지 않게 한다.
+#include "../../Explosive/Bomb/BombProjectile.h"
 #include "GameFramework/ProjectileMovementComponent.h"
 
 // Sets default values

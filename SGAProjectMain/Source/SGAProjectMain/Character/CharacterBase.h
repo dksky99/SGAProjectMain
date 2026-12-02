@@ -16,6 +16,8 @@
 
 #include "CharacterBase.generated.h"
 
+class UApproachSlotComponent;
+
 
 
 
@@ -27,11 +29,16 @@ class SGAPROJECTMAIN_API ACharacterBase : public ACharacter, public ITargetable,
 {
 	GENERATED_BODY()
 
+	UPROPERTY(VisibleAnywhere, Category="AI")
+	TObjectPtr<UApproachSlotComponent> ApproachSlots;
+
 public:
 	// Sets default values for this character's properties
 	ACharacterBase(const FObjectInitializer& ObjectInitializer);
 
 	void PostInitializeComponents() override;
+	virtual void UnPossessed() override;
+	UApproachSlotComponent* GetApproachSlots() const { return ApproachSlots.Get(); }
 
 	static const TMap<FName, EBodyPart>& GetPartTagMap();
 protected:
@@ -201,7 +208,8 @@ public:
 	virtual float GetCurStateMoveSpeed() { return 0.0f; }
 
 	// 특정 파트가 어느정도의 AV를 갖는지 반환. 총알 쪽에서 사용하려고 만들었습니다
-	int32 GetPartArmorValue(class UPrimitiveComponent* ColComp);
+	// 피격 부위와 장갑 판정은 같은 부위 스탯 조회를 거친다.
+	FUnitPartStat* ResolveHitPartStat(const FCDamageEvent& DamageEvent);
 
 public:
 	FReservedFunctionDelegate _reservedFunction;

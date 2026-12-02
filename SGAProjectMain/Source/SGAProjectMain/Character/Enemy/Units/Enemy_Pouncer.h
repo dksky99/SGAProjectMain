@@ -40,6 +40,8 @@ public:
 protected:
 
 	virtual void PartInit() override;
+    // 도약 계열 유닛의 타이머와 준비 상태는 풀 생명주기에 맞춰 직접 초기화한다.
+    virtual void ResetPooledUnitState() override;
 
 protected:
 

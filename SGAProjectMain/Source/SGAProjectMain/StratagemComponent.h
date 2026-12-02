@@ -74,7 +74,8 @@ public:
 	TSubclassOf<class AStratagem> GetSelectedStratagemClass() const;
 	void SelectStratagem(int32 Index);
 
-	void CommitStratagemUse();
+	int32 GetSelectedStratagemSlot() const { return CurrentSlotIndex; }
+	bool CommitStratagemUse(int32 SlotIndex);
 	int32 FindStratagemByInputSequence(const TArray<FKey>& InputSequence) const;
 
 	bool HasUsedAnyEagleAmmo() const;

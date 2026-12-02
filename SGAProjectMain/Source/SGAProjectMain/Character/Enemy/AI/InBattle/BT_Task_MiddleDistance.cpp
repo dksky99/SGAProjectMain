@@ -1,63 +1,15 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
-
 #include "BT_Task_MiddleDistance.h"
-
 #include "../../Enemy.h"
-#include "../../EnemySquad.h"
-#include "../../../CharacterBase.h"
-#include "../../../CharacterStateComponent.h"
-
-#include "../../../../Controller/EnemyController.h"
-
-#include "../../BehaviorControlComponent.h"
-#include "BehaviorTree/BlackboardData.h"
-#include "BehaviorTree/BehaviorTree.h"
 
 UBT_Task_MiddleDistance::UBT_Task_MiddleDistance()
 {
-	bNotifyTick = true; // Æ½ ¾²±â + ÄÁÆ®·Ñ·¯¿¡ ¾Ë¸² Àü´ŞÇÏ±â
-	NodeName = "MiddleActing";
+    NodeName = TEXT("MiddleActing");
 }
 
-EBTNodeResult::Type UBT_Task_MiddleDistance::ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
+// ì¤‘ê±°ë¦¬ í–‰ë™ì˜ ì„ íƒë§Œ ì—¬ê¸°ì„œ ë§¡ê³  í–‰ë™ IDë¥¼ í†µí•œ ì™„ë£Œ ë° ì¤‘ë‹¨ íŒì •ì€ ê³µí†µ íƒœìŠ¤í¬ê°€ ì²˜ë¦¬í•œë‹¤.
+bool UBT_Task_MiddleDistance::TryAction(AEnemy& Enemy, AActor* Target) const
 {
-	Super::ExecuteTask(OwnerComp, NodeMemory);
-
-
-
-
-	AEnemyController* controller = Cast<AEnemyController>(OwnerComp.GetOwner());
-	UBehaviorControlComponent* behavior = controller->GetBehaviorControl(); // ÇöÀç ÄÁÆ®·Ñ·¯ÀÇ Çàµ¿
-
-	AEnemy* selfRef = Cast<AEnemy>(controller->GetPawn()); // ÄÁÆ®·Ñ·¯ÀÇ ÁÖÀÎ = NPC º»ÀÎ
-	AActor* target = behavior->GetTargetActor();
-
-	if (selfRef->TryMiddle(target) == false)
-	{
-
-		return EBTNodeResult::Failed;    // °ø°İ "Çàµ¿" ÁøÇà Áß
-	}
-
-	return EBTNodeResult::InProgress;    // °ø°İ "Çàµ¿" ÁøÇà Áß
-}
-
-void UBT_Task_MiddleDistance::TickTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, float DeltaSeconds)
-{
-	// °ø°İÀ» °è¼ÓÇÒ °ÍÀÎ°¡ + ½º½º·Î ³¡³½ °æ¿ì ¾î¶»°Ô ÇÒ °ÍÀÎ°¡
-
-	Super::TickTask(OwnerComp, NodeMemory, DeltaSeconds);
-
-	AEnemyController* controller = Cast<AEnemyController>(OwnerComp.GetOwner());
-	UBehaviorControlComponent* behavior = controller->GetBehaviorControl(); // ÇöÀç ÄÁÆ®·Ñ·¯ÀÇ Çàµ¿
-
-	AEnemy* selfRef = Cast<AEnemy>(controller->GetPawn()); // ÄÁÆ®·Ñ·¯ÀÇ ÁÖÀÎ = NPC º»ÀÎ
-	AActor* target = behavior->GetTargetActor();
-
-
-	if (!selfRef->GetStateComponent()->IsActing()) // ¿ÜºÎ¿¡¼­ ÀÌ°É false·Î °íÄ¥ ÀÏÀÌ ¾ø¾ú´Âµ¥ ½º½º·Î false?
-	{
-		// °ø°İÀÌ "¿Ï·á"µÈ °ÍÀ¸·Î °£ÁÖ (»ùÇÃ ½Ã³ª¸®¿À)
-		FinishLatentTask(OwnerComp, EBTNodeResult::Succeeded); // Á¾·á ¹× °á°ú ¹İÈ¯
-	}
+    return Enemy.TryMiddle(Target);
 }

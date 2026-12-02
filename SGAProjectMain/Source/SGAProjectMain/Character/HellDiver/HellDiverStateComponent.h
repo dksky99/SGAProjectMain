@@ -66,6 +66,8 @@ public:
 	bool FinishProne();
 
 	bool StartRolling();
+    // 착지 때 프론을 적용한 뒤 회피 종료까지 독립된 행동 상태를 유지한다.
+    bool LandDodge();
 	bool FinishRolling();
 
 	bool StartReload();
@@ -87,7 +89,7 @@ public:
 	bool IsAiming() { return _isAiming; }
 	void SetAiming(bool isAiming) { _isAiming = isAiming; }
 
-	bool IsFocusing();
+	bool IsFocusing(bool bAllowStandingCrouchTransition = false);
 	bool IsCookingGrenade() { return _isCookingGrenade; }
 	void SetCookingGrenade(bool isCookingGrenade) { _isCookingGrenade = isCookingGrenade; }
 	bool IsInputtingStratagem(){ return _actionState==EActionState::Stratagem; }
@@ -99,6 +101,7 @@ public:
 											  else _actionState = EActionState::None; }
 
 	bool IsMotionChanging() const { return _isMotionChange; }
+	bool IsStandingCrouchTransition() const;
 	bool IsWeaponChanging() { return _isWeaponChange; }
 	void KnockDown();
 	void KnockDownRecovery();

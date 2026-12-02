@@ -102,6 +102,7 @@ void AEnemy::PossessedBy(AController* NewController)
     SetOwnController(NewController);
     //UE_LOG(LogTemp, Display, TEXT("%s PossesedBy :%s"), *(this->GetName()), *(NewController->GetName()));
     _navInvokerComponent->SetActive(true, true);
+    _patrolComponent->UpdateStreamingSource();
 
     // 1. 무브먼트 컴포넌트 확인
     UCharacterMovementComponent* MoveComp = GetCharacterMovement();
@@ -135,9 +136,11 @@ void AEnemy::PossessedBy(AController* NewController)
 
 void AEnemy::UnPossessed()
 {
+    CancelMontageAction(GetActiveMontageActionId());
     Super::UnPossessed();
 
     _navInvokerComponent->SetActive(false, true);
+    _patrolComponent->UpdateStreamingSource();
 
 }
 
@@ -152,95 +155,59 @@ bool AEnemy::SetOwnController(AController* controller)
 
 bool AEnemy::CombineController()
 {
-    if (_controller!=nullptr)
+    if (!IsValid(_controller) || _controller->GetPawn() || GetController())
     {
-
-        _controller->Possess(this);
-        return true;
+        return false;
     }
-    return false;
+
+    _controller->Possess(this);
+    return GetController() == _controller && _controller->GetPawn() == this;
 }
 
 void AEnemy::FoundTarget(ACharacterBase* target)
 {
 }
 
+// 포효를 받은 주변 적이 전투 대상을 직접 보지 못해도 공유된 마지막 위치를 조사할 수 있게 한다.
 void AEnemy::RaiseAlert()
 {
-    
-    if (GetController() == nullptr)
-        return;
-    AEnemyController* temp = Cast<AEnemyController>(GetController());
-    if (temp == nullptr)
-        return;
-    
-
-
-    FVector Center = GetActorLocation();   // 자신 위치
-    float Radius = 1000.f;                 // 탐색 반경
-    FCollisionShape Sphere = FCollisionShape::MakeSphere(Radius);
-
-    TArray<FOverlapResult> Overlaps;
-    FCollisionQueryParams QueryParams;
-    QueryParams.AddIgnoredActor(this); // 자기 자신 제외
-
-    // Pawn 채널만 검사하는 예시
-    bool bHit = GetWorld()->OverlapMultiByChannel(
-        Overlaps,
-        Center,
-        FQuat::Identity,
-        ECC_Pawn,  // 원하는 채널
-        Sphere,
-        QueryParams
-    );
-
-    if (bHit)
+    auto* EnemyController = Cast<AEnemyController>(GetController());
+    if (!EnemyController)
     {
-        for (auto& overlap : Overlaps)
-        {
-            AEnemy* target = Cast<AEnemy>(overlap.GetActor());
-            if (target)
-            {
-                target->RecieveAlert(temp->GetBehaviorControl()->GetTargetActor());
-            }
+        return;
+    }
 
+    if (AActor* Target = EnemyController->GetCurTargetActor())
+    {
+        // Share a single position snapshot. A warning does not grant allies a live combat target.
+        const FVector TargetLocation = Target->GetActorLocation();
+        TArray<FOverlapResult> Overlaps;
+        FCollisionQueryParams QueryParams;
+        QueryParams.AddIgnoredActor(this);
+        GetWorld()->OverlapMultiByChannel(Overlaps, GetActorLocation(), FQuat::Identity, ECC_Pawn,
+            FCollisionShape::MakeSphere(1000.f), QueryParams);
+
+        TSet<AEnemy*> WarnedEnemies;
+        for (const FOverlapResult& Overlap : Overlaps)
+        {
+            if (auto* Ally = Cast<AEnemy>(Overlap.GetActor()); Ally && !WarnedEnemies.Contains(Ally))
+            {
+                WarnedEnemies.Add(Ally);
+                Ally->RecieveAlert(TargetLocation);
+            }
         }
     }
 
-    UCharacterAnimInstance* anim = Cast<UCharacterAnimInstance>(GetMesh()->GetAnimInstance());
-
-
-    if (_warCryMontage==nullptr)
-        return ;
-    if (anim == nullptr)
-        return ;
-    if (_stateComp->ActionBegin() == false)
-        return ;
-
-
-
-    const float Duration = anim->PlayAnimMontage(_warCryMontage);
-    if (Duration <= 0.0f)
-    {
-
-        return ;
-    }
-
-
-    
-
-
+    // Alert propagation above still occurs if the cry cannot play.
+    StartMontageAction(_warCryMontage);
 }
 
-void AEnemy::RecieveAlert(AActor* target)
+void AEnemy::RecieveAlert(const FVector& TargetLocation)
 {
-    if (GetController() == nullptr)
-        return;
-    AEnemyController* temp = Cast<AEnemyController>(GetController());
-    if (temp == nullptr)
-        return;
-    temp->RecieveTargetLoc(target->GetActorLocation());
-
+    if (auto* EnemyController = Cast<AEnemyController>(GetController()))
+    {
+        EnemyController->RecieveTargetLoc(TargetLocation);
+    }
 }
 
 bool AEnemy::AddToSquad(AEnemySquad* squad)
@@ -255,16 +222,25 @@ bool AEnemy::AddToSquad(AEnemySquad* squad)
 
 void AEnemy::Dead()
 {
+    if (bAwaitingDeathRecovery || bInEnemyPool)
+    {
+        return;
+    }
+
+    bAwaitingDeathRecovery = true;
+    GetWorldTimerManager().ClearTimer(_knockDownTimerHandle);
+    CancelMontageAction(GetActiveMontageActionId());
+    ResetPooledUnitState();
+    SaveRagdollSetup();
     Super::Dead();
 
-
-    AController* CurrentController = GetController();
-    if (CurrentController)
+    if (AController* CurrentController = GetController())
     {
         CurrentController->UnPossess();
     }
 
-    GetWorldTimerManager().SetTimer(_knockDownTimerHandle, this, &ACharacterBase::RecoverFromDead, 60.0f, false);
+    // Keep the corpse out of the available slots until its existing recovery delay ends.
+    GetWorldTimerManager().SetTimer(CorpseRecoveryTimer, this, &AEnemy::RecoverFromDead, 60.f, false);
 }
 
 void AEnemy::SpawnGhost()
@@ -328,6 +304,7 @@ void AEnemy::MoveBattle()
     
 }
 
+// Pawn의 경계 상태를 적용한 뒤 소유 컨트롤러가 현재 단계의 감지 범위를 반영하게 한다.
 void AEnemy::SetUnitState(EUnitState state)
 {
     if (_unitState == state)
@@ -354,12 +331,18 @@ void AEnemy::SetUnitState(EUnitState state)
     default:
         break;
     }
+    if (auto* EnemyController = Cast<AEnemyController>(GetController()))
+    {
+        EnemyController->SetAlertStep(_unitState);
+    }
 }
 
 void AEnemy::SetStay()
 {
     _unitState = EUnitState::Stay;
-    GetCharacterMovement()->MaxWalkSpeed = 200.0f;
+    GetCharacterMovement()->bUseControllerDesiredRotation = false;
+    GetCharacterMovement()->bOrientRotationToMovement = true;
+    _statComponent->ChangeSpeed(200.0f);
 
 }
 
@@ -368,7 +351,7 @@ void AEnemy::SetPatrol()
     _unitState = EUnitState::Patrol;
     GetCharacterMovement()->bUseControllerDesiredRotation = false;
     GetCharacterMovement()->bOrientRotationToMovement = true;
-    GetCharacterMovement()->MaxWalkSpeed = 200.0f;
+    _statComponent->ChangeSpeed(200.0f);
 }
 
 void AEnemy::SetWeak_Alert()
@@ -377,19 +360,21 @@ void AEnemy::SetWeak_Alert()
 
     GetCharacterMovement()->bUseControllerDesiredRotation = true;
     GetCharacterMovement()->bOrientRotationToMovement = false;
-    GetCharacterMovement()->MaxWalkSpeed = _statComponent->GetDefaultSpeed();
+    _statComponent->ChangeSpeed(_statComponent->GetDefaultSpeed());
 }
 
 void AEnemy::SetStrong_Alert()
 {
     _unitState = EUnitState::Strong_Alert;
-    GetCharacterMovement()->MaxWalkSpeed = _statComponent->GetDefaultSpeed();
+    GetCharacterMovement()->bUseControllerDesiredRotation = false;
+    GetCharacterMovement()->bOrientRotationToMovement = true;
+    _statComponent->ChangeSpeed(_statComponent->GetDefaultSpeed());
 }
 
 void AEnemy::SetInBattle()
 {
     _unitState = EUnitState::InBattle;
-    GetCharacterMovement()->MaxWalkSpeed = _statComponent->GetDefaultSpeed();
+    _statComponent->ChangeSpeed(_statComponent->GetDefaultSpeed());
 
     GetCharacterMovement()->bUseControllerDesiredRotation = true;
     GetCharacterMovement()->bOrientRotationToMovement = false;
@@ -408,16 +393,7 @@ void AEnemy::SetNormalMode()
 
 void AEnemy::TurningBack()
 {
-    //애니메이션이 마땅치 않다. 애니메이션이 있었다면 애니메이션이 다실행되고나서 호출헀을텐데
-    AController* CurrentController = GetController();
-    if (CurrentController)
-    {
-        CurrentController->UnPossess();
-    }
     UnitDeactivate();
-
-    _isReadyToSpawn = true;
-
 }
 
 FVector AEnemy::GetTargetLoc()

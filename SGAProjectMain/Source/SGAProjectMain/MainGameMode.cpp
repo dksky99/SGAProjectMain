@@ -14,6 +14,8 @@
 #include "Game/EnemyReinforceManager.h"
 #include "Game/EnemyPatrolManager.h"
 #include "Game/EnemyGarrisonManager.h"
+#include "Game/Mission/MapMissionObjectiveSource.h"
+#include "EngineUtils.h"
 #include "Game/PreDeployment/PreDeploymentState.h"
 #include "Data/OperationDataAsset.h"
 #include "Data/MissionDataAsset.h"
@@ -28,11 +30,9 @@ void AMainGameMode::BeginPlay()
 
     GI->SetGamePhase(EGamePhase::InMission);
 
-    auto mission = GI->GetPreDeployState()->GetCurMission();
-    if (mission)
+    if (!GetActiveMission())
     {
-        _missionProgress._curMission = mission;
-        _remainingTime = mission->GetTimeLimitSeconds();
+        InitializeMission();
     }
 
     if(_enemyReinforceManagerClass)
@@ -63,115 +63,256 @@ void AMainGameMode::BeginPlay()
     }
 }
 
-void AMainGameMode::StartPlay()
+void AMainGameMode::InitializeMission()
 {
-    Super::StartPlay();
-
-    _planeBeacon = Cast<ADropPlaneBeacon>(UGameplayStatics::GetActorOfClass(this, ADropPlaneBeacon::StaticClass()));
-
-    GetWorldTimerManager().SetTimer(_missionTimerHandle, this, &AMainGameMode::UpdateTimer, 1.0f, true);
-}
-
-void AMainGameMode::OnObjectiveCleared(FName objectiveID)
-{
-    // 메인 목표 클리어 시 탈출 가능
-	if (!_missionProgress._curMission) return;
-
-    if (_missionProgress._curMission->GetMissionID() == objectiveID)
+    auto* GI = GetGameInstance<UCGameInstance>();
+    if (!GI)
     {
-		_objectiveCompletedEvent.Broadcast(objectiveID);
-		_missionCompletedEvent.Broadcast();
-        _missionProgress._isMissionCleared = true;
-        EnableExtraction();
         return;
-	}
-    else
+    }
+
+    // HUD가 만들어지기 전에 현재 로드된 레벨의 목표 액터에서 등록 정보를 모은다.
+    for (TActorIterator<AActor> It(GetWorld()); It; ++It)
     {
-        // 추가 목표 클리어 시 기록
-        if (_missionProgress._curMission->IsOptionalObjectiveIDValid(objectiveID))
+        if (const auto* Source = Cast<IMapMissionObjectiveSource>(*It))
         {
-            _objectiveCompletedEvent.Broadcast(objectiveID);
-            _missionProgress._completedOptionalObjectives.Add(objectiveID);
-		}
+            Source->RegisterMapMissionObjectives(*this);
+        }
+    }
+
+    const auto IsPlayable = [](UMissionDataAsset* Mission)
+    {
+        return Mission && FMath::IsFinite(Mission->GetTimeLimitSeconds()) && Mission->GetTimeLimitSeconds() > 0.f;
+    };
+    const auto* Deployment = GI->GetPreDeployState();
+    UMissionDataAsset* Mission = Deployment ? Deployment->GetCurMission() : nullptr;
+    if (!IsPlayable(Mission) || (!MapPrimaryMissionIDs.IsEmpty() && !MapPrimaryMissionIDs.Contains(Mission->GetMissionID())))
+    {
+        Mission = nullptr;
+        MapPrimaryMissionIDs.Sort(FNameLexicalLess());
+        for (FName ID : MapPrimaryMissionIDs)
+        {
+            if (auto* Candidate = GI->GetMissionDataAsset(ID); IsPlayable(Candidate))
+            {
+                Mission = Candidate;
+                break;
+            }
+        }
+    }
+
+    if (Mission)
+    {
+        _missionProgress._curMission = Mission;
+        _remainingTime = Mission->GetTimeLimitSeconds();
     }
 }
 
-void AMainGameMode::EnableExtraction()
+void AMainGameMode::RegisterPrimaryMissionSource(FName MissionID)
 {
-    if (_planeBeacon)
+    if (!MissionID.IsNone())
     {
-        _planeBeacon->SetInteractable(true); // 꺼져있던 비콘 활성화
-	}
+        MapPrimaryMissionIDs.AddUnique(MissionID);
+    }
+}
+
+bool AMainGameMode::ContainsOptionalMapObjective(FName ObjectiveID) const
+{
+    return OptionalMapObjectives.ContainsByPredicate([ObjectiveID](const FMissionObjectiveEntry& Entry)
+    {
+        return Entry.ID == ObjectiveID;
+    });
+}
+
+void AMainGameMode::RegisterOptionalMapObjective(FName ObjectiveID, const FText& Title, UTexture2D* Icon)
+{
+    if (bBattleEnded || ObjectiveID.IsNone() || Title.IsEmpty()
+        || MapPrimaryMissionIDs.Contains(ObjectiveID) || ContainsOptionalMapObjective(ObjectiveID))
+    {
+        return;
+    }
+
+    FMissionObjectiveEntry Entry;
+    Entry.ID = ObjectiveID;
+    Entry.Title = Title;
+    Entry.Icon = Icon;
+    OptionalMapObjectives.Add(Entry);
+    OnMapObjectiveAdded.Broadcast(Entry);
+}
+
+bool AMainGameMode::IsObjectiveCompleted(FName ObjectiveID) const
+{
+    return (_missionProgress._isMissionCleared && GetActiveMission() && GetActiveMission()->GetMissionID() == ObjectiveID)
+        || _missionProgress._completedOptionalObjectives.Contains(ObjectiveID);
+}
+
+void AMainGameMode::StartPlay()
+{
+    // Super가 Pawn과 HUD의 BeginPlay를 실행하기 전에 임무와 처음 제한 시간을 확정한다.
+    InitializeMission();
+    Super::StartPlay();
+
+    if (!IsValid(_planeBeacon))
+    {
+        RegisterExtractionBeacon(Cast<ADropPlaneBeacon>(
+            UGameplayStatics::GetActorOfClass(this, ADropPlaneBeacon::StaticClass())));
+    }
+
+    if (!UsesInitialDeployment() || bInitialDeploymentFinished)
+    {
+        StartMissionTimer();
+    }
+}
+
+void AMainGameMode::StartMissionTimer()
+{
+    if (GetActiveMission() && !bBattleEnded && !IsTimeOver()
+        && !GetWorldTimerManager().IsTimerActive(_missionTimerHandle))
+    {
+        GetWorldTimerManager().SetTimer(_missionTimerHandle, this, &AMainGameMode::UpdateTimer, 1.f, true);
+    }
+}
+
+void AMainGameMode::OnObjectiveCleared(FName ObjectiveID)
+{
+    auto* Mission = _missionProgress._curMission;
+    if (bBattleEnded || !Mission)
+    {
+        return;
+    }
+
+    if (Mission->GetMissionID() == ObjectiveID)
+    {
+        if (!_missionProgress._isMissionCleared)
+        {
+            _missionProgress._isMissionCleared = true;
+            UpdateExtractionBeacon();
+            _objectiveCompletedEvent.Broadcast(ObjectiveID);
+            _missionCompletedEvent.Broadcast();
+        }
+        return;
+    }
+
+    if (ContainsOptionalMapObjective(ObjectiveID) && !_missionProgress._completedOptionalObjectives.Contains(ObjectiveID))
+    {
+        _missionProgress._completedOptionalObjectives.Add(ObjectiveID);
+        _objectiveCompletedEvent.Broadcast(ObjectiveID);
+    }
+}
+
+void AMainGameMode::RegisterExtractionBeacon(ADropPlaneBeacon* Beacon)
+{
+    if (!IsValid(Beacon)) return;
+
+    _planeBeacon = Beacon;
+    UpdateExtractionBeacon();
+}
+
+void AMainGameMode::UpdateExtractionBeacon()
+{
+    if (IsValid(_planeBeacon))
+    {
+        _planeBeacon->SetInteractable(!bBattleEnded && _missionProgress._isMissionCleared && !IsValid(_escapePlane));
+    }
 }
 
 void AMainGameMode::CallEscapePlane()
 {
-	if (!_escapePlaneClass) return;
+    UWorld* World = GetWorld();
+    if (bBattleEnded || !World || !_escapePlaneClass || IsValid(_escapePlane))
+    {
+        return;
+    }
 
-    UWorld* world = GetWorld();
-    if (!world) return;
+    if (!IsValid(_planeBeacon))
+    {
+        RegisterExtractionBeacon(Cast<ADropPlaneBeacon>(
+            UGameplayStatics::GetActorOfClass(this, ADropPlaneBeacon::StaticClass())));
+    }
 
-    FRotator rotation(0.f, 90.f, 0.f);
-
-    AEscapePlane* escapePlane = world->SpawnActor<AEscapePlane>(_escapePlaneClass, _planeSpawnLoc, rotation);
-	escapePlane->_helldiverExtractEvent.AddUObject(this, &AMainGameMode::OnHelldiverExtracted);
-    _escapePlane = escapePlane;
+    // Use the authored landing area beside the Proto3 beacon, outside the console's footprint.
+    const FRotator SpawnRotation(0.f, 90.f, 0.f);
+    FActorSpawnParameters SpawnParameters;
+    SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    _escapePlane = World->SpawnActor<AEscapePlane>(_escapePlaneClass, _planeSpawnLoc, SpawnRotation, SpawnParameters);
+    if (IsValid(_escapePlane))
+    {
+        _escapePlane->_helldiverExtractEvent.AddUObject(this, &AMainGameMode::OnHelldiverExtracted);
+        UpdateExtractionBeacon();
+    }
 }
 
-void AMainGameMode::EndBattle() // 게임이 끝났을 경우
+void AMainGameMode::EndBattle()
 {
-	GetWorldTimerManager().ClearTimer(_missionTimerHandle);
-   
-    if (!_missionProgress._curMission) return;
-	float timeLimit = _missionProgress._curMission->GetTimeLimitSeconds();
-    _missionResult._remainingTimeRatio = FMath::Clamp(_remainingTime / timeLimit, 0.f, 1.f);
+    if (bBattleEnded || !_missionProgress._curMission) return;
 
-    UCGameInstance* GI = Cast<UCGameInstance>(GetGameInstance());
-    if (!GI) return;
+    auto* GI = GetGameInstance<UCGameInstance>();
+    auto* PreDeployState = GI ? GI->GetPreDeployState() : nullptr;
+    if (!PreDeployState) return;
 
-	auto preDeployState = GI->GetPreDeployState();
-    //preDeployState->ApplyMissionResult(_missionProgress._isMissionCleared);
+    // Latch before saving or showing UI. Plane notifies and player death can both reach this path.
+    bBattleEnded = true;
+    GetWorldTimerManager().ClearTimer(_missionTimerHandle);
+    UpdateExtractionBeacon();
 
-	_missionResult._operation = preDeployState->GetCurOperation();
+    const float TimeLimit = _missionProgress._curMission->GetTimeLimitSeconds();
+    _missionResult._remainingTimeRatio = TimeLimit > 0.f ? FMath::Clamp(_remainingTime / TimeLimit, 0.f, 1.f) : 0.f;
+    _missionResult._operation = PreDeployState->GetCurOperation();
     _missionResult._mission = _missionProgress._curMission;
     _missionResult._completedOptionalObjectives = _missionProgress._completedOptionalObjectives;
+    _missionResult.OptionalMapObjectives = OptionalMapObjectives;
     _missionResult._extractedHelldiversNum = _missionProgress._extractedHelldiversNum;
     _missionResult._isMissionCleared = _missionProgress._isMissionCleared;
-    _missionResult._clearedMissionNum = preDeployState->GetClearedMissionsNum();
-    if (_missionProgress._isMissionCleared)
-        _missionResult._clearedMissionNum++;
 
-	CalculateMissionReward();
-    GI->ApplyMissionResult(_missionResult);
-	//GI->AddRewardCurrency(_missionResult._totalReward);
-
-    if (_resultWidgetClass)
+    for (const auto& [Mission, State] : PreDeployState->GetMissionStates())
     {
-        auto resultWidget = CreateWidget<UMissionResultWidget>(GetWorld(), _resultWidgetClass);
-
-        if (resultWidget)
+        if (Mission && State == EMissionState::Cleared)
         {
-            resultWidget->AddToViewport();
-            resultWidget->InitializeWidget(_missionResult);
-			resultWidget->_rewardFlowFinishedEvent.BindUObject(this, &AMainGameMode::OpenLobby);
+            _missionResult.ClearedMissionIDs.Add(Mission->GetMissionID());
         }
     }
+    if (_missionResult._isMissionCleared)
+    {
+        _missionResult.ClearedMissionIDs.Add(_missionResult._mission->GetMissionID());
+    }
+    _missionResult._clearedMissionNum = _missionResult.ClearedMissionIDs.Num();
+
+    CalculateMissionReward();
+    GI->ApplyMissionResult(_missionResult);
+
+    if (auto* ResultWidget = _resultWidgetClass ? CreateWidget<UMissionResultWidget>(GetWorld(), _resultWidgetClass) : nullptr)
+    {
+        ResultWidget->_rewardFlowFinishedEvent.BindUObject(this, &AMainGameMode::OpenLobby);
+        ResultWidget->AddToViewport();
+        ResultWidget->InitializeWidget(_missionResult);
+        return;
+    }
+
+    OpenLobby();
 }
 
 void AMainGameMode::UpdateTimer()
 {
-    if (_remainingTime <= 0.f)
+    _remainingTime = FMath::Max(0.f, _remainingTime - 1.f);
+    _timerUpdatedEvent.Broadcast(_remainingTime);
+    if (bBattleEnded || !IsTimeOver())
     {
-        GetWorldTimerManager().ClearTimer(_missionTimerHandle);
-
-        if (_escapePlane) _escapePlane->StartTimerToTakeOff();
-        else CallEscapePlane();
         return;
     }
 
-	_remainingTime -= 1.f;
-
-	_timerUpdatedEvent.Broadcast(_remainingTime);
+    GetWorldTimerManager().ClearTimer(_missionTimerHandle);
+    if (IsValid(_planeBeacon))
+    {
+        CallEscapePlane();
+    }
+    if (IsValid(_escapePlane))
+    {
+        _escapePlane->StartTimerToTakeOff();
+    }
+    else
+    {
+        // A timed-out mission must still end if the extraction cell was never streamed in.
+        EndBattle();
+    }
 }
 
 void AMainGameMode::CalculateMissionReward()
@@ -239,10 +380,13 @@ void AMainGameMode::CalculateMissionReward()
 
 void AMainGameMode::OnHelldiverExtracted()
 {
-    _missionProgress._extractedHelldiversNum += 1;
+    if (!bBattleEnded)
+    {
+        ++_missionProgress._extractedHelldiversNum;
+    }
 }
 
 void AMainGameMode::OpenLobby()
 {
-	UGameplayStatics::OpenLevel(this, FName("Lobby"));
+	UGameplayStatics::OpenLevel(this, FName(TEXT("/Game/Level/Lobby")));
 }

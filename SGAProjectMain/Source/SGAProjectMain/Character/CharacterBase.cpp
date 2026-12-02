@@ -2,6 +2,7 @@
 
 
 #include "CharacterBase.h"
+#include "AI/ApproachSlotComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/ShapeComponent.h"
@@ -65,6 +66,7 @@ ACharacterBase::ACharacterBase(const FObjectInitializer& ObjectInitializer) :
 	PrimaryActorTick.bCanEverTick = true;
 
 	_statComponent = CreateDefaultSubobject<UStatComponent>(StatComponentName);
+	ApproachSlots = CreateDefaultSubobject<UApproachSlotComponent>(TEXT("ApproachSlots"));
 
 
 	_stimuliSourceComp = CreateDefaultSubobject<UAIPerceptionStimuliSourceComponent>(TEXT("StimuliSource"));
@@ -305,6 +307,11 @@ void ACharacterBase::RightLeft(float value)
 
 void ACharacterBase::MakeSound(float loudness,FString soundName)
 {
+	if (!HasAuthority() || !GetWorld() || !GetWorld()->IsGameWorld() || !FMath::IsFinite(loudness) || loudness <= 0.f)
+	{
+		return;
+	}
+
 	UAISense_Hearing::ReportNoiseEvent(
 		this,
 		this->GetActorLocation(),
@@ -563,20 +570,23 @@ void ACharacterBase::SpawnGhost()
 
 }
 
+void ACharacterBase::UnPossessed()
+{
+    ApproachSlots->ClearReservations();
+    Super::UnPossessed();
+}
+
 void ACharacterBase::ResetUnit()
 {
-	_statComponent->Reset();
-	_stateComp->Reset();
-	
-	//RecoverFromKnockDown();
-
-	SetActorEnableCollision(true);
-	SetActorTickEnabled(true);
-	SetActorHiddenInGame(false);
+    ApproachSlots->ClearReservations();
+    _statComponent->Reset();
+    _stateComp->Reset();
+    UnitActivate();
 }
 
 void ACharacterBase::UnitDeactivate()
 {
+    ApproachSlots->ClearReservations();
 
 	
 	if (GetController())
@@ -700,8 +710,11 @@ void ACharacterBase::OnPartDestroyed_Handler(EBodyPart part)
 	UE_LOG(LogTemp, Warning, TEXT("%s: Part Destroyed -> %d"), *GetName(), static_cast<int32>(part));
 }
 
+// 부위 레이어를 재생성하지 않고 복구해 초기화 때 연결한 파괴 델리게이트를 풀 재사용 후에도 유지한다.
 void ACharacterBase::RestoreAllParts()
 {
+    if (_statComponent)
+        _statComponent->RestoreDamagedParts();
 }
 
 void ACharacterBase::OnDeath_Handler()
@@ -743,10 +756,12 @@ void ACharacterBase::InitMeleeColliders()
 	_activateColliders.Reserve(_meleeColliders.Num());
 }
 
+// 중첩한 실제 충돌 컴포넌트를 피해 이벤트에 전달해 각 유닛의 부위 선택 규칙을 적용한다.
 void ACharacterBase::OnWeaponOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
 {
 
-	if (OtherActor && OtherActor != this)
+	// An overlap already queued when an attack ends must not consume cleared attack data.
+	if (IsValid(_curAttackData) && OtherActor && OtherActor != this)
 	{
 		if (CheckHitted(OtherActor))
 			return;
@@ -754,8 +769,17 @@ void ACharacterBase::OnWeaponOverlap(UPrimitiveComponent* OverlappedComponent, A
 
 
 		FCDamageEvent event=AttackDataToDamageEvent(_curAttackData);
-		event.ShotDirection = SweepResult.ImpactNormal;
-		event.ColComp = OtherComp;
+        event.HitInfo = SweepResult;
+        if (!bFromSweep)
+        {
+            event.HitInfo.ImpactPoint = OtherComp ? OtherComp->GetComponentLocation() : OtherActor->GetActorLocation();
+            FVector SurfacePoint;
+            if (OtherComp && OtherComp->GetClosestPointOnCollision(OverlappedComponent->GetComponentLocation(), SurfacePoint) > 0.f)
+                event.HitInfo.ImpactPoint = SurfacePoint;
+        }
+        event.HitInfo.Component = OtherComp;
+        event.ShotDirection = (event.HitInfo.ImpactPoint - GetActorLocation()).GetSafeNormal();
+        event.ColComp = OtherComp;
 		
 
 
@@ -954,22 +978,18 @@ float ACharacterBase::TakeDamage(float DamageAmount, FDamageEvent const& DamageE
 		
 
 		//상태이상부여가 걸려있다면 상태이상을 건다.
-		if (CustomDamageType->_abnormalityType != EAbnormality::Max)
-			_stateComp->AddAbnormality(CustomDamageType->_abnormalityType);
+		FUnitPartStat* partStat = ResolveHitPartStat(*CustomEvent);
+		if (!partStat)
+			return 0.f;
 
-		_stateComp->CheckStagger(CustomEvent);
-
-		EBodyPart part = GetHittedPart(CustomEvent);
-
-		FUnitPartStat* partStat= GetHittedPartStat(part,CustomEvent->ColComp,CustomEvent->HitInfo.ImpactPoint);
-		//만약 파트가 폭발피해에 면역이라면 대신 코어가 맞도록하자
-		if (partStat->_partExplosionImmunity == 1.f && CustomEvent->IsExplosionDamage == true)
+		if (!CustomEvent->bIsAbnormalityTick)
 		{
-			partStat = _statComponent->GetCoreStat();
+			if (CustomDamageType->_abnormalityType != EAbnormality::Max)
+				_stateComp->AddAbnormality(CustomDamageType->_abnormalityType);
+
+			_stateComp->CheckStagger(CustomEvent);
 		}
-		//본격적인 피해판정.
-		
-			
+
 		_statComponent->ProcessDamage(partStat, CustomEvent, CustomDamageType->_damageType);
 
 
@@ -1065,24 +1085,16 @@ void ACharacterBase::HitRecovery()
 	//
 }
 
-int32 ACharacterBase::GetPartArmorValue(UPrimitiveComponent* ColComp)
+// 피해와 방어력 조회가 같은 부위 해석을 사용해야 장갑을 검사한 부위와 실제로 피해를 받는 부위가 일치한다.
+FUnitPartStat* ACharacterBase::ResolveHitPartStat(const FCDamageEvent& DamageEvent)
 {
-	EBodyPart part = EBodyPart::Core;
-	if (_statComponent)
-	{
-		for (auto tag : ColComp->ComponentTags)
-		{
+    if (!_statComponent)
+        return nullptr;
 
-			if (PartTagMap.Contains(tag))
-			{
-				part = PartTagMap[tag];
-				break;
-			}
-		}
-	}
-	
-	auto datas = _statComponent->GetPartData(part);
-	if (datas == nullptr) return 0;
-
-	return datas->PartStats[0]._partAV;
+    const EBodyPart Part = GetHittedPart(&DamageEvent);
+    FUnitPartStat* Stat = GetHittedPartStat(Part, DamageEvent.ColComp, DamageEvent.HitInfo.ImpactPoint);
+    // Missing part rows and explosion-immune layers fall back to the unit's core.
+    if (!Stat || (DamageEvent.IsExplosionDamage && Stat->_partExplosionImmunity >= 1.f))
+        return _statComponent->GetCoreStat();
+    return Stat;
 }

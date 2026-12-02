@@ -24,9 +24,12 @@ bool AEnemy_Warrior::TryMiddle(AActor* target)
     return false;
 }
 
-void AEnemy_Warrior::ResetUnit()
+// 이전 생명주기의 출혈 타이머가 다시 스폰된 워리어에 피해를 주지 않게 한다.
+void AEnemy_Warrior::ResetPooledUnitState()
 {
-    Super::ResetUnit();
+    Super::ResetPooledUnitState();
+    // A scheduled bleed tick must never damage a different life of this pawn.
+    GetWorldTimerManager().ClearTimer(_bleedingTimer);
     _isBleeding = false;
 }
 
@@ -37,7 +40,8 @@ void AEnemy_Warrior::Warrior_Bleeding()
 
     _isBleeding = true;
     //체력을 추가체력만남기고 전부 소거, 
-    _statComponent->GetCoreStat()->_curHP = _additiveHP;
+    if (const FUnitPartStat* Core = _statComponent->GetCoreStat(); Core && Core->_curHP > _additiveHP)
+        _statComponent->ChangeCoreHp(_additiveHP - Core->_curHP);
 
     //죽을때까지 출혈피해를 가함.
     GetWorld()->GetTimerManager().SetTimer(_bleedingTimer, this, &AEnemy_Warrior::CalcBleedingDamage, 1.f, false);
@@ -46,6 +50,10 @@ void AEnemy_Warrior::Warrior_Bleeding()
 
 void AEnemy_Warrior::CalcBleedingDamage()
 {
+    if (!_isBleeding || bInEnemyPool)
+    {
+        return;
+    }
 
     _statComponent->ChangeCoreHp(-_bleedingDamage);
 

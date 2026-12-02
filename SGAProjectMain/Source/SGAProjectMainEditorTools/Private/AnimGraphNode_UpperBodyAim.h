@@ -9,7 +9,7 @@ class UAnimGraphNode_UpperBodyAim : public UAnimGraphNode_SkeletalControlBase
 public:
     UPROPERTY(EditAnywhere, Category=Settings) FAnimNode_UpperBodyAim Node;
     virtual FText GetNodeTitle(ENodeTitleType::Type TitleType) const override { return FText::FromString(TEXT("Distributed Upper Body Aim")); }
-    virtual FText GetTooltipText() const override { return FText::FromString(TEXT("Bounded spine aiming and same-frame muzzle correction before left hand IK.")); }
+    virtual FText GetTooltipText() const override { return FText::FromString(TEXT("Spine-only or legacy upper-body aim selected by the animation instance. The left-hand grip follows the resulting pose.")); }
 protected:
     virtual const FAnimNode_SkeletalControlBase* GetNode() const override { return &Node; }
 };

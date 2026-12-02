@@ -10,7 +10,8 @@
 
 void UMiniMapWidget::ResetMap()
 {
-    _cursorPosText->SetVisibility(ESlateVisibility::Hidden);
+    if (IsValid(_cursorPosText))
+        _cursorPosText->SetVisibility(ESlateVisibility::Hidden);
 }
 
 void UMiniMapWidget::SetCursorText(FVector sceneCapturerToCursor, FVector playerToCursor, float halfWidth)

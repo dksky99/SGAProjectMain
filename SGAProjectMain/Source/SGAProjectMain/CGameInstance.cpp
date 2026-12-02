@@ -4,6 +4,11 @@
 #include "CGameInstance.h"
 
 #include "Kismet/GameplayStatics.h"
+#include "Engine/GameViewportClient.h"
+#include "Misc/App.h"
+#include "MoviePlayer.h"
+#include "Styling/CoreStyle.h"
+#include "Widgets/Layout/SBorder.h"
 
 #include "Game/PreDeployment/PreDeploymentState.h"
 #include "Gun/GunBase.h"
@@ -43,6 +48,54 @@ void UCGameInstance::Init()
 }
 
 
+namespace
+{
+    TSharedRef<SWidget> MakeDeploymentScreen()
+    {
+        return SNew(SBorder)
+            .BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+            .BorderBackgroundColor(FLinearColor::Black)
+            .Visibility(EVisibility::HitTestInvisible);
+    }
+}
+
+void UCGameInstance::Shutdown()
+{
+    SetDeploymentScreenVisible(false);
+    Super::Shutdown();
+}
+
+void UCGameInstance::PrepareDeploymentTravelScreen()
+{
+    // MoviePlayer keeps rendering the black Slate widget while OpenLevel blocks the game thread.
+    if (FApp::CanEverRender() && IsMoviePlayerEnabled())
+    {
+        FLoadingScreenAttributes LoadingScreen;
+        LoadingScreen.WidgetLoadingScreen = MakeDeploymentScreen();
+        LoadingScreen.bAutoCompleteWhenLoadingCompletes = true;
+        LoadingScreen.bMoviesAreSkippable = false;
+        GetMoviePlayer()->SetupLoadingScreen(LoadingScreen);
+    }
+}
+
+void UCGameInstance::SetDeploymentScreenVisible(bool bVisible)
+{
+    UGameViewportClient* Viewport = GetGameViewportClient();
+    if (bVisible && FApp::CanEverRender() && Viewport && !DeploymentScreen)
+    {
+        DeploymentScreen = MakeDeploymentScreen();
+        Viewport->AddViewportWidgetContent(DeploymentScreen.ToSharedRef(), MAX_int32);
+    }
+    else if (!bVisible && DeploymentScreen)
+    {
+        if (Viewport)
+        {
+            Viewport->RemoveViewportWidgetContent(DeploymentScreen.ToSharedRef());
+        }
+        DeploymentScreen.Reset();
+    }
+}
+
 UCGameInstance::UCGameInstance()
 {
 
@@ -52,23 +105,20 @@ UCGameInstance::UCGameInstance()
 
 FGunData UCGameInstance::GetGunDataFromTable(int32 id)
 {
-	FString rowName = FString::FromInt(id);
-	auto row = _gunTable->FindRow<FGunData>(*rowName, TEXT(""));
-	return *row;
+    const FGunData* Row = _gunTable ? _gunTable->FindRow<FGunData>(FName(*FString::FromInt(id)), TEXT("GetGunDataFromTable"), false) : nullptr;
+    return Row ? *Row : FGunData{};
 }
 
 TSubclassOf<AGunBase> UCGameInstance::GetGunClassFromTable(int32 id)
 {
-	FString rowName = FString::FromInt(id);
-	auto row = _gunTable->FindRow<FGunData>(*rowName, TEXT(""));
-	return row->_gunClass;
+    const FGunData* Row = _gunTable ? _gunTable->FindRow<FGunData>(FName(*FString::FromInt(id)), TEXT("GetGunClassFromTable"), false) : nullptr;
+    return Row ? Row->_gunClass : TSubclassOf<AGunBase>{};
 }
 
 UTexture2D* UCGameInstance::GetGunPreviewFromTable(int32 id)
 {
-	FString rowName = FString::FromInt(id);
-	auto row = _gunTable->FindRow<FGunData>(*rowName, TEXT(""));
-	return row->_previewImage;
+    const FGunData* Row = _gunTable ? _gunTable->FindRow<FGunData>(FName(*FString::FromInt(id)), TEXT("GetGunPreviewFromTable"), false) : nullptr;
+    return Row ? Row->_previewImage : nullptr;
 }
 void UCGameInstance::CachingUnitDataFromTable()
 {
@@ -232,6 +282,7 @@ void UCGameInstance::CachingAbnormalityDataFromTable()
 			event.PenetrationLevel = Value._penetrationLevel;
 			event.DemolitionDamage = 0;
 			event.DamageTypeClass = Value._damageType;
+			event.bIsAbnormalityTick = true;
 			
 
 			// 4. 최종 결과 맵에 저장
@@ -262,30 +313,54 @@ const FCDamageEvent* UCGameInstance::GetAbnormalDamageEventData(EAbnormality sta
 
 void UCGameInstance::LoadGame()
 {
-	if (UGameplayStatics::DoesSaveGameExist(TEXT("SaveSlot"), 0)) // 슬롯이 존재하면 불러오기
-	{
-		_curSaveGame = Cast<UCSaveGame>(UGameplayStatics::LoadGameFromSlot(TEXT("SaveSlot"), 0));
-		
-		SaveGame();
-	}
-	else // 존재하지 않으면 새로 생성
-	{
-		_curSaveGame = Cast<UCSaveGame>(UGameplayStatics::CreateSaveGameObject(UCSaveGame::StaticClass()));
-		FPlayerCurrency startingCurrency;
-		startingCurrency._requisitionSlips = 50000; // 시작 자금
-		_curSaveGame->AddCurrency(startingCurrency);
-		_curSaveGame->AddPurchasedShopItem(EShopType::Gun, 1); // 기본 총기 지급
-		_curSaveGame->AddPurchasedShopItem(EShopType::Gun, 101); // 기본 총기 지급
+    bCanWriteSaveSlot = true;
+    const bool bSlotExists = UGameplayStatics::DoesSaveGameExist(SaveSlotName, 0);
+    TArray<uint8> ExistingData;
+    const bool bReadSlot = bSlotExists && UGameplayStatics::LoadDataFromSlot(ExistingData, SaveSlotName, 0);
+    _curSaveGame = bReadSlot && ExistingData.Num() >= sizeof(int32)
+        ? Cast<UCSaveGame>(UGameplayStatics::LoadGameFromMemory(ExistingData)) : nullptr;
+    if (_curSaveGame)
+    {
+        return;
+    }
 
-		SaveGame();
-	}
+    if (bSlotExists)
+    {
+        // Keep an exact copy before replacing an unreadable or incompatible save slot.
+        // A successfully read zero-byte file has no data to recover.
+        FString RecoveryStatus = TEXT("unavailable; original save kept");
+        bCanWriteSaveSlot = bReadSlot && ExistingData.IsEmpty();
+        if (bCanWriteSaveSlot)
+        {
+            RecoveryStatus = TEXT("empty slot");
+        }
+        else if (bReadSlot)
+        {
+            const FString BackupSlot = SaveSlotName + TEXT("_Recovery_") + FGuid::NewGuid().ToString(EGuidFormats::Digits);
+            bCanWriteSaveSlot = UGameplayStatics::SaveDataToSlot(ExistingData, BackupSlot, 0);
+            if (bCanWriteSaveSlot)
+            {
+                RecoveryStatus = BackupSlot;
+            }
+        }
+        UE_LOG(LogTemp, Warning, TEXT("Save '%s' could not be loaded. Recovery: %s."), *SaveSlotName, *RecoveryStatus);
+    }
+
+    _curSaveGame = NewObject<UCSaveGame>(this);
+    FPlayerCurrency StartingCurrency;
+    StartingCurrency._requisitionSlips = 50000;
+    _curSaveGame->AddCurrency(StartingCurrency);
+    _curSaveGame->AddPurchasedShopItem(EShopType::Gun, 1);
+    _curSaveGame->AddPurchasedShopItem(EShopType::Gun, 101);
+    SaveGame();
 }
 
 void UCGameInstance::SaveGame()
 {
-	if (!_curSaveGame)
-		LoadGame();
-	UGameplayStatics::SaveGameToSlot(_curSaveGame, TEXT("SaveSlot"), 0);
+    if (_curSaveGame && bCanWriteSaveSlot && !UGameplayStatics::SaveGameToSlot(_curSaveGame, SaveSlotName, 0))
+    {
+        UE_LOG(LogTemp, Warning, TEXT("Could not write save slot '%s'."), *SaveSlotName);
+    }
 }
 
 TArray<struct FOwnedItem>& UCGameInstance::GetPurchasedShopItems()
@@ -298,16 +373,14 @@ TArray<struct FOwnedItem>& UCGameInstance::GetPurchasedShopItems()
 
 FStratagemSlot UCGameInstance::GetStratagemSlotFromTable(int32 id)
 {
-	FString rowName = FString::FromInt(id);
-	auto row = _stratagemTable->FindRow<FStratagemSlot>(*rowName, TEXT(""));
-	return *row;
+    const FStratagemSlot* Row = _stratagemTable ? _stratagemTable->FindRow<FStratagemSlot>(FName(*FString::FromInt(id)), TEXT("GetStratagemSlotFromTable"), false) : nullptr;
+    return Row ? *Row : FStratagemSlot{};
 }
 
 TSubclassOf<class AStratagem> UCGameInstance::GetStratagemClassFromTable(int32 id)
 {
-	FString rowName = FString::FromInt(id);
-	auto row = _stratagemTable->FindRow<FStratagemSlot>(*rowName, TEXT(""));
-	return *row->StratagemClass;
+    const FStratagemSlot* Row = _stratagemTable ? _stratagemTable->FindRow<FStratagemSlot>(FName(*FString::FromInt(id)), TEXT("GetStratagemClassFromTable"), false) : nullptr;
+    return Row ? Row->StratagemClass : TSubclassOf<AStratagem>{};
 }
 
 void UCGameInstance::AddRewardCurrency(FPlayerCurrency reward)
@@ -372,7 +445,7 @@ void UCGameInstance::SetOperationAndMission(UOperationDataAsset* operation, UMis
 	_preDeployState->ApplySaveGameData(_curSaveGame);
 
 	// 해당 operation에 존재하는 미션인지 확인 후 설정
-	if (mission && !operation->GetMissions().Contains(mission))
+	if (mission && (!operation || !operation->GetMissions().Contains(mission) || _preDeployState->IsMissionCleared(mission)))
 		mission = nullptr;
 	_preDeployState->SetCurMission(mission); 	// 미션은 state에 직접 설정
 }
@@ -388,7 +461,7 @@ void UCGameInstance::ApplyMissionResult(const FMissionResult& missionResult)
 	_curSaveGame->AddCurrency(missionResult._totalReward);
 
 	// 경험치 적용
-	AddExperience(missionResult._totalExperience);
+	AddExperience(missionResult._totalExperience, false);
 
 	if (missionResult._mission)
 	{
@@ -531,7 +604,7 @@ FPlayerCurrency UCGameInstance::GetShopItemPriceByID(EShopType type, int32 id)
 	return itemData._price;
 }
 
-void UCGameInstance::AddExperience(int32 amount)
+void UCGameInstance::AddExperience(int32 amount, bool bSaveImmediately)
 {
 	if (amount <= 0)
 		return;
@@ -553,7 +626,8 @@ void UCGameInstance::AddExperience(int32 amount)
 	_curSaveGame->SetPlayerLevel(curLevel);
 	_curSaveGame->SetPlayerExperience(curExp);
 
-	SaveGame();
+	if (bSaveImmediately)
+		SaveGame();
 }
 
 int32 UCGameInstance::GetExpToNextLevel(int32 curLevel)

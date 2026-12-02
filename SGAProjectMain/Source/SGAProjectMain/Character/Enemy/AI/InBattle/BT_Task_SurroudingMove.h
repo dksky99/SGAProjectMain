@@ -1,37 +1,38 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
 #pragma once
 
 #include "CoreMinimal.h"
 #include "BehaviorTree/BTTaskNode.h"
 #include "BT_Task_SurroudingMove.generated.h"
 
-/**
- * 
- */
+// Configuration is shared by the tree; direction belongs to each AI's blackboard.
 UCLASS()
+// ê³µìœ  BT ë…¸ë“œì˜ ë©¤ë²„ì— ì¢Œìš° ë°©í–¥ì„ ë‘ë©´ ê°™ì€ íŠ¸ë¦¬ë¥¼ ì“°ëŠ” ì ë“¤ì´ í•¨ê»˜ ëŒì•„ì„ ë‹¤.
 class SGAPROJECTMAIN_API UBT_Task_SurroudingMove : public UBTTaskNode
 {
-	GENERATED_BODY()
+    GENERATED_BODY()
 public:
     UBT_Task_SurroudingMove();
-
+    virtual void InitializeFromAsset(UBehaviorTree& Asset) override;
+    virtual uint16 GetInstanceMemorySize() const override;
+    virtual void InitializeMemory(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, EBTMemoryInit::Type InitType) const override;
+    virtual void CleanupMemory(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, EBTMemoryClear::Type CleanupType) const override;
     virtual EBTNodeResult::Type ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory) override;
     virtual void TickTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, float DeltaSeconds) override;
     virtual EBTNodeResult::Type AbortTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory) override;
+    virtual void OnTaskFinished(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, EBTNodeResult::Type TaskResult) override;
 
 protected:
-    /** ½ºÆ®·¹ÀÌÇÁÇÒ ´ë»ó(ÇÃ·¹ÀÌ¾î µî)À» °¡Á®¿Ã ºí·¢º¸µå Å°ÀÔ´Ï´Ù. */
     UPROPERTY(EditAnywhere, Category = "Blackboard")
     FBlackboardKeySelector TargetActorKey;
 
+    // True moves right relative to the direction towards the target. Never Instance Synced.
+    UPROPERTY(EditAnywhere, Category = "Blackboard")
+    FBlackboardKeySelector StrafeDirectionKey;
 
-    bool _strafeDirection;
+    // Keep the existing serialized property name for Behavior Tree asset compatibility.
+    UPROPERTY(EditAnywhere, Category = "Node", meta = (ClampMin = "0", ClampMax = "180"))
+    float _angleTolerence = 45.f;
 
-    /** ½ºÆ®·¹ÀÌÇÁ¸¦ Áö¼ÓÇÒ ½Ã°£ÀÔ´Ï´Ù. */
-    UPROPERTY(EditAnywhere, Category = "Node")
-    float _angleTolerence;
-
-    /** ÅÂ½ºÅ© Á¾·á ½Ã Ä³¸¯ÅÍÀÇ È¸Àü ¼³Á¤À» ¿ø·¡´ë·Î º¹¿øÇÏ±â À§ÇÑ ÇÃ·¡±× */
-    bool bOriginalOrientRotationToMovement;
+private:
+    void RestoreMovement(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory) const;
 };

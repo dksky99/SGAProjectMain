@@ -2,25 +2,18 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
-#include "BehaviorTree/BTTaskNode.h"
+#include "BT_Task_EnemyAction.h"
 #include "BT_Task_FarDistance.generated.h"
 
-/**
- * 
- */
 UCLASS()
-class SGAPROJECTMAIN_API UBT_Task_FarDistance : public UBTTaskNode
+// 기존 원거리 BT 노드 타입을 유지하면서 행동 잠금과 종료 처리만 공통 태스크에 맡긴다.
+class SGAPROJECTMAIN_API UBT_Task_FarDistance : public UBT_Task_EnemyAction
 {
-	GENERATED_BODY()
+    GENERATED_BODY()
 
 public:
-	UBT_Task_FarDistance();
+    UBT_Task_FarDistance();
 
 protected:
-	virtual EBTNodeResult::Type ExecuteTask(UBehaviorTreeComponent& OwnerComp,
-		uint8* NodeMemory) override;
-
-	virtual void TickTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory,
-		float DeltaSeconds) override;
+    virtual bool TryAction(AEnemy& Enemy, AActor* Target) const override;
 };

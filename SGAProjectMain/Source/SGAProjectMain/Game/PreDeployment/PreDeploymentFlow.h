@@ -22,6 +22,7 @@ public:
 private:
 	UFUNCTION() 
 	void HandleLaunch();
+	bool bLaunchRequested = false;
 
 
 	UPROPERTY()

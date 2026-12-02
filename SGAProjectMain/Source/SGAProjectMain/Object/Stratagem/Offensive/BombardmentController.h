@@ -16,7 +16,7 @@ public:
 
 public:
 	// 컨트롤러 세팅
-	void InitializeBombardment(float startDelay);
+	void InitializeBombardment(float startDelay, AActor* LaunchActor);
 
 	// BeginPlay 기준 첫 탄 지면 도달까지
 	UFUNCTION(BlueprintCallable, Category = "Game/Stratagem/Bombard")
@@ -38,6 +38,7 @@ protected:
 
 	// 랜덤 산포 타깃 샘플링(피격 중심 기준)
 	FVector SampleTargetLocation() const;
+    FVector GetShellSpawnLocation(const FVector& Target) const;
 
 protected:
 	// 떨어뜨릴 액터(포탄 또는 드롭 포드)
@@ -86,6 +87,8 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Stratagem/Bombard")
 	AActor* _owner = nullptr;
+
+    TWeakObjectPtr<AActor> LaunchActor;
 
 	int32 _waveIdx = 0;
 	int32 _shellIdxInWave = 0;

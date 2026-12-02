@@ -16,7 +16,8 @@ void UPreDeployStratagemPanel::InitializePanel(UPreDeploymentState* state)
 
     UCGameInstance* GI = Cast<UCGameInstance>(GetWorld()->GetGameInstance());
     //UDataTable* stgTable = GI->GetStratagemTable();
-    TArray<FOwnedItem>& purchasedItems = GI->GetPurchasedShopItems();
+    if (!GI) return;
+    const TArray<FOwnedItem>& purchasedItems = GI->GetPurchasedShopItems();
 
     // 무기 타입별로 스트라타젬을 그룹화 (카테고리 & id)
     TMap<EStratagemType, TArray<int32>> groupedStgs;
@@ -25,7 +26,8 @@ void UPreDeployStratagemPanel::InitializePanel(UPreDeploymentState* state)
         if (item._type != EShopType::Stratagem) continue; // 스트라타젬 아이템만 처리
         int32 itemID = item._id;
         TSubclassOf<AStratagem> stgClass = GI->GetStratagemClassFromTable(itemID);
-		const AStratagem* stg = stgClass->GetDefaultObject<AStratagem>();
+		const AStratagem* stg = stgClass.GetDefaultObject();
+        if (!stg) continue;
         groupedStgs.FindOrAdd(stg->GetStgType()).Add(itemID); // 카테고리별로 배열에 추가
 	}
 
@@ -77,6 +79,7 @@ void UPreDeployStratagemPanel::InitializePanel(UPreDeploymentState* state)
 
 void UPreDeployStratagemPanel::HandleEntrySelected(UPreDeployEntryBase* entry)
 {
+    if (!entry || !_state) return;
     Super::HandleEntrySelected(entry);
 
 	TArray<int32> stgIDs = _state->GetStratagemIDs();
@@ -85,22 +88,22 @@ void UPreDeployStratagemPanel::HandleEntrySelected(UPreDeployEntryBase* entry)
     if (stgIDs.Contains(stgID))
 		return; // 이미 선택된 스트라타젬이면 무시
 
+    if (_curSlotIndex == INDEX_NONE)
+        _curSlotIndex = FindEmptySlotIndex();
+    if (!stgIDs.IsValidIndex(_curSlotIndex)) return;
+
     entry->SetEquipped(true);
 
-    if (_curSlotIndex == -1)
-		_curSlotIndex = FindEmptySlotIndex();
-
     int32 prevID = stgIDs[_curSlotIndex]; // 이전에 있었던 스트라타젬의 아이디
-    for (auto selectedEntry : _equippedStgEntries)
+    _equippedStgEntries.RemoveAll([prevID](UPreDeployEntryBase* SelectedEntry)
     {
-        if (prevID != -1 && selectedEntry->GetItemID() == prevID) // 현재 슬롯에 이미 스트라타젬이 선택되어 있으면
+        if (SelectedEntry && prevID != INDEX_NONE && SelectedEntry->GetItemID() == prevID)
         {
-            selectedEntry->SetEquipped(false);
-            _equippedStgEntries.Remove(selectedEntry); // 선택된 엔트리 목록에서 제거
+            SelectedEntry->SetEquipped(false);
+            return true;
         }
-        else
-            selectedEntry->SetEquipped(true);
-    }
+        return false;
+    });
 
     _state->SetStratagemID(_curSlotIndex, stgID);
 
@@ -129,8 +132,10 @@ void UPreDeployStratagemPanel::HandleSlotPicked(UPreDeployEntryBase* slot, int32
 FText UPreDeployStratagemPanel::GetSectionText(UPreDeployEntryBase* entry)
 {
     UCGameInstance* GI = Cast<UCGameInstance>(GetWorld()->GetGameInstance());
+    if (!GI || !entry) return FText::GetEmpty();
     auto stgClass = GI->GetStratagemClassFromTable(entry->GetItemID());
-    const AStratagem* stg = stgClass->GetDefaultObject<AStratagem>();
+    const AStratagem* stg = stgClass.GetDefaultObject();
+    if (!stg) return FText::GetEmpty();
 
     FText sectionText = StaticEnum<EStratagemType>()->GetDisplayNameTextByValue((int64)stg->GetStgType());
     return sectionText;
@@ -138,15 +143,17 @@ FText UPreDeployStratagemPanel::GetSectionText(UPreDeployEntryBase* entry)
 
 void UPreDeployStratagemPanel::SelectSlot(int32 slotIndex)
 {
+    if (!_state || !_slotPanel || !_state->GetStratagemIDs().IsValidIndex(slotIndex)) return;
+    auto* curSlot = Cast<UPreDeployEntryBase>(_slotPanel->GetChildAt(slotIndex));
+    if (!curSlot) return;
 	if (_curSlotIndex >= 0 && _curSlotIndex < 4) // 이전에 선택된 슬롯이 있으면
     {
         auto prevSlot = Cast<UPreDeployEntryBase>(_slotPanel->GetChildAt(_curSlotIndex));
-        prevSlot->SetSelected(false); // 이전에 선택된 슬롯 선택 해제
+        if (prevSlot) prevSlot->SetSelected(false); // 이전에 선택된 슬롯 선택 해제
     }
 
     _curSlotIndex = slotIndex;     // 현재 선택된 슬롯 인덱스 갱신
 
-    auto curSlot = Cast<UPreDeployEntryBase>(_slotPanel->GetChildAt(_curSlotIndex));
 	curSlot->SetSelected(true); // 현재 슬롯 선택 표시
 
 	OpenPanel(); // 슬롯 선택 시 패널 열기
@@ -192,7 +199,7 @@ void UPreDeployStratagemPanel::OpenPanel()
     if (_isPanelOpen) 
         return;
 
-    if (_curSlotIndex == -1) 
+    if (!_state || !_state->GetStratagemIDs().IsValidIndex(_curSlotIndex))
         return;
 
     _isPanelOpen = true;
@@ -204,21 +211,30 @@ void UPreDeployStratagemPanel::OpenPanel()
 
     UPreDeployEntryBase* entrySelected = nullptr;
     int32 stgID = _state->GetStratagemIDs()[_curSlotIndex];
-    if (stgID == -1) // 슬롯에 스트라타젬이 장착되어 있지 않으면
+    for (auto* Section : _sections)
     {
-        entrySelected = _sections[0]->GetEntries()[0];
-        stgID = entrySelected->GetItemID(); // 
-    }
-    else
-    {
-        for (auto entry : _equippedStgEntries)
+        if (!Section)
         {
-            if (entry->GetItemID() == stgID)
+            continue;
+        }
+        for (auto* Entry : Section->GetEntries())
+        {
+            if (Entry && (stgID == INDEX_NONE || Entry->GetItemID() == stgID))
             {
-                entrySelected = entry;
+                entrySelected = Entry;
                 break;
             }
         }
+        if (entrySelected)
+        {
+            break;
+        }
+    }
+
+    if (!entrySelected)
+    {
+        _detailPanel->SetVisibility(ESlateVisibility::Hidden);
+        _curSectionText->SetText(NSLOCTEXT("PreDeploy", "NoStratagemForSlot", "No stratagem available"));
     }
 
     if (entrySelected)

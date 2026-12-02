@@ -43,6 +43,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Game/DropPod")
 	void SetPreSpawnedPlayer(class APlayerCharacter* pooled) { _player = pooled; }
 
+    bool IsPassengerPending() const { return _player && (!_isGrounded || _raiseElapsed < _raiseDuration); }
+    void SuspendNavigationDuringDescent();
+    void AbortDeployment();
+
 protected:
 	// 낙하/수평 속도를 ProjectileMovement에 즉시 반영
 	void UpdateVelocityImmediate();
@@ -83,4 +87,7 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/DropPod")
 	class UCameraComponent* _camera = nullptr;
+
+private:
+    bool bRestoreNavigationOnLanding = false;
 };

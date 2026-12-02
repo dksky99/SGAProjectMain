@@ -16,12 +16,15 @@ class SGAPROJECTMAIN_API UMissionWidget : public UUserWidget
 
 public:
 	virtual void NativeConstruct() override;
-	void AddMissionSlot(UTexture2D* texture, FText name, FName ID);
+    virtual void NativeDestruct() override;
+	void AddMissionSlot(UTexture2D* texture, FText name, FName ID, bool bCompleted = false);
 	void SetMissionCompleted(FName ID);
 	void ShowMissionCompletedText();
 
 protected:
 	void OnMissionCompleted();
+    void AddMapObjective(const struct FMissionObjectiveEntry& Objective);
+    FTimerHandle CompletedMessageTimer;
 
 	UPROPERTY(meta = (BindWidget))
 	class UVerticalBox* _missionSlots;

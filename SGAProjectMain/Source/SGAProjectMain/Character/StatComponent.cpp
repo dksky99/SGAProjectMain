@@ -56,20 +56,8 @@ void UStatComponent::Reset()
 
 bool UStatComponent::IsDead()
 {
-	if (_partDatas.IsEmpty())
-	{
-		return true;
-	}
-	if (_partDatas[EBodyPart::Core].PartStats.IsValidIndex(0)==false)
-	{
-		return true;
-	}
-	if (_partDatas[EBodyPart::Core].PartStats[0]._curHP <=0)
-	{
-		return true;
-	}
-
-	return false;
+    const FUnitPartStat* Core = GetCoreStat();
+    return !Core || Core->_curHP <= 0.f;
 }
 
 float UStatComponent::GetCurStateSpeed()
@@ -78,12 +66,28 @@ float UStatComponent::GetCurStateSpeed()
 	return GetDefaultSpeed();
 }
 
-void UStatComponent::ChangeSpeed(float speed)
+void UStatComponent::ChangeSpeed(float Speed)
 {
-	float temp = FMath::Max(speed, 0.f);
-	if (_owner->GetStateComponent()->IsSlow())
-		temp *= 0.75f;
-	_owner->GetCharacterMovement()->MaxWalkSpeed = temp;
+    const float BaseSpeed = FMath::Max(Speed, 0.f);
+    if (_owner)
+    {
+        _owner->GetCharacterMovement()->MaxWalkSpeed = BaseSpeed * (bMovementSlowed ? 0.75f : 1.f);
+    }
+    UnslowedWalkSpeed = BaseSpeed;
+}
+
+void UStatComponent::SetMovementSlowed(bool bSlowed)
+{
+    if (!_owner || bMovementSlowed == bSlowed)
+    {
+        return;
+    }
+
+    // Capture the current unslowed movement mode once. ChangeSpeed can then replace that value during the effect.
+    const float BaseSpeed = bMovementSlowed && UnslowedWalkSpeed.IsSet()
+        ? UnslowedWalkSpeed.GetValue() : _owner->GetCharacterMovement()->MaxWalkSpeed;
+    bMovementSlowed = bSlowed;
+    ChangeSpeed(BaseSpeed);
 }
 /*
 void UStatComponent::HandlePointDamage(AActor* DamagedActor, float Damage, AController* InstigatedBy, FVector HitLocation, UPrimitiveComponent* HitComponent, FName BoneName, FVector ShotFromDirection, const UDamageType* DamageType, AActor* DamageCauser)
@@ -107,50 +111,59 @@ void UStatComponent::HandlePointDamage(AActor* DamagedActor, float Damage, ACont
 	ProcessDamage(Part, Damage);
 }
 */
-void UStatComponent::ChangeHp(FUnitPartStat* part,float Amount)
+void UStatComponent::ChangeHp(FUnitPartStat* Part, float Amount)
 {
+    if (!Part || !FMath::IsFinite(Amount))
+        return;
 
-	if (part == nullptr)
-		return;
+    const float OldHP = Part->_curHP;
+    const float MaxHP = FMath::Max(0.f, static_cast<float>(Part->_partHP));
+    const float NewHP = FMath::Clamp(OldHP + Amount, 0.f, MaxHP);
+    if (NewHP == OldHP)
+        return;
 
-	//피해양과 영향력으로 코어에 들어가는 데미지를 정한다.
-	part->_curHP= FMath::Clamp(part->_curHP + Amount, 0.f, part->_partHP);
-	
+    Part->_curHP = NewHP;
+    if (Part == GetCoreStat())
+        _coreHpChanged.Broadcast(MaxHP > 0.f ? NewHP / MaxHP : 0.f);
 
-	UE_LOG(LogTemp, Display, TEXT("Change HP: UnitName :%s ,LayerName : %s , CurHP : %d , MaxHP : %d"),*(_owner->GetName()),*(part->LayerName.ToString()),part->_curHP,part->_partHP);
-	if (part->_curHP <= 0.f)
-	{
-		//파트가 파괴됨. 몇몇 파트는 파괴될 시 사망하는 치명효과가 있음. 파트자체에 델리게이트를 달아보자. 그러면 파트가 파괴될떄 다양한 효과를 낼 수 있을거같다.
-		if(part->_onPartDestroyed.IsBound())
-			part->_onPartDestroyed.Broadcast();
-	}
+    if (OldHP > 0.f && NewHP <= 0.f)
+        Part->_onPartDestroyed.Broadcast();
+    else if (OldHP <= 0.f && NewHP > 0.f)
+        Part->_onPartRestored.Broadcast();
 }
 
 void UStatComponent::ChangeCoreHp(float Amount)
 {
-	FUnitPartStat* part = &(_partDatas[EBodyPart::Core].PartStats[0]);
-	if (part == nullptr)
-		return;
-	ChangeHp(part, Amount);
+    ChangeHp(GetCoreStat(), Amount);
+}
 
-	if (_coreHpChanged.IsBound())
-		_coreHpChanged.Broadcast((float)(part->_curHP));
-	
+void UStatComponent::RestoreDamagedParts()
+{
+    // A stim restores broken limbs immediately. Living parts and Core heal over time.
+    for (auto& Entry : _partDatas)
+    {
+        if (Entry.Key == EBodyPart::Core)
+            continue;
+        for (auto& Layer : Entry.Value.PartStats)
+            if (Layer._curHP <= 0.f)
+                ChangeHp(&Layer, static_cast<float>(Layer._partHP));
+    }
 }
 
 void UStatComponent::StartRegen()
 {
-
-	for (auto part : _partDatas)
-	{
-		for (auto layer : part.Value.PartStats)
-		{
-
-			layer._curHP = layer._partHP;
-		}
-
-	}
-	
+    // Reset the existing layers in place so their destruction delegates stay bound.
+    for (auto& Part : _partDatas)
+    {
+        for (auto& Layer : Part.Value.PartStats)
+        {
+            Layer._curHP = Layer._partHP;
+        }
+    }
+    if (const FUnitPartStat* Core = GetCoreStat())
+    {
+        _coreHpChanged.Broadcast(Core->_partHP > 0 ? Core->_curHP / Core->_partHP : 0.f);
+    }
 }
 
 FUnitPartStat* UStatComponent::GetCoreStat()
@@ -163,30 +176,17 @@ FUnitPartStat* UStatComponent::GetCoreStat()
 
 }
 
-FUnitPartStat* UStatComponent::GetPartStat(EBodyPart part)
+FUnitPartStat* UStatComponent::GetPartStat(EBodyPart Part)
 {
-
-	//이캐릭터가 이 파트를 사용하지 않는다면
-	if (_partDatas.Find(part) == nullptr)
-		return nullptr;
-
-	return _owner->GetHittedPartStat(part);
+    FUnitPartStatArrayWrapper* Data = GetPartData(Part);
+    return Data ? &Data->PartStats[0] : nullptr;
 }
 
-FUnitPartStat* UStatComponent::GetPartStat(FName partName)
+FUnitPartStat* UStatComponent::GetPartStat(FName PartName)
 {
-	//맵에 이런이름의 태그가 없다면 
-	if (_owner->GetPartTagMap().Find(partName)==nullptr)
-		return nullptr;
-	
-	EBodyPart part=	_owner->GetPartTagMap()[partName];
-
-
-	return GetPartStat(part);
-
-
+    const EBodyPart* Part = ACharacterBase::GetPartTagMap().Find(PartName);
+    return Part ? GetPartStat(*Part) : nullptr;
 }
-
 
 FUnitPartStatArrayWrapper* UStatComponent::GetPartData(EBodyPart part)
 {
@@ -201,42 +201,26 @@ FUnitPartStatArrayWrapper* UStatComponent::GetPartData(EBodyPart part)
 	return nullptr;
 }
 
-void UStatComponent::ProcessDamage(FUnitPartStat* part,const struct FCDamageEvent* damageEvent, EDamageType damageType)
+// 부위 피해와 코어 피해를 구분해 적용하고 파괴 상태와 코어 체력 갱신을 해당 레이어에서 처리한다.
+void UStatComponent::ProcessDamage(FUnitPartStat* Part, const FCDamageEvent* Event, EDamageType /*DamageType*/)
 {
-	if (part == nullptr || damageEvent == nullptr)
-		return;
-	// 부위별 현 체력 포인터 및 최대 체력 참조
-	int32* CurrentHP = &(part->_curHP);
-	int32 MaxHP = part->_partHP;
+    if (!Part || !Event || Part->_partAV > Event->PenetrationLevel)
+        return;
 
+    const float Penetration = Part->_partAV == Event->PenetrationLevel ? 0.65f : 1.f;
+    const float Explosion = Event->IsExplosionDamage
+        ? 1.f - FMath::Clamp(Part->_partExplosionImmunity, 0.f, 1.f) : 1.f;
+    const float Durability = FMath::Clamp(Part->_partDurability, 0.f, 1.f);
+    const float Damage = Penetration * Explosion
+        * FMath::Lerp(static_cast<float>(Event->BaseDamage), static_cast<float>(Event->DurabilityDamage), Durability);
+    if (Damage <= 0.f)
+        return;
 
-	//데미지 기초계수
-	float damage = 1.f;
-	//장갑과 관통레벨에 따른 피해량 적용
-	if (part->_partAV == damageEvent->PenetrationLevel)
-		damage *= 0.65;
-	else if (part->_partAV > damageEvent->PenetrationLevel)
-		damage *= 0;
-	//	폭발피해일시 폭발 저항력을 적용.
-	if (damageEvent->IsExplosionDamage)
-	{
-		damage *= (1 - part->_partExplosionImmunity);
-	}
-
-
-	if (damage != 0.f)
-	{
-		//내구성에대한 판정. 
-		damage *= (part->_partDurability * damageEvent->DurabilityDamage + (1.f - part->_partDurability) * damageEvent->BaseDamage);
-	}
-
-	//속성에따른 피해 변화가 있다면 이쪽에서.
-	
-	//체력 변환.
-	ChangeHp(part, -damage);
-	float coreDamage = damage *= part->_partInfluence;
-	ChangeHp(GetCoreStat(), -coreDamage);
-
-	
+    FUnitPartStat* Core = GetCoreStat();
+    const float CoreDamage = Damage * FMath::Max(0.f, Part->_partInfluence);
+    ChangeHp(Part, -Damage);
+    // A direct Core hit is already applied above.
+    if (Part != Core)
+        ChangeHp(Core, -CoreDamage);
 }
 

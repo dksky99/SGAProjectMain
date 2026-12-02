@@ -134,6 +134,7 @@ void UPreDeployHubWidget::OnNavigate(const FInputActionValue& value)
 
 void UPreDeployHubWidget::OnJumpToSection(const FInputActionValue& value)
 {
+	if (!_curPanel) return;
 	float dir = value.Get<float>();
 	if (dir < 0) _curPanel->JumpToPrevSection();
 	else _curPanel->JumpToNextSection();

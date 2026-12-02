@@ -19,6 +19,11 @@ ABroadcastTower::ABroadcastTower()
     _terminalChild->SetupAttachment(RootComponent);
 }
 
+void ABroadcastTower::RegisterMapMissionObjectives(AMainGameMode& Mode) const
+{
+    Mode.RegisterPrimaryMissionSource(_objectiveID);
+}
+
 // Called when the game starts or when spawned
 void ABroadcastTower::BeginPlay()
 {

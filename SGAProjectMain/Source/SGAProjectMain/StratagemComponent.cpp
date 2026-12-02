@@ -80,7 +80,7 @@ void UStratagemComponent::TryUseCurrentStratagem()
 		return;
 
 	// 실제 사용 확정
-	CommitStratagemUse();
+	CommitStratagemUse(CurrentSlotIndex);
 }
 
 void UStratagemComponent::SelectStratagem(int32 Index)
@@ -196,34 +196,23 @@ float UStratagemComponent::GetRemainingCooldown(int32 SlotIndex) const
 	return FMath::Max(remainPersonal, remainGroup);
 }
 
-void UStratagemComponent::CommitStratagemUse()
+bool UStratagemComponent::CommitStratagemUse(int32 SlotIndex)
 {
-	/*if (StratagemSlots.IsValidIndex(CurrentSlotIndex))
-	{
-		StratagemSlots[CurrentSlotIndex].LastUsedTime = GetWorld()->GetTimeSeconds();
-	}*/
+    if (!GetWorld() || !StratagemSlots.IsValidIndex(SlotIndex))
+        return false;
 
-	if (!StratagemSlots.IsValidIndex(CurrentSlotIndex))
-		return;
+    const float CurrentTime = GetWorld()->GetTimeSeconds();
+    FStratagemSlot& Slot = StratagemSlots[SlotIndex];
+    Slot.LastUsedTime = CurrentTime;
+    if (!Slot.CooldownGroup.IsNone() && Slot.GroupCooldown > 0.f)
+        _groupLastUsedTime.FindOrAdd(Slot.CooldownGroup) = CurrentTime;
 
-	const float currentTime = GetWorld()->GetTimeSeconds();
-	FStratagemSlot& slot = StratagemSlots[CurrentSlotIndex];
-
-	// 개별 쿨 시작
-	slot.LastUsedTime = currentTime;
-
-	// 탄수 감소 (0이면 탄수 시스템 사용 안 함)
-	if (slot.MaxCharges > 0 && slot.CurrentCharges > 0)
-	{
-		slot.CurrentCharges -= 1;
-		slot._onCurrentChargeChanged.Broadcast(slot.CurrentCharges);
-	}
-
-	// 그룹 쿨 시작 (이글 등 공유 쿨 그룹)
-	if (!slot.CooldownGroup.IsNone() && slot.GroupCooldown > 0.0f)
-	{
-		_groupLastUsedTime.FindOrAdd(slot.CooldownGroup) = currentTime;
-	}
+    if (Slot.MaxCharges > 0 && Slot.CurrentCharges > 0)
+    {
+        --Slot.CurrentCharges;
+        Slot._onCurrentChargeChanged.Broadcast(Slot.CurrentCharges);
+    }
+    return true;
 }
 
 int32 UStratagemComponent::FindStratagemByInputSequence(const TArray<FKey>& InputSequence) const

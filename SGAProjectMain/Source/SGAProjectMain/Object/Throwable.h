@@ -6,6 +6,8 @@
 #include "GameFramework/Actor.h"
 #include "Throwable.generated.h"
 
+class UProjectileMovementComponent;
+
 UCLASS()
 class SGAPROJECTMAIN_API AThrowable : public AActor
 {
@@ -25,7 +27,10 @@ public:
 
 	virtual void AttachToHand(FName socketName);
 
-	virtual void Throw(FVector direction); // 던지기
+	virtual bool Throw(FVector Direction);
+	FVector GetThrowVelocity(const FVector& Direction) const;
+	const UProjectileMovementComponent* GetProjectileMovement() const { return _projectileMovement; }
+	static constexpr float OwnerCollisionGraceTime = 0.2f; // 던지기
 	virtual void OnLifeTimeExpired(); // 수명 만료
 
 	USkeletalMeshComponent* GetMesh() const { return _mesh; }

@@ -21,6 +21,8 @@ public:
 	void SetInteractable(bool isInteractable);
 
 protected:
+	virtual void BeginPlay() override;
+
 	UPROPERTY(EditAnywhere, Category = "Game/Mesh")
 	UStaticMeshComponent* _mesh;
 };

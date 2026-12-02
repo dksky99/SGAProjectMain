@@ -70,9 +70,7 @@ void ABombardmentController::SpawnOneShellAt(const FVector& target)
 		return;
 	}
 
-	// ÅõÇÏ ¿øÁ¡: ÇöÀç´Â (0,0,0) »ó°ø °íÁ¤
-	const FVector dropOrigin = FVector::ZeroVector;
-	const FVector spawnLocation = dropOrigin + FVector(0.0f, 0.0f, _dropHeight);
+	const FVector spawnLocation = GetShellSpawnLocation(target);
 
 	// ¹æÇâ = Å¸±ê - ½ºÆù À§Ä¡
 	const FVector direction = (target - spawnLocation).GetSafeNormal();
@@ -102,10 +100,22 @@ FVector ABombardmentController::SampleTargetLocation() const
 	return _impactCenter + FVector(FMath::Cos(th) * r, FMath::Sin(th) * r, 0.0f);
 }
 
-void ABombardmentController::InitializeBombardment(float startDelay)
+FVector ABombardmentController::GetShellSpawnLocation(const FVector& Target) const
+{
+    if (const AActor* Ship = LaunchActor.Get())
+    {
+        return Ship->GetActorLocation();
+    }
+
+    // êµ¬ì¶•í•¨ì´ ì—†ëŠ” ë ˆë²¨ì—ì„œë„ ì°©íƒ„ì  ìœ„ì—ì„œ í¬íƒ„ì„ ìƒì„±í•œë‹¤.
+    return Target + FVector(0.f, 0.f, _dropHeight);
+}
+
+void ABombardmentController::InitializeBombardment(float startDelay, AActor* InLaunchActor)
 {
 	// ÇÇ°İ Áß½ÉÀº ÄÁÆ®·Ñ·¯ ½ºÆù À§Ä¡(= ½ÅÈ£±â À§Ä¡)
 	_impactCenter = GetActorLocation();
+    LaunchActor = InLaunchActor;
 
 	// ¿À³Ê ÂüÁ¶
 	_owner = GetOwner();
@@ -145,8 +155,7 @@ float ABombardmentController::GetEstimatedFirstImpactDelay() const
 	// Ã¹ ¹øÂ° Æ÷Åº ½ºÆù ½ÃÁ¡ = BeginPlay ±âÁØ _startDelay + _intraWaveInterval ÈÄ
 	const float firstShellSpawnDelay = _startDelay + _intraWaveInterval;
 
-	// ½ºÆù À§Ä¡: (0, 0, _dropHeight)
-	const FVector spawnLocation = FVector(0.0f, 0.0f, _dropHeight);
+	const FVector spawnLocation = GetShellSpawnLocation(_impactCenter);
 
 	// µµÂø ÁöÁ¡: Æø°İ Áß½É(_impactCenter) ±ÙÃ³¶ó°í º¸°í, Áß½É±îÁö °Å¸®·Î ±Ù»ç
 	const FVector impactLocation = _impactCenter;

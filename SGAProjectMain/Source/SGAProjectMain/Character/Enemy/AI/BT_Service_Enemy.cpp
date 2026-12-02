@@ -1,83 +1,86 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
-
 #include "BT_Service_Enemy.h"
 
-#include "BehaviorTree/BlackboardData.h"
-#include "BehaviorTree/BehaviorTree.h"
-
+#include "BehaviorTree/BehaviorTreeComponent.h"
+#include "BehaviorTree/BlackboardComponent.h"
+#include "../BehaviorControlComponent.h"
 #include "../Enemy.h"
+#include "../PatrolComponent.h"
 #include "../../CharacterStateComponent.h"
 #include "../../../Controller/EnemyController.h"
-#include "../PatrolComponent.h"
 
-#include "DrawDebugHelpers.h"
-#include "Engine/OverlapResult.h"
-#include "Algo/Sort.h"
-#include "../BehaviorControlComponent.h"
-#include "../../../Interface/Targetable.h"
-
-#include "../../../Helper/H_Targetting.h"
+// ì „íˆ¬ ëŒ€ìƒê³¼ ì¡°ì‚¬ ì¢Œí‘œë¥¼ êµ¬ë¶„í•´ ê²Œì‹œí•˜ê³  ëŒ€ìƒì´ ì‚¬ë¼ì§€ê±°ë‚˜ ë°”ë€Œë©´ ì´ì „ ì´ë™ê³¼ ì „íˆ¬ íŒë‹¨ì„ ì •ë¦¬í•œë‹¤.
 void UBT_Service_Enemy::TickNode(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, float DeltaSeconds)
 {
+    Super::TickNode(OwnerComp, NodeMemory, DeltaSeconds);
 
-	// Æ½¿¡ ÀÇÇØ °ªÀÇ °»½ÅÀ» È®ÀÎÇÏ°í Çàµ¿ À¯ÇüÀ» ¼³Á¤
+    auto* Controller = Cast<AEnemyController>(OwnerComp.GetAIOwner());
+    auto* Enemy = Controller ? Cast<AEnemy>(Controller->GetPawn()) : nullptr;
+    auto* Behavior = Controller ? Controller->GetBehaviorControl() : nullptr;
+    auto* Blackboard = Controller ? Controller->GetBlackboardComponent() : nullptr;
+    if (!Enemy || !Behavior || !Blackboard)
+    {
+        return;
+    }
 
-	Super::TickNode(OwnerComp, NodeMemory, DeltaSeconds); // Æ½ ÁøÇà
+    const EUnitState PreviousState = Enemy->GetUnitState();
+    AActor* Target = Controller->GetCurTargetActor();
+    const float AlertStack = Controller->GetAlertStack();
+    const bool bCombatTargetChanged = PreviousState == EUnitState::InBattle
+        && (!Target || Blackboard->GetValueAsObject(Behavior->targetKey) != Target);
 
-	// µ¥ÀÌÅÍ ¹Ş¾Æ¿À±â
+    Behavior->SetIsUnable(Enemy->GetStateComponent()->IsUnable());
+    Behavior->ChangeAlertThreshold(AlertStack);
+    Behavior->SetTargetActor(Target);
 
-	AEnemyController* controller = Cast<AEnemyController>(OwnerComp.GetOwner());
-	UBehaviorControlComponent* behavior = controller->GetBehaviorControl(); // ÇöÀç ÄÁÆ®·Ñ·¯ÀÇ Çàµ¿
-	
-	AEnemy* selfRef = Cast<AEnemy>(controller->GetPawn()); // ÄÁÆ®·Ñ·¯ÀÇ ÁÖÀÎ = NPC º»ÀÎ
-	
-	if (behavior == nullptr)
-		return;
-	AActor* target = behavior->GetTargetActor();				 // ÇöÀç Çàµ¿(ÁøÇà Áß)ÀÇ ´ë»ó = Áö±İÀº ÇÃ·¹ÀÌ¾î
-	
-	behavior->SetIsUnable(selfRef->GetStateComponent()->IsUnable());
+    EUnitState NextState = EUnitState::Stay;
+    if (Target)
+    {
+        NextState = EUnitState::InBattle;
+    }
+    else if (AlertStack >= AEnemyController::StrongAlertThreshold)
+    {
+        NextState = EUnitState::Strong_Alert;
+    }
+    else if (AlertStack >= 1.f)
+    {
+        NextState = EUnitState::Weak_Alert;
+    }
+    else if (Enemy->GetPatrol()->HasPath())
+    {
+        NextState = EUnitState::Patrol;
+    }
 
-	if (target) // Ç¥ÀûÀÌ ÀÖÀ¸¸é
-	{
-		behavior->SetTargetActor(target);
+    const bool bInvestigating = NextState == EUnitState::Strong_Alert || NextState == EUnitState::Weak_Alert;
+    const FVector InvestigationLocation = bInvestigating ? Controller->GetTargetLoc() : FAISystem::InvalidLocation;
+    const bool bPreviousStrongAlert = PreviousState == EUnitState::Strong_Alert;
+    const bool bInvestigationGoalChanged = bPreviousStrongAlert && NextState == EUnitState::Strong_Alert
+        && !Blackboard->GetValueAsVector(Behavior->targetLocKey).Equals(InvestigationLocation, 100.f);
+    if (bInvestigating)
+    {
+        Behavior->SetTargetLoc(InvestigationLocation);
+    }
+    else if (PreviousState == EUnitState::Strong_Alert || PreviousState == EUnitState::Weak_Alert)
+    {
+        // Patrol writes the same vector key. Clear it only when leaving an investigation.
+        Behavior->SetTargetLoc(FAISystem::InvalidLocation);
+    }
 
-		behavior->ChangeUnitType(EUnitState::InBattle); //ÀüÅõÁß
-		return;
-	}
+    if (bCombatTargetChanged)
+    {
+        Behavior->ChangeBattleType(EBattleState::None);
+        Behavior->ChangeDistanceValue(0.f);
+        Behavior->SetIsAbleToAct(false);
+        Behavior->SetIsTargetLookAtMe(false);
+        Behavior->SetIsTargetAimingMe(false);
+        Controller->ClearFocus(EAIFocusPriority::Gameplay);
+    }
 
-	behavior->SetTargetActor(nullptr);
-	float threashold = behavior->GetAlertThreshold();
-	behavior->ChangeAlertThreshold(threashold);
-	if (threashold >= 5.0f)
-	{
-		behavior->ChangeUnitType(EUnitState::Strong_Alert); // ´ë»óÀÌ ¾øÁö¸¸ ÀÓ°èÄ¡°¡ ÀÏÁ¤ÀÌ»ó ¿Ã¶ó°£´Ù¸é °­ÇÑ °æ°è
-
-		behavior->SetTargetLoc(behavior->GetTargetLoc());
-		return;
-
-	}
-
-
-	if (threashold >= 1.0f)
-	{
-		behavior->ChangeUnitType(EUnitState::Weak_Alert); // ´ë»óÀÌ ¾øÁö¸¸ ÇÑ¹øÀÌ¶óµµ ¼Ò¸®¸¦ µè´Â´Ù¸é ¾àÇÑ°æ°è
-
-		behavior->SetTargetLoc(behavior->GetTargetLoc());
-		return;
-
-	}
-
-	if (selfRef->GetPatrol()->HasPath())
-	{
-		behavior->ChangeUnitType(EUnitState::Patrol); 
-
-		return;
-	}
-	
-
-	
-	// °¡Áø ¼øÂû°æ·Îµµ ¾ø´Ù¸é ±×ÀÚ¸®¿¡¼­ ´ë±â.
-	behavior->ChangeUnitType(EUnitState::Stay); 
-	
+    if (bCombatTargetChanged || bInvestigationGoalChanged || (bPreviousStrongAlert && NextState != PreviousState))
+    {
+        // The saved MoveTo nodes do not observe Blackboard changes and may still track the old goal.
+        Controller->StopMovement();
+    }
+    Behavior->ChangeUnitType(NextState);
 }

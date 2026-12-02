@@ -42,14 +42,15 @@ bool UBehaviorControlComponent::CheckUnitType(EUnitState InType)
 	return  GetCurUnitType() == InType;
 }
 
+// 상위 경계 상태를 Pawn에 적용하는 경로에서 감지 갱신도 일어나므로 블랙보드와 상태 진입이 함께 움직인다.
 void UBehaviorControlComponent::ChangeUnitType(EUnitState InType)
 {
-
-	EUnitState type = GetCurUnitType(); // 행동전환시 추가 이벤트가 있는 경우 대비
-	if (type == InType)
-		return;
-	_ownerPawn->SetUnitState(InType);
-	_ownerController->GetBlackboardComponent()->SetValueAsEnum(_unitStateKey, (uint8)InType); // 블랙보드에 키와 값 넣기
+    if (_ownerPawn && _ownerController && _ownerController->GetBlackboardComponent())
+    {
+        // The pawn owns state entry. Publish its actual state even when a reused Blackboard is stale.
+        _ownerPawn->SetUnitState(InType);
+        _ownerController->GetBlackboardComponent()->SetValueAsEnum(_unitStateKey, static_cast<uint8>(_ownerPawn->GetUnitState()));
+    }
 }
 
 bool UBehaviorControlComponent::CheckBattleType(EBattleState InType)
@@ -65,7 +66,7 @@ void UBehaviorControlComponent::ChangeBattleType(EBattleState InType)
 
 EUnitState UBehaviorControlComponent::GetCurUnitType()
 {
-	return (EUnitState)_ownerController->GetBlackboardComponent()->GetValueAsEnum(_unitStateKey);
+    return _ownerPawn ? _ownerPawn->GetUnitState() : EUnitState::Stay;
 }
 
 EBattleState UBehaviorControlComponent::GetCurBattleType()
@@ -140,7 +141,8 @@ void UBehaviorControlComponent::SetIsUnable(bool condition)
 
 AActor* UBehaviorControlComponent::GetTargetActor()
 {
-	return _ownerController->GetCurTargetActor();
+    return IsValid(_ownerController) && _ownerController->GetPawn() == _ownerPawn
+        ? _ownerController->GetCurTargetActor() : nullptr;
 }
 
 void UBehaviorControlComponent::SetTargetActor(AActor* target)
@@ -151,11 +153,19 @@ void UBehaviorControlComponent::SetTargetActor(AActor* target)
 
 FVector UBehaviorControlComponent::GetTargetLoc()
 {
-	return _ownerController->GetTargetLoc();
-
+    return IsValid(_ownerController) && _ownerController->GetPawn() == _ownerPawn
+        ? _ownerController->GetTargetLoc() : FAISystem::InvalidLocation;
 }
 
-void UBehaviorControlComponent::SetTargetLoc(FVector loc)
+void UBehaviorControlComponent::SetTargetLoc(FVector Location)
 {
-	_ownerController->GetBlackboardComponent()->SetValueAsVector(targetLocKey, loc);
+    UBlackboardComponent* Blackboard = _ownerController->GetBlackboardComponent();
+    if (FAISystem::IsValidLocation(Location))
+    {
+        Blackboard->SetValueAsVector(targetLocKey, Location);
+    }
+    else
+    {
+        Blackboard->ClearValue(targetLocKey);
+    }
 }

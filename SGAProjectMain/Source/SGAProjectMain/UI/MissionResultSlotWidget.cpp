@@ -7,7 +7,6 @@
 #include "Components/HorizontalBox.h"
 #include "Components/Image.h"
 #include "../Data/MissionDataAsset.h"
-#include "../Data/ObjectiveDataAsset.h"
 
 void UMissionResultSlotWidget::NativeConstruct()
 {
@@ -74,17 +73,18 @@ void UMissionResultSlotWidget::InitializeSlot(const FMissionResult& missionResul
 		_titleText->SetText(FText::FromString("Optional Objectives"));
 		_iconBox->SetVisibility(ESlateVisibility::Visible);
 
-		auto optionalObjectives = missionResult._mission->GetOptionalObjectives();
-		for (int i = 0; i < FMath::Min(optionalObjectives.Num(), _iconArray.Num()); i++)
-		{
-			auto optionalObj = optionalObjectives[i];
-			if (!optionalObj)
-				continue;
-			_iconArray[i]->SetBrushFromTexture(optionalObj->GetObjectiveIcon());
-			_iconArray[i]->SetVisibility(ESlateVisibility::Visible);
-			if (missionResult._completedOptionalObjectives.Contains(optionalObj->GetObjectiveID()))
-				_iconArray[i]->SetOpacity(1.f);
-		}
+        const auto& Objectives = missionResult.OptionalMapObjectives;
+        for (int32 Index = 0; Index < FMath::Min(Objectives.Num(), _iconArray.Num()); ++Index)
+        {
+            const auto& Objective = Objectives[Index];
+            _iconArray[Index]->SetBrushFromTexture(Objective.Icon);
+            _iconArray[Index]->SetToolTipText(Objective.Title);
+            _iconArray[Index]->SetVisibility(ESlateVisibility::Visible);
+            if (missionResult._completedOptionalObjectives.Contains(Objective.ID))
+            {
+                _iconArray[Index]->SetOpacity(1.f);
+            }
+        }
 	}
 		break;
 

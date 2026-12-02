@@ -29,7 +29,7 @@ namespace
         return Object;
     }
 
-    TSharedRef<FJsonObject> TransformJson(const FTransform& Value)
+    TSharedRef<FJsonObject> ProneRollTransformJson(const FTransform& Value)
     {
         auto Object = MakeShared<FJsonObject>();
         Object->SetObjectField(TEXT("position"), VectorJson(Value.GetLocation()));
@@ -96,8 +96,8 @@ namespace
             auto Bone = MakeShared<FJsonObject>();
             Bone->SetNumberField(TEXT("index"), Index);
             const FTransform& CS = Mesh->GetComponentSpaceTransforms()[Index];
-            Bone->SetObjectField(TEXT("component_space"), TransformJson(CS));
-            Bone->SetObjectField(TEXT("world"), TransformJson(CS * Mesh->GetComponentTransform()));
+            Bone->SetObjectField(TEXT("component_space"), ProneRollTransformJson(CS));
+            Bone->SetObjectField(TEXT("world"), ProneRollTransformJson(CS * Mesh->GetComponentTransform()));
             Bones->SetObjectField(Name, Bone);
         }
         Object->SetObjectField(TEXT("bones"), Bones);
@@ -257,6 +257,7 @@ namespace
     }
 }
 
+// 프론 네 방향의 머리와 발 축 및 조준 방향을 확인해 캡슐 회전으로 포즈가 통째로 도는 회귀를 찾는다.
 bool EvaluateCharacterProneRollCases(AHellDiver* Pawn, USkeletalMeshComponent* Mesh,
     UCharacterAnimInstance* Anim, UHellDiverStateComponent* State, TSharedRef<FJsonObject> Result)
 {
@@ -354,8 +355,8 @@ bool EvaluateCharacterProneRollCases(AHellDiver* Pawn, USkeletalMeshComponent* M
     Result->SetObjectField(TEXT("initial_prone_pose"), PoseJson(Mesh, Initial));
     const FVector FixedActorLocation = Pawn->GetActorLocation();
     const FQuat FixedActorRotation = Pawn->GetActorQuat();
-    Result->SetObjectField(TEXT("fixed_actor_world"), TransformJson(Pawn->GetActorTransform()));
-    Result->SetObjectField(TEXT("fixed_mesh_relative"), TransformJson(Mesh->GetRelativeTransform()));
+    Result->SetObjectField(TEXT("fixed_actor_world"), ProneRollTransformJson(Pawn->GetActorTransform()));
+    Result->SetObjectField(TEXT("fixed_mesh_relative"), ProneRollTransformJson(Mesh->GetRelativeTransform()));
     struct FDirectionCase { const TCHAR* Name; float Yaw; ELocomotionDirections Direction; FVector Normal; };
     const FDirectionCase Directions[] = {
         { TEXT("Forward"), 0.f, ELocomotionDirections::Forward, -FVector::UpVector },

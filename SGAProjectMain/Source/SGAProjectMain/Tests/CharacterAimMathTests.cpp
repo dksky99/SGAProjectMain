@@ -129,6 +129,38 @@ bool FCharacterAimInvalidInputAndSmoothingTest::RunTest(const FString& Parameter
     TestTrue(TEXT("The legacy AO output remains capped at -90"),
         FMath::IsNearlyEqual(CharacterAimMath::InterpolateLimitedAimAngle(0.f, -180.f, 1.f), -90.f, 0.001f));
 
+    const FRotator RearAim(0.0, 180.0, 0.0);
+    const FRotator FirstRearStep = CharacterAimMath::AdvanceAimDirection(FRotator::ZeroRotator, RearAim, 1.f / 60.f);
+    TestTrue(TEXT("A 180 degree camera input turns the aim by at most 5 degrees in one 60 Hz frame"),
+        FMath::IsNearlyEqual(FMath::Abs(FirstRearStep.Yaw), 5.0, .001));
+    FRotator TrackedAim = FRotator::ZeroRotator;
+    for (int32 Frame = 0; Frame < 36; ++Frame)
+    {
+        TrackedAim = CharacterAimMath::AdvanceAimDirection(TrackedAim, RearAim, 1.f / 60.f);
+    }
+    TestTrue(TEXT("A stationary rear target is reached after 0.6 seconds"), TrackedAim.Equals(RearAim, .001f));
+    const FRotator AcrossWrap = CharacterAimMath::AdvanceAimDirection(
+        FRotator(0.0, 179.0, 0.0), FRotator(70.0, -179.0, 0.0), 1.f / 60.f);
+    TestTrue(TEXT("Yaw crosses the seam by the shortest path"), FMath::IsNearlyEqual(AcrossWrap.Yaw, -179.0, .001));
+    TestTrue(TEXT("Pitch uses its own speed limit"), FMath::IsNearlyEqual(AcrossWrap.Pitch, 4.0, .001));
+
+    const FRotator Target(70.0, 100.0, 0.0);
+    const auto StepWithErgonomics = [&Target](float Ergonomics)
+    {
+        return CharacterAimMath::AdvanceAimDirection(FRotator::ZeroRotator, Target, 1.f / 60.f, Ergonomics);
+    };
+    TestTrue(TEXT("Low ergonomics caps yaw to 3 degrees and pitch to 2.4 degrees per frame"),
+        StepWithErgonomics(0.f).Equals(FRotator(2.4, 3.0, 0.0), .001));
+    TestTrue(TEXT("High ergonomics caps yaw to 7 degrees and pitch to 5.6 degrees per frame"),
+        StepWithErgonomics(100.f).Equals(FRotator(5.6, 7.0, 0.0), .001));
+    TestTrue(TEXT("Neutral ergonomics preserves the original rotation limits"),
+        StepWithErgonomics(50.f).Equals(FRotator(4.0, 5.0, 0.0), .001));
+    TestTrue(TEXT("Invalid ergonomics falls back to neutral"),
+        StepWithErgonomics(NotANumber).Equals(StepWithErgonomics(50.f), .001));
+    TestTrue(TEXT("Out of range ergonomics is clamped"),
+        StepWithErgonomics(-10.f).Equals(StepWithErgonomics(0.f), .001)
+        && StepWithErgonomics(120.f).Equals(StepWithErgonomics(100.f), .001));
+
     const float FirstFrame = CharacterAimMath::InterpolateLimitedAimAngle(0.f, 60.f, 1.f / 60.f);
     const float SecondFrame = CharacterAimMath::InterpolateLimitedAimAngle(FirstFrame, 60.f, 1.f / 60.f);
     TestTrue(TEXT("A retained interpolation state approaches the target across frames"),

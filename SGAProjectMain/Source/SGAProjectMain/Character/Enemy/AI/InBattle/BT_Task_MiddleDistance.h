@@ -2,25 +2,18 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
-#include "BehaviorTree/BTTaskNode.h"
+#include "BT_Task_EnemyAction.h"
 #include "BT_Task_MiddleDistance.generated.h"
 
-/**
- * 
- */
 UCLASS()
-class SGAPROJECTMAIN_API UBT_Task_MiddleDistance : public UBTTaskNode
+// 기존 중거리 노드가 공통 태스크의 실행 결과 추적을 사용한다.
+class SGAPROJECTMAIN_API UBT_Task_MiddleDistance : public UBT_Task_EnemyAction
 {
-	GENERATED_BODY()
+    GENERATED_BODY()
 
 public:
-	UBT_Task_MiddleDistance();
+    UBT_Task_MiddleDistance();
 
 protected:
-	virtual EBTNodeResult::Type ExecuteTask(UBehaviorTreeComponent& OwnerComp,
-		uint8* NodeMemory) override;
-
-	virtual void TickTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory,
-		float DeltaSeconds) override;
+    virtual bool TryAction(AEnemy& Enemy, AActor* Target) const override;
 };

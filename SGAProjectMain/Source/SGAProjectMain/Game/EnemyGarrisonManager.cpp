@@ -7,66 +7,88 @@
 #include "../MainGameMode.h"
 
 
-// Sets default values
 AEnemyGarrisonManager::AEnemyGarrisonManager()
 {
- 	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
-	PrimaryActorTick.bCanEverTick = true;
-
+    PrimaryActorTick.bCanEverTick = false;
 }
 
-// Called when the game starts or when spawned
 void AEnemyGarrisonManager::BeginPlay()
 {
-	Super::BeginPlay();
-	InitGarrison();
+    Super::BeginPlay();
+    if (HasAuthority())
+    {
+        InitGarrison();
+        if (auto* Mode = GetWorld()->GetAuthGameMode<AMainGameMode>())
+        {
+            RegisterMapMissionObjectives(*Mode);
+        }
+    }
+}
+
+void AEnemyGarrisonManager::RegisterMapMissionObjectives(AMainGameMode& Mode) const
+{
+    for (const FGarrisonData& Data : _garrisonDatas)
+    {
+        // ìœ íš¨í•œ ë¶„ëŒ€ì™€ êµ´ì´ ë°°ì¹˜ëœ ì£¼ë‘”ì§€ í–‰ë§Œ ì„ë¬´ ëª©ë¡ì— í‘œì‹œí•œë‹¤.
+        if (IsValid(Data.Squad) && IsValid(Data.RellyPoint)
+            && Data.Spawners.ContainsByPredicate([](const AFactorySquadSpawner* Factory) { return IsValid(Factory); }))
+        {
+            Mode.RegisterOptionalMapObjective(Data._objectiveID, Data.ObjectiveTitle, Data.ObjectiveIcon);
+        }
+    }
 }
 
 void AEnemyGarrisonManager::InitGarrison()
 {
-	for (auto data : _garrisonDatas)
-	{
-		//ÁÖµĞ ¸í·É
-		data.Squad->Command_Stationed(data.RellyPoint->GetActorLocation());
-		
-		for (auto spawner : data.Spawners)
-		{
-			spawner->ActivateSpawner(data.Squad);
-			spawner->_onFactoryDestroyed.AddDynamic(this, &AEnemyGarrisonManager::CheckFactoryDestroyed);
-		}
-		
-	}
+    RemainingFactories.SetNumZeroed(_garrisonDatas.Num());
+    for (int32 Index = 0; Index < _garrisonDatas.Num(); ++Index)
+    {
+        const FGarrisonData& Data = _garrisonDatas[Index];
+        if (!IsValid(Data.Squad) || !IsValid(Data.RellyPoint))
+        {
+            UE_LOG(LogTemp, Warning, TEXT("%s skipped garrison %d with an invalid squad or rally point"), *GetName(), Index);
+            continue;
+        }
+
+        Data.Squad->Command_Stationed(Data.RellyPoint->GetActorLocation());
+        for (AFactorySquadSpawner* Factory : Data.Spawners)
+        {
+            if (!IsValid(Factory) || Factory->IsActivatedSpawner())
+            {
+                UE_LOG(LogTemp, Warning, TEXT("%s skipped missing or already assigned factory %s in garrison %d"),
+                    *GetName(), *GetNameSafe(Factory), Index);
+                continue;
+            }
+
+            Factory->ActivateSpawner(Data.Squad);
+            if (Factory->IsActivatedSpawner())
+            {
+                RegisteredFactories.Add(Factory, Index);
+                ++RemainingFactories[Index];
+                Factory->_onFactoryDestroyed.AddUObject(this, &AEnemyGarrisonManager::CheckFactoryDestroyed);
+            }
+        }
+    }
 }
 
-void AEnemyGarrisonManager::CheckFactoryDestroyed(const AEnemySquad* squad)
+void AEnemyGarrisonManager::CheckFactoryDestroyed(AFactorySquadSpawner* Factory)
 {
-	FGarrisonData* foundData = _garrisonDatas.FindByPredicate([squad](const FGarrisonData& Data)
-		{
-			// FGarrisonData ±¸Á¶Ã¼ÀÇ Squad ÇÊµå°¡ TargetSquad¿Í ÀÏÄ¡ÇÏ´ÂÁö È®ÀÎ
-			return Data.Squad == squad;
-		});
-	foundData->AddDestroyedCount();
-
-	if (foundData->Spawners.Num() == foundData->GetDestroyedCount())
-	{
-		CheckMissionComplete(foundData);
-		//ÀüºÎ ÆÄ±«µÇ¾ú´Ù ¹Ì¼ÇÀÌ ÀÖ¾ú´Ù¸é º¸»óÀ» ¹Ş´Â´Ù. ¶ÇÇÑ ¿©±âÀÖ´ø ½ºÄõµå¸¦ Áõ¿ø½ºÄõµå¿¡ ³Ñ°Ü¹ö¸®¸é ³²´Â ½ºÄõµå¸¦ ¾µ ¼ö ÀÖÀ»µíÇÏ´Ù.
-	}
-
+    int32 Index = INDEX_NONE;
+    // Removal gives each registered factory exactly one vote, independent of its squad.
+    if (RegisteredFactories.RemoveAndCopyValue(Factory, Index) && --RemainingFactories[Index] == 0)
+    {
+        CheckMissionComplete(_garrisonDatas[Index]);
+    }
 }
 
-void AEnemyGarrisonManager::CheckMissionComplete(const FGarrisonData* const data)
+// ê²€ì¦í•´ì„œ ë“±ë¡í•œ ì£¼ë‘” ê³µì¥ ì „ë¶€ì˜ íŒŒê´´ë¥¼ í™•ì¸í•œ ë’¤ ì„ë¬´ ì™„ë£Œë¥¼ ì•Œë¦°ë‹¤.
+void AEnemyGarrisonManager::CheckMissionComplete(const FGarrisonData& Data)
 {
-	AMainGameMode* GM = Cast<AMainGameMode>(UGameplayStatics::GetGameMode(this));
-	if (GM)
-	{
-		GM->OnObjectiveCleared(data->_objectiveID);
-	}
-}
-
-// Called every frame
-void AEnemyGarrisonManager::Tick(float DeltaTime)
-{
-	Super::Tick(DeltaTime);
-
+    if (!Data._objectiveID.IsNone())
+    {
+        if (auto* GameMode = GetWorld()->GetAuthGameMode<AMainGameMode>())
+        {
+            GameMode->OnObjectiveCleared(Data._objectiveID);
+        }
+    }
 }

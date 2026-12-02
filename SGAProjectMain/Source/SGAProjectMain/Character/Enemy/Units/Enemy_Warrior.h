@@ -24,15 +24,14 @@ public:
 	virtual bool CheckAbleTryMiddle(AActor* target) override;
 	virtual bool TryMiddle(AActor* target) override;
 
-
-	virtual void ResetUnit() override;
-
 protected:
 
 	UFUNCTION()
 	void Warrior_Bleeding();
 	void CalcBleedingDamage();
 	virtual void PartInit() override;
+    // 워리어 출혈 효과 정리를 풀 반환 경로와 연결한다.
+    virtual void ResetPooledUnitState() override;
 
 protected:
 

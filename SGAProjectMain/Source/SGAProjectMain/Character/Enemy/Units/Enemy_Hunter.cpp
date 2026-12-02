@@ -36,39 +36,22 @@ bool AEnemy_Hunter::TryFar(AActor* target)
     return false;
 }
 
+// 회피 몽타주가 재생된 뒤에만 회피 이동을 적용해 시작 실패가 이동과 잠금을 남기지 않게 한다.
 bool AEnemy_Hunter::TryDodge(AActor* target)
 {
-
-    UCharacterAnimInstance* anim = Cast<UCharacterAnimInstance>(GetMesh()->GetAnimInstance());
-    if (_dodgeMontage == nullptr)
+    if (!IsValid(target))
         return false;
-    if (anim == nullptr)
+
+    const float JumpSign = FMath::RandBool() ? 1.f : -1.f;
+    const FVector ToTarget = (target->GetActorLocation() - GetActorLocation()).GetSafeNormal();
+    const FVector SideDirection = FVector::CrossProduct(ToTarget, FVector::UpVector).GetSafeNormal();
+    const FVector DodgeDirection = (SideDirection * JumpSign + FVector::UpVector).GetSafeNormal();
+
+    if (!StartMontageAction(_dodgeMontage))
         return false;
-    if (_stateComp->ActionBegin() == false)
-        return false;
-    bool jumpdirection = FMath::RandBool();
 
-    const float jumpSign = (jumpdirection) ? 1.0f : -1.0f;
-
-    // AI 위치에서 타겟을 바라보는 벡터
-    const FVector dirToTarget = (target->GetActorLocation() - GetActorLocation()).GetSafeNormal();
-
-    // 타겟 벡터의 오른쪽(수직) 벡터 계산 (Cross Product)
-    const FVector jumpVector = FVector::CrossProduct(dirToTarget, FVector::UpVector).GetSafeNormal();
-
-    // 최종 이동 방향 (오른쪽 또는 왼쪽)
-    const FVector FinalMoveDirection = (jumpVector * jumpSign+FVector::UpVector).GetSafeNormal();
-
-
-
-    LaunchCharacter(FinalMoveDirection * _jumpPower*0.5f, true, true);
-
-    const float Duration = anim->PlayAnimMontage(_dodgeMontage);
-
+    LaunchCharacter(DodgeDirection * _jumpPower * 0.5f, true, true);
     return true;
-
-
-
 }
 
 void AEnemy_Hunter::PartInit()

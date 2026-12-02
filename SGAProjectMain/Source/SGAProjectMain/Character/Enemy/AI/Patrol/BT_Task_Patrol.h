@@ -1,41 +1,35 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
 #pragma once
-
 #include "CoreMinimal.h"
 #include "BehaviorTree/BTTaskNode.h"
-#include "Navigation/PathFollowingComponent.h"
 #include "BT_Task_Patrol.generated.h"
 
-/**
- * 
- */
+// Selects a validated local goal; the following BT MoveTo owns movement.
 UCLASS()
+// ìˆœì°° í›„ë³´ì™€ ì¬ì‹œë„ ì‹œê°„ì€ ì ë§ˆë‹¤ ë‹¬ë¼ íƒœìŠ¤í¬ ì¸ìŠ¤í„´ìŠ¤ì— ë³´ê´€í•œë‹¤.
 class SGAPROJECTMAIN_API UBT_Task_Patrol : public UBTTaskNode
 {
-	GENERATED_BODY()
-
-
+    GENERATED_BODY()
+    friend class FPatrolNavigationRetryTest;
 public:
-	UBT_Task_Patrol();
-
+    UBT_Task_Patrol();
 protected:
-	virtual EBTNodeResult::Type ExecuteTask(UBehaviorTreeComponent& OwnerComp,
-		uint8* NodeMemory) override;
-
-	virtual void TickTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory,
-		float DeltaSeconds) override;
-protected:
-	// **UFUNCTION:** ÀÌµ¿ ¿Ï·á/½ÇÆĞ ½Ã AI ÄÁÆ®·Ñ·¯°¡ È£ÃâÇÏ´Â ÇÔ¼ö
-	UFUNCTION()
-	void OnMoveCompletedHandler(FAIRequestID RequestID, EPathFollowingResult::Type Result);
-
-protected:
-
-	FVector _targetLocation=FVector::ZeroVector;
-
-	float  _acceptance=0.f;
-	bool _findSuccess=false;
-
-	TWeakObjectPtr<UBehaviorTreeComponent> _ownerComp;
+    virtual EBTNodeResult::Type ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory) override;
+    virtual void TickTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, float DeltaSeconds) override;
+    virtual EBTNodeResult::Type AbortTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory) override;
+    UPROPERTY(EditAnywhere, Category="Patrol|Navigation", meta=(ClampMin="50"))
+    float LocalGoalDistance = 2000.f;
+    UPROPERTY(EditAnywhere, Category="Patrol|Navigation")
+    FVector ProjectionExtent = FVector(500.f,500.f,2000.f);
+    UPROPERTY(EditAnywhere, Category="Patrol|Navigation", meta=(ClampMin="0.1"))
+    float RetryInterval = .5f;
+    UPROPERTY(EditAnywhere, Category="Patrol|Navigation", meta=(ClampMin="0.5"))
+    float NavigationWaitTimeout = 10.f;
+private:
+    EBTNodeResult::Type TryResolveGoal(UBehaviorTreeComponent& OwnerComp);
+    void ClearTarget(UBehaviorTreeComponent& OwnerComp) const;
+    float WaitElapsed = 0.f;
+    float RetryElapsed = 0.f;
+    FString WaitReason;
+    FVector LastCandidate = FVector::ZeroVector;
+    FString LastNavData;
 };

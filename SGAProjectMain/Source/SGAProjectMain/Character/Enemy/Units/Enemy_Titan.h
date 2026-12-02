@@ -21,14 +21,14 @@ public:
 	virtual void AcidbagDestroyed() override;
 
 	virtual struct FUnitPartStat* GetHittedPartStat(EBodyPart part, const UPrimitiveComponent* OverlappedComponent, FVector hitLoc) override;
-
-	virtual void ResetUnit() override;
 protected:
 
 	UFUNCTION()
 	void Titan_Bleeding();
 
 	virtual void PartInit() override;
+    // 타이탄 고유의 출혈 타이머는 공통 풀 상태 정리와 함께 끈다.
+    virtual void ResetPooledUnitState() override;
 protected:
 
 	

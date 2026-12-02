@@ -6,6 +6,7 @@
 #include "../../Helper/H_Vector.h"
 #include "Materials/MaterialInterface.h"
 #include "GameFramework/Character.h"
+#include "GameFramework/Controller.h"
 #include "HellDiver.h"
 #include "HellDiverAnimInstance.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -13,510 +14,319 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "MotionWarpingComponent.h"
 #include "Animation/AnimInstance.h"             // UAnimInstance, Montage_Play(), GetActiveInstanceForMontage()
+#include "Animation/Skeleton.h"
 #include "Animation/AnimMontage.h"              // UAnimMontage
 #include "Kismet/KismetSystemLibrary.h"
-// Sets default values for this component's properties
+namespace
+{
+    const FName ParkourSlot(TEXT("FullBodyAdditivePreAim"));
+    const FName VaultStartTarget(TEXT("VaultStart"));
+    const FName VaultEndTarget(TEXT("VaultEnd"));
+    constexpr double MaxHeight = 240.;
+    constexpr double HighMantleHeight = 180.;
+    constexpr double VaultDepth = 40.;
+    constexpr double FloorClearance = 3.;
+}
+
 UPakourComponent::UPakourComponent()
 {
-	// Set this component to be initialized when the game starts, and to be ticked every frame.  You can turn these features
-	// off to improve performance if you don't need them.
-	PrimaryComponentTick.bCanEverTick = true;
-
-	// ...
+    PrimaryComponentTick.bCanEverTick = true;
+    PrimaryComponentTick.bStartWithTickEnabled = false;
 }
 
-
-// Called when the game starts
 void UPakourComponent::BeginPlay()
 {
-	Super::BeginPlay();
-	Initialize();
-	// ...
-	
-}
-
-void UPakourComponent::ReadyPakour(UAnimMontage* Montage, bool bInterrupted)
-{
-    ActiveColNMove(Montage, bInterrupted);
-	_ownerCharacter->GetStateComponent()->FinishPakour();
-	_canPakour = true;
-	UE_LOG(LogTemp, Display, TEXT("Call ReadyPakour"));
-}
-
-void UPakourComponent::ActiveColNMove(UAnimMontage* Montage, bool bInterrupted)
-{
-	
-	_movement->SetMovementMode(EMovementMode::MOVE_Walking);
-	_capsule->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-
-	UE_LOG(LogTemp, Display, TEXT("Call ActiveColNMove"));
-}
-
-void UPakourComponent::DeactiveColNMove()
-{
-	_movement->SetMovementMode(EMovementMode::MOVE_Flying);
-
-	_capsule->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-}
-
-
-// Called every frame
-void UPakourComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
-{
-	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
-
-	// ...
-}
-
-void UPakourComponent::TriggerPakour()
-{
-	if (_canPakour == false)
-		return;
-	FVector hitLoc;
-	FRotator normal;
-	bool bResult=DetectWall(hitLoc, normal);
-	if (bResult == false)
-	{
-
-		return;
-	}
-
-	ScanWall(hitLoc, normal);
-
-	MeasureWall();
-	TryPakour();
-}
-
-bool UPakourComponent::DetectWall(FVector& hitLocation, FRotator& normal)
-{
-	for (int i = 0; i < 8; i++)
-	{
-		//자신의 정면방향으로 발에서부터 위로올라가며 정면방향으로 캡슐 콜리전을 해서 벽이 있는지 탐색. 탐지를 명확히하기위해 좀더 뒤에서부터 시작.
-		FVector temp = H_Vector::MoveVectorDownward(GetOwner()->GetActorLocation(), 60);
-		temp = H_Vector::MoveVectorUpward(temp, i * 20);
-		FVector end = temp + (GetOwner()->GetActorForwardVector() * 100.0f);
-		FVector start= H_Vector::MoveVectorBackward(temp, GetOwner()->GetActorRotation(), 30);
-		 //start에서 정면 200만큼 추가로.
-
-		FHitResult hit;
-		
-		FCollisionQueryParams params(NAME_None, false, GetOwner());
-
-		bool bResult=GetWorld()->SweepSingleByChannel(hit,
-			start,
-			end,
-			FQuat::Identity,
-			ECC_Visibility,
-			FCollisionShape::MakeSphere(10),
-			params);
-		//찾았으면 벽의 위치와 벽의 법선백터와 결과를 반환.
-		if (bResult)
-		{
-			hitLocation = hit.Location;
-			normal = hit.Normal.Rotation();
-			//일정기울기 미만일시 벽으로 안봄.
-			float dot=FVector::DotProduct(hit.Normal*-1.f, end - start);
-			if(dot>0.3f)
-				return true;
-		}
-	}
-	return false;
-}
-
-void UPakourComponent::ScanWall(FVector detectLocation, FRotator reverseNormal)
-{
-	for (int i = 0; i < 30; i++)
-	{
-		//탐지된 위치로부터 충분히 높은 위에서부터 아래로 10씩 내려가면서.
-		FVector temp = H_Vector::MoveVectorUpward(detectLocation, 300);
-		temp = H_Vector::MoveVectorDownward(temp, i * 10);
-		//정면방향으로 100만큼 라인트레이스
-		FVector start = H_Vector::MoveVectorBackward(temp, reverseNormal, 20);
-		FVector end=H_Vector::MoveVectorForward(temp,reverseNormal,80);
-
-		FHitResult hit;
-
-		FCollisionQueryParams params(NAME_None, false, GetOwner());
-
-		bool bResult = GetWorld()->LineTraceSingleByChannel(hit,
-			start,
-			end,
-			ECC_Visibility,
-			params);
-		//찾았으면 break
-		if (bResult)
-		{
-			_facedWallHitResult = hit;
-
-			//UE_LOG(LogTemp, Display, TEXT("Find _facedWallHitResult"));
-			break;
-		}
-	}
-	//지금 벽의 높이 와 그 충돌위치가 나왔음.
-	_wallRotation = H_Vector::ReverseNormal(_facedWallHitResult.Normal);
-	for (int i = 0; i < 7; i++)
-	{
-
-		//충돌지점에서 앞으로 20단위로 위에서 아래로 스피어 트레이스를 해서 벽의 두께를 확인함.
-		FVector temp=H_Vector::MoveVectorForward(_facedWallHitResult.Location,_wallRotation,i*20);
-		FVector start = H_Vector::MoveVectorUpward(temp, 10);
-		FVector end = H_Vector::MoveVectorDownward(start, 10);
-
-		FHitResult hit;
-
-		FCollisionQueryParams params(NAME_None, false, GetOwner());
-
-		bool bResult = GetWorld()->SweepSingleByChannel(hit,
-			start,
-			end,
-			FQuat::Identity,
-			ECC_Visibility,
-			FCollisionShape::MakeSphere(5),
-			params);
-		if (i == 0)
-		{
-			//첫 충돌로 제일 앞의 충돌지점.
-			if (bResult)
-			{
-				_firstTopHitResult = hit;
-
-				//UE_LOG(LogTemp, Display, TEXT("Find _firstTopHitResult"));
-			}
-
-		}
-		else
-		{
-			//계속 갱신되며 충돌이 되면 갱신, 안되면 반복을 종료 . 이 벽의 두께가 여기까지임을 확인.
-			if (bResult)
-			{
-				//UE_LOG(LogTemp, Display, TEXT("Find _lastTopHitResult"));
-				_lastTopHitResult = hit;
-			}
-			else
-			{
-				break;
-			}
-		}
-
-	}
-
-	{
-		//벽의 마지막에서 살짝 앞으로가서 벽방향으로 스피어트레이스
-		FVector start = H_Vector::MoveVectorForward(_lastTopHitResult.ImpactPoint, _wallRotation, 20);
-		FVector end = _lastTopHitResult.ImpactPoint;
-
-		FHitResult hit;
-
-		FCollisionQueryParams params(NAME_None, false, GetOwner());
-
-		bool bResult = GetWorld()->SweepSingleByChannel(hit,
-			start,
-			end,
-			FQuat::Identity,
-			ECC_Visibility,
-			FCollisionShape::MakeSphere(10),
-			params);
-		if (bResult==false)
-		{
-
-			//UE_LOG(LogTemp, Display, TEXT("Is not Wall"));
-			return;
-		}
-		//이 위치가 벽의 끝임을 확인, 그위치를 저장.
-		_endOfWallHitResult = hit;
-
-		//UE_LOG(LogTemp, Display, TEXT("Find _endOfWallHitResult"));
-	}
-	{
-		//벽에서 살짝 앞에서 밑으로 스피어트레이스. 착지지점을 만든다.
-		FVector start = H_Vector::MoveVectorForward(_endOfWallHitResult.ImpactPoint, _wallRotation, 60);
-		FVector end = H_Vector::MoveVectorDownward(start, 100);
-
-		FHitResult hit;
-
-		FCollisionQueryParams params(NAME_None, false, GetOwner());
-
-		bool bResult = GetWorld()->SweepSingleByChannel(hit,
-			start,
-			end,
-			FQuat::Identity,
-			ECC_Visibility,
-			FCollisionShape::MakeSphere(10),
-			params);
-		if (!bResult)
-		{
-			//UE_LOG(LogTemp, Display, TEXT("Not Found VaultLandingPoint"));
-			return;
-
-		}
-		_vaultLandingHitResult = hit;
-		//UE_LOG(LogTemp, Display, TEXT("Find _vaultLandingHitResult"));
-	}
-	
-
-	
-}
-
-void UPakourComponent::MeasureWall()
-{
-	//벽 높이를 측정. 제일 가까운 벽의 충돌지점과 자신의 높이를 뺸 값.
-	if (_firstTopHitResult.bBlockingHit && _facedWallHitResult.bBlockingHit)
-	{
-		if (_ownerCharacter)
-		{
-
-			_wallHeight = _firstTopHitResult.ImpactPoint.Z - _ownerCharacter->GetMesh()->GetComponentLocation().Z;
-		}
-	}
-	else
-	{
-		_wallHeight = 0.0f;
-
-	}
-
-	//UE_LOG(LogTemp, Display, TEXT("wallHeight : %f"),_wallHeight);
+    Super::BeginPlay();
+    Initialize();
 }
 
 void UPakourComponent::Initialize()
 {
-	_ownerCharacter = Cast<AHellDiver>(GetOwner());
-	_capsule = _ownerCharacter->GetCapsuleComponent();
-	_mesh = _ownerCharacter->GetMesh();
-	_motionWarp = _ownerCharacter->GetMotionWarp();
-	_movement = _ownerCharacter->GetCharacterMovement();
-	_montageEnded.BindUObject(this, &UPakourComponent::ReadyPakour);
-	_montageBlendOutStarted.BindUObject(this, &UPakourComponent::ActiveColNMove);
+    _ownerCharacter = Cast<AHellDiver>(GetOwner());
+    if (!_ownerCharacter)
+        return;
+    _capsule = _ownerCharacter->GetCapsuleComponent();
+    _mesh = _ownerCharacter->GetMesh();
+    _motionWarp = _ownerCharacter->GetMotionWarp();
+    _movement = _ownerCharacter->GetCharacterMovement();
 }
 
-void UPakourComponent::TryPakour()
+void UPakourComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	if (_firstTopHitResult.bBlockingHit == false)
-	{
-		return;
-	}
-	//착지상태인지
-	if (_movement->IsMovingOnGround() == false)
-	{
-		return;
-
-	}
-	if (_wallHeight > 180)
-	{
-		//Too High Wall
-		return;
-	}
-	if (_wallHeight > 150)
-	{
-		//Climb;
-		TryVault(EVaultType_C::HighMantle);
-		return;
-	}
-
-	float WallThickness = FVector::Dist(
-		_firstTopHitResult.ImpactPoint,
-		_lastTopHitResult.ImpactPoint
-	);
-	//높이가 걸어서 올라갈정도라면 파쿠르를 시전하지않음.
-	if (_wallHeight < _ownerCharacter->GetCharacterMovement()->MaxStepHeight)
-	{
-		return;
-	}
-
-	if (WallThickness <= 30)
-	{
-		TryVault(EVaultType_C::Vault);
-		return;
-	}
-	else
-	{
-		TryVault(EVaultType_C::LowMantle);
-		return;
-	}
-	//if (FMath::IsNearlyEqual(_ownerCharacter->GetVelocity().Size2D(), 0.0f, 5.0f))
-	//{
-	//	//Mantle
-	//	return;
-	//}
+    if (ActiveMontage)
+        FinishTraversal(true);
+    Super::EndPlay(EndPlayReason);
 }
 
-void UPakourComponent::TryVault(EVaultType_C type)
+void UPakourComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
-	if (!_ownerCharacter->GetStateComponent()->StartPakour()) return;
-	_canPakour = false;
-	UHellDiverAnimInstance* animInstance = Cast<UHellDiverAnimInstance>(_mesh->GetAnimInstance());
-	if (!animInstance) { ReadyPakour(nullptr, true); return; }
-	UAnimMontage* selectedMontage = nullptr;
-
-	switch (type)
-	{
-	case EVaultType_C::OneHandVault:
-		selectedMontage=OneHandVault();
-		break;
-
-	case EVaultType_C::TwoHandVault:
-	{
-		selectedMontage = TwoHandVault();
-	}
-		break;
-
-	case EVaultType_C::FrontFlip:
-	{
-		selectedMontage = FrontFlip();
-		break;
-
-	}
-	case EVaultType_C::Vault:
-	{
-		selectedMontage = Vault();
-		break;
-
-	}
-	case EVaultType_C::LowMantle:
-	{
-		selectedMontage = LowMantle();
-		break;
-
-	}
-	case EVaultType_C::HighMantle:
-	{
-		selectedMontage = HighMantle();
-		break;
-
-	}
-
-	default:
-        ReadyPakour(nullptr, true);
-		return;
-	}
-
-	if (selectedMontage == nullptr)
-	{
-		UE_LOG(LogTemp, Error, TEXT("Failed to find montage"));
-        ReadyPakour(nullptr, true);
-		return;
-	}
-	;
-
-	DeactiveColNMove();
-	_ownerCharacter->SetAnimRootMotionTranslationScale(1.0f);
-	// 애니메이션 재생
-	const float Duration = _ownerCharacter->PlayAnimMontage(selectedMontage);
-	//animInstance->Montage_Play(selectedMontage);
-	if (Duration <= 0.0f)
-	{
-		UE_LOG(LogTemp, Error, TEXT("Failed to play montage: %s"), *selectedMontage->GetName());
-        ReadyPakour(nullptr, true);
-		return;
-	}
-
-
-
-
-
-
-	// 재생 후 인스턴스 가져오기
-	if (FAnimMontageInstance* MontageInstance = animInstance->GetActiveInstanceForMontage(selectedMontage))
-	{
-		// 델리게이트 중복 방지
-		MontageInstance->OnMontageEnded.Unbind();
-		MontageInstance->OnMontageBlendingOutStarted.Unbind();
-
-		// 델리게이트 바인딩
-		MontageInstance->OnMontageEnded.BindUObject(this, &UPakourComponent::ReadyPakour);
-		MontageInstance->OnMontageBlendingOutStarted.BindUObject(this, &UPakourComponent::ActiveColNMove);
-
-		UE_LOG(LogTemp, Display, TEXT("Delegates bound for %s"), *selectedMontage->GetName());
-
-
-
-
-	}
-	else
-	{
-		UE_LOG(LogTemp, Error, TEXT("Failed to get MontageInstance for %s"), *selectedMontage->GetName());
-        animInstance->Montage_Stop(0.f, selectedMontage);
-        ReadyPakour(nullptr, true);
-	}
+    Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+    UAnimInstance* Host = AnimationHost.Get();
+    if (ActiveMontage && (!_ownerCharacter->GetStateComponent()->IsActionable()
+        || !_ownerCharacter->GetStateComponent()->IsActing() || !Host
+        || Host != _mesh->GetAnimInstance() || !Host->GetMontageInstanceForID(MontageInstanceId)))
+        FinishTraversal(true);
 }
 
-UAnimMontage* UPakourComponent::OneHandVault()
+void UPakourComponent::TriggerPakour()
 {
-	UE_LOG(LogTemp, Display, TEXT("OneHandVault Height: %f"), _wallHeight);
-	return _oneHandVault;
+    FTraversal Traversal;
+    if (FindTraversal(Traversal))
+        StartTraversal(Traversal);
 }
 
-UAnimMontage* UPakourComponent::TwoHandVault()
+void UPakourComponent::TryVault(EVaultType_C Type)
 {
-	UE_LOG(LogTemp, Display, TEXT("TwoHandVault Height: %f"), _wallHeight);
-	UE_LOG(LogTemp, Display, TEXT("FirstTopHit: %f : %f : %f"), _firstTopHitResult.Location.X, _firstTopHitResult.Location.Y, _firstTopHitResult.Location.Z);
-	UE_LOG(LogTemp, Display, TEXT("VaultLanding: %f : %f : %f"), _vaultLandingHitResult.Location.X, _vaultLandingHitResult.Location.Y, _vaultLandingHitResult.Location.Z);
-	UE_LOG(LogTemp, Display, TEXT("Actor Rotation: %f : %f : %f"), GetOwner()->GetActorRotation().Pitch, GetOwner()->GetActorRotation().Yaw, GetOwner()->GetActorRotation().Roll);
-	UE_LOG(LogTemp, Display, TEXT("wall Rotation: %f : %f : %f"), _wallRotation.Pitch, _wallRotation.Yaw, _wallRotation.Roll);
-	FVector temp = H_Vector::MoveVectorForward(_firstTopHitResult.Location, _wallRotation, 62);
-	temp = H_Vector::MoveVectorDownward(temp, 46.5);
-	FRotator rot = _wallRotation;
-	rot.Roll = 0;
-	_motionWarp->AddOrUpdateWarpTargetFromLocationAndRotation(TEXT("VaultStart"), temp, rot);
-
-	UE_LOG(LogTemp, Display, TEXT("VaultStart : %f : %f : %f"), temp.X, temp.Y, temp.Z);
-	temp = _vaultLandingHitResult.Location;
-	_motionWarp->AddOrUpdateWarpTargetFromLocationAndRotation(TEXT("VaultEnd"), temp, rot);
-
-	UE_LOG(LogTemp, Display, TEXT("VaultEnd : %f : %f : %f"), temp.X, temp.Y, temp.Z);
-	return _twoHandVault;
+    FTraversal Traversal;
+    if (FindTraversal(Traversal) && Traversal.Type == Type)
+        StartTraversal(Traversal);
 }
 
-UAnimMontage* UPakourComponent::FrontFlip()
+bool UPakourComponent::FindWalkableFloor(const FVector& XY, double TopZ, double BottomZ, FHitResult& Floor,
+    UPrimitiveComponent* Surface) const
 {
-	UE_LOG(LogTemp, Display, TEXT("FrontFlip Height: %f"), _wallHeight);
-	UE_LOG(LogTemp, Display, TEXT("FirstTopHit: %f : %f : %f"), _firstTopHitResult.Location.X, _firstTopHitResult.Location.Y, _firstTopHitResult.Location.Z);
-	UE_LOG(LogTemp, Display, TEXT("VaultLanding: %f : %f : %f"), _vaultLandingHitResult.Location.X, _vaultLandingHitResult.Location.Y, _vaultLandingHitResult.Location.Z);
-	UE_LOG(LogTemp, Display, TEXT("Actor Rotation: %f : %f : %f"), GetOwner()->GetActorRotation().Pitch, GetOwner()->GetActorRotation().Yaw, GetOwner()->GetActorRotation().Roll);
-	UE_LOG(LogTemp, Display, TEXT("wall Rotation: %f : %f : %f"), _wallRotation.Pitch, _wallRotation.Yaw, _wallRotation.Roll);
-	FVector temp = H_Vector::MoveVectorBackward(_firstTopHitResult.Location, _wallRotation, 100);
-	FRotator rot = _wallRotation;
-	rot.Roll = 0;
-	_motionWarp->AddOrUpdateWarpTargetFromLocationAndRotation(TEXT("VaultStart"), temp, rot);
-	UE_LOG(LogTemp, Display, TEXT("VaultStart : %f : %f : %f"), temp.X, temp.Y, temp.Z);
-	FVector temp2 = H_Vector::MoveVectorRight(_vaultLandingHitResult.Location, _wallRotation, 5);
-	_motionWarp->AddOrUpdateWarpTargetFromLocationAndRotation(TEXT("VaultEnd"), temp2, rot);
-	UE_LOG(LogTemp, Display, TEXT("VaultEnd : %f : %f : %f"), temp2.X, temp2.Y, temp2.Z);
-	return _frontFlip;
+    const FVector Start(XY.X, XY.Y, TopZ);
+    const FVector End(XY.X, XY.Y, BottomZ);
+    const FCollisionQueryParams Params(SCENE_QUERY_STAT(ParkourFloor), false, GetOwner());
+    Floor = FHitResult();
+    const FCollisionResponseParams Response(_capsule->GetCollisionResponseToChannels());
+    const bool bHit = Surface
+        ? Surface->LineTraceComponent(Floor, Start, End, Params)
+        : GetWorld()->LineTraceSingleByChannel(Floor, Start, End, _capsule->GetCollisionObjectType(), Params, Response);
+    // Chaos component traces report geometry hits as touches. The world front trace already verified blocking.
+    if (Surface && bHit)
+        Floor.bBlockingHit = true;
+    if (bHit && !Floor.bStartPenetrating && !Cast<APawn>(Floor.GetActor()) && _movement->IsWalkable(Floor))
+        return true;
+    Floor = FHitResult();
+    return false;
 }
 
-UAnimMontage* UPakourComponent::Vault()
+bool UPakourComponent::IsCapsuleClear(const FVector& Center) const
 {
-
-	FRotator rot = _wallRotation;
-	FVector temp2 = H_Vector::MoveVectorForward(_vaultLandingHitResult.Location, rot, 25);
-	_motionWarp->AddOrUpdateWarpTargetFromLocationAndRotation(TEXT("VaultEnd"), temp2, rot);
-	return _vault;
+    const FCollisionQueryParams Params(SCENE_QUERY_STAT(ParkourClearance), false, GetOwner());
+    const FCollisionShape Shape = FCollisionShape::MakeCapsule(_capsule->GetScaledCapsuleRadius(), _capsule->GetScaledCapsuleHalfHeight());
+    const FCollisionResponseParams Response(_capsule->GetCollisionResponseToChannels());
+    return !GetWorld()->OverlapBlockingTestByChannel(Center, FQuat::Identity, _capsule->GetCollisionObjectType(), Shape, Params, Response);
 }
 
-UAnimMontage* UPakourComponent::LowMantle()
+bool UPakourComponent::IsPathClear(const FVector& Start, const FVector& End) const
 {
-	FRotator rot = _wallRotation;
-	//FVector temp = H_Vector::MoveVectorBackward(_firstTopHitResult.Location, rot, 100);
-	//rot.Roll = 0;
-	//_motionWarp->AddOrUpdateWarpTargetFromLocationAndRotation(TEXT("VaultStart"), temp, rot);
-	FVector temp2 = H_Vector::MoveVectorUpward(_firstTopHitResult.Location, _capsule->GetScaledCapsuleHalfHeight());
-	temp2 = H_Vector::MoveVectorForward(temp2, rot, 100);
-	_motionWarp->AddOrUpdateWarpTargetFromLocationAndRotation(TEXT("VaultEnd"), temp2, rot);
-
-	return _lowMantle;
+    if (Start.Equals(End, KINDA_SMALL_NUMBER))
+        return true;
+    const FCollisionQueryParams Params(SCENE_QUERY_STAT(ParkourTravel), false, GetOwner());
+    const FCollisionShape Shape = FCollisionShape::MakeCapsule(_capsule->GetScaledCapsuleRadius(), _capsule->GetScaledCapsuleHalfHeight());
+    const FCollisionResponseParams Response(_capsule->GetCollisionResponseToChannels());
+    return !GetWorld()->SweepTestByChannel(Start, End, FQuat::Identity, _capsule->GetCollisionObjectType(), Shape, Params, Response);
 }
 
-UAnimMontage* UPakourComponent::HighMantle()
+// 장애물 상단과 도착 지면 및 캡슐 여유를 한 요청에서 검증해 넘기와 두 높이의 오르기를 구분한다.
+bool UPakourComponent::FindTraversal(FTraversal& Out) const
 {
-	FRotator rot = _wallRotation;
-	//FVector temp = H_Vector::MoveVectorBackward(_firstTopHitResult.Location, rot, 100);
-	//rot.Roll = 0;
-	//_motionWarp->AddOrUpdateWarpTargetFromLocationAndRotation(TEXT("VaultStart"), temp, rot);
-	FVector temp2 = H_Vector::MoveVectorUpward(_firstTopHitResult.Location, _capsule->GetScaledCapsuleHalfHeight());
-	temp2 = H_Vector::MoveVectorForward(temp2, rot, 100);
-	_motionWarp->AddOrUpdateWarpTargetFromLocationAndRotation(TEXT("VaultEnd"), temp2, rot);
+    if (ActiveMontage || !_ownerCharacter || !_movement || !_capsule || !_mesh || !_motionWarp
+        || !_movement->IsMovingOnGround() || !_ownerCharacter->GetStateComponent()->CanStartExclusiveAction())
+        return false;
 
-	return _highMantle;
+    const FVector Center = _capsule->GetComponentLocation();
+    const double HalfHeight = _capsule->GetScaledCapsuleHalfHeight();
+    const double Radius = _capsule->GetScaledCapsuleRadius();
+    const FVector Feet = Center - FVector(0, 0, HalfHeight);
+    // Space is aimed with the view. The capsule can still be turning toward that heading.
+    const AController* Controller = _ownerCharacter->GetController();
+    const double SearchYaw = Controller && Controller->IsPlayerController()
+        ? Controller->GetControlRotation().Yaw : _ownerCharacter->GetActorRotation().Yaw;
+    const FVector Forward = FRotator(0., SearchYaw, 0.).Vector();
+    const FCollisionQueryParams Params(SCENE_QUERY_STAT(ParkourFront), false, GetOwner());
+    const FCollisionResponseParams Response(_capsule->GetCollisionResponseToChannels());
+
+    for (const double Height : {25., 55., 85.})
+    {
+        const FVector Origin = Feet + FVector(0, 0, Height);
+        FHitResult Wall;
+        if (!GetWorld()->LineTraceSingleByChannel(Wall, Origin, Origin + Forward * (Radius + 100.),
+                _capsule->GetCollisionObjectType(), Params, Response)
+            || Wall.bStartPenetrating || !Wall.GetComponent() || Cast<APawn>(Wall.GetActor()))
+            continue;
+
+        const FVector IntoWall = -Wall.ImpactNormal.GetSafeNormal2D();
+        if (FMath::Abs(Wall.ImpactNormal.Z) > .35 || FVector::DotProduct(IntoWall, Forward) < .65)
+            continue;
+
+        if (FindTraversalLanding(Wall, IntoWall, Out))
+            return true;
+    }
+    return false;
+}
+
+bool UPakourComponent::FindTraversalLanding(const FHitResult& Wall, const FVector& IntoWall, FTraversal& Out) const
+{
+    const FVector Center = _capsule->GetComponentLocation();
+    const double HalfHeight = _capsule->GetScaledCapsuleHalfHeight();
+    const double Radius = _capsule->GetScaledCapsuleRadius();
+    const double FeetZ = Center.Z - HalfHeight;
+    const FVector Front = Wall.ImpactPoint;
+    UPrimitiveComponent* Obstacle = Wall.GetComponent();
+
+    // Test farther inside beveled obstacles, and do not treat an unrelated ceiling as their top.
+    FHitResult Top;
+    for (const double Inset : {3., 12., 24., 36.})
+    {
+        if (FindWalkableFloor(Front + IntoWall * Inset, FeetZ + MaxHeight + 20., Front.Z, Top, Obstacle))
+            break;
+    }
+    const double Height = Top.ImpactPoint.Z - FeetZ;
+    if (!Top.bBlockingHit || Height <= _movement->MaxStepHeight || Height > MaxHeight)
+        return false;
+
+    const double TopZ = Top.ImpactPoint.Z;
+    FHitResult Floor;
+    const bool bHighMantle = Height > HighMantleHeight;
+    const bool bTopContinues = FindWalkableFloor(Front + IntoWall * (VaultDepth + 2.), TopZ + 8., TopZ - 8., Floor, Obstacle);
+    const FVector Entry = Front - IntoWall * 8.;
+
+    const auto TryLanding = [&](EVaultType_C Type, const FHitResult& Landing)
+    {
+        const FVector Destination = Landing.ImpactPoint + FVector(0, 0, HalfHeight + FloorClearance);
+        const double ApexZ = FMath::Max(TopZ + HalfHeight + FloorClearance, Destination.Z);
+        const FVector RaisedStart(Center.X, Center.Y, ApexZ);
+        const FVector RaisedEnd(Destination.X, Destination.Y, ApexZ);
+        if (!IsCapsuleClear(Destination) || !IsPathClear(Center, RaisedStart)
+            || !IsPathClear(RaisedStart, RaisedEnd) || !IsPathClear(RaisedEnd, Destination))
+            return false;
+
+        Out = {Type, FVector(Entry.X, Entry.Y, Type == EVaultType_C::Vault ? FeetZ : TopZ), Landing.ImpactPoint, IntoWall};
+        return true;
+    };
+
+    if (bTopContinues || bHighMantle)
+    {
+        const double StandInset = FMath::Max(VaultDepth + 5., Radius + 8.);
+        return FindWalkableFloor(Front + IntoWall * StandInset, TopZ + 8., TopZ - 8., Floor, Obstacle)
+            && TryLanding(bHighMantle ? EVaultType_C::HighMantle : EVaultType_C::LowMantle, Floor);
+    }
+
+    // A narrow top can have a wider base. Test the nearest possible landing first.
+    for (const double ExtraDepth : {0., 20., 40., 60.})
+    {
+        if (FindWalkableFloor(Front + IntoWall * (VaultDepth + Radius + 12. + ExtraDepth),
+                FeetZ + _movement->MaxStepHeight, FeetZ - 60., Floor)
+            && TryLanding(EVaultType_C::Vault, Floor))
+            return true;
+    }
+    return false;
+}
+
+UAnimMontage* UPakourComponent::ResolveTraversalMontage(UAnimMontage* Source)
+{
+    if (!Source || Source->SlotAnimTracks.Num() != 1)
+        return nullptr;
+    if ((!Source->IsValidSlot(ParkourSlot) && !Source->IsValidSlot(TEXT("DefaultSlot"))) || !Source->GetSkeleton()
+        || !Source->GetSkeleton()->ContainsSlotName(ParkourSlot))
+        return nullptr;
+
+    // The existing player AnimGraph uses this full-body slot. Preserve the
+    // asset's notifies and root-motion track on a reusable instance. Start
+    // blend-out at the end so the final VaultEnd window can move the capsule.
+    if (const auto* Existing = ParkourMontages.Find(Source))
+        return Existing->Get();
+    auto* Copy = DuplicateObject<UAnimMontage>(Source, this);
+    Copy->SetFlags(RF_Transient);
+    Copy->SlotAnimTracks[0].SlotName = ParkourSlot;
+    Copy->BlendOutTriggerTime = 0.f;
+    ParkourMontages.Add(Source, Copy);
+    return Copy;
+}
+
+void UPakourComponent::StartTraversal(const FTraversal& Traversal)
+{
+    UAnimMontage* Montage = ResolveTraversalMontage(Traversal.Type == EVaultType_C::Vault ? _vault
+        : Traversal.Type == EVaultType_C::LowMantle ? _lowMantle : _highMantle);
+    UAnimInstance* Anim = _mesh->GetAnimInstance();
+    if (!Montage || !Anim || !Montage->HasRootMotion()
+        || !_ownerCharacter->GetStateComponent()->StartPakour())
+        return;
+
+    ActiveTraversal = Traversal;
+    ActiveMontage = Montage;
+    AnimationHost = Anim;
+    const uint32 Request = ++TraversalRequest;
+    StartCenter = _ownerCharacter->GetActorLocation();
+    SavedCollision = _capsule->GetCollisionEnabled();
+    SavedRootMotionScale = _ownerCharacter->GetAnimRootMotionTranslationScale();
+    _wallRotation = Traversal.Approach.Rotation();
+    // Skew Warp measures from the capsule's feet, so all three montages use a floor target.
+    _motionWarp->AddOrUpdateWarpTargetFromLocationAndRotation(VaultStartTarget, Traversal.EntryFeet, _wallRotation);
+    _motionWarp->AddOrUpdateWarpTargetFromLocationAndRotation(VaultEndTarget, Traversal.LandingFeet, _wallRotation);
+    _movement->StopMovementImmediately();
+    _movement->SetMovementMode(MOVE_Flying);
+    _capsule->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    _ownerCharacter->SetAnimRootMotionTranslationScale(1.f);
+
+    if (_ownerCharacter->PlayAnimMontage(Montage) <= 0.f)
+    {
+        FinishTraversal(true);
+        return;
+    }
+    if (FAnimMontageInstance* Instance = Anim->GetActiveInstanceForMontage(Montage))
+    {
+        MontageInstanceId = Instance->GetInstanceID();
+        Instance->OnMontageEnded.BindUObject(this, &UPakourComponent::OnTraversalEnded, Request);
+        SetComponentTickEnabled(true);
+    }
+    else
+    {
+        FinishTraversal(true);
+    }
+}
+
+void UPakourComponent::OnTraversalEnded(UAnimMontage* Montage, bool bInterrupted, uint32 Request)
+{
+    if (ActiveMontage == Montage && TraversalRequest == Request)
+        FinishTraversal(bInterrupted);
+}
+
+// 재생 완료와 중단이 같은 정리를 거쳐 워프 타깃과 이동 및 충돌 상태를 남기지 않도록 한다.
+void UPakourComponent::FinishTraversal(bool bInterrupted)
+{
+    UAnimInstance* Host = AnimationHost.Get();
+    const int32 InstanceId = MontageInstanceId;
+    ActiveMontage = nullptr;
+    AnimationHost.Reset();
+    MontageInstanceId = INDEX_NONE;
+    ++TraversalRequest;
+    SetComponentTickEnabled(false);
+
+    if (bInterrupted && Host && InstanceId != INDEX_NONE)
+        if (FAnimMontageInstance* Instance = Host->GetMontageInstanceForID(InstanceId))
+            Instance->Stop(FAlphaBlend(.05f), true);
+
+    _motionWarp->RemoveWarpTarget(VaultStartTarget);
+    _motionWarp->RemoveWarpTarget(VaultEndTarget);
+    _ownerCharacter->SetAnimRootMotionTranslationScale(SavedRootMotionScale);
+    if (_ownerCharacter->GetRootComponent() != _capsule || _movement->MovementMode == MOVE_None)
+    {
+        // A ragdoll or another system now owns the character's movement and capsule.
+        _ownerCharacter->GetStateComponent()->FinishPakour();
+        return;
+    }
+
+    const FVector End = _ownerCharacter->GetActorLocation();
+    const double HalfHeight = _capsule->GetScaledCapsuleHalfHeight();
+    const FVector Expected = ActiveTraversal.LandingFeet + FVector(0, 0, HalfHeight + FloorClearance);
+    FHitResult Floor;
+    // Only correct small root-motion residuals, and recheck the landing if the world changed.
+    if (!bInterrupted && FVector::Dist(End, Expected) <= 35.
+        && FindWalkableFloor(Expected, ActiveTraversal.LandingFeet.Z + 10., ActiveTraversal.LandingFeet.Z - 10., Floor)
+        && IsCapsuleClear(Expected))
+        _ownerCharacter->SetActorLocation(Expected, false, nullptr, ETeleportType::TeleportPhysics);
+    else if (!IsCapsuleClear(End) && IsCapsuleClear(StartCenter))
+        _ownerCharacter->SetActorLocation(StartCenter, false, nullptr, ETeleportType::TeleportPhysics);
+
+    _capsule->SetCollisionEnabled(SavedCollision);
+    const FVector Current = _ownerCharacter->GetActorLocation();
+    const bool bGrounded = FindWalkableFloor(Current, Current.Z, Current.Z - HalfHeight - 9., Floor);
+    _movement->SetMovementMode(bGrounded ? MOVE_Walking : MOVE_Falling);
+    _ownerCharacter->GetStateComponent()->FinishPakour();
 }
 
 void UPakourComponent::UpdateHandIKLocation()

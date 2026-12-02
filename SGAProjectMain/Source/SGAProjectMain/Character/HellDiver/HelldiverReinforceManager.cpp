@@ -1,6 +1,7 @@
 #include "HelldiverReinforceManager.h"
 
 #include "NavigationSystem.h"
+#include "CollisionQueryParams.h"
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
 #include "GameFramework/Controller.h"
@@ -51,68 +52,101 @@ void AHelldiverReinforceManager::ReinforceHelldiver(const FVector& deathPoint)
 	AController* controller = nullptr;
 	if (!_controllerQ.Dequeue(controller) || controller == nullptr) return;
 
-	// 풀에서 사용 가능한 헬다이버 획득(없으면 컨트롤러 복귀)
-	APlayerCharacter* pooled = AcquirePooledDiver();
-	if (!pooled)
-	{
-		_controllerQ.Enqueue(controller);
-		return;
-	}
+    if (!SpawnDeploymentPod(*controller, ComputeGroundPoint(deathPoint), 0.35f))
+    {
+        _controllerQ.Enqueue(controller);
+        return;
+    }
 
-	// 사망 지점 근처의 유효 지면 좌표 계산(네비 사용)
-	const FVector groundPoint = ComputeGroundPoint(deathPoint);
+    --_remainReinforceBudget;
+}
 
-	// 드랍포드는 지면 위로 _dropHeight 만큼 띄운 위치에 스폰
-	const FVector dropPoint = groundPoint + FVector(0.0f, 0.0f, _dropHeight);
+bool AHelldiverReinforceManager::FindInitialLandingSurface(const FVector& StartLocation, FVector& OutGround) const
+{
+    const AHellDiverDropPod* PodDefaults = _playerDropPodClass.GetDefaultObject();
+    if (!PodDefaults)
+    {
+        return false;
+    }
 
-	// 스폰에 필요한 클래스 존재 여부
-	if (!_playerDropPodClass || !_dropPodInputClass)
-	{
-		_controllerQ.Enqueue(controller);
-		return;
-	}
+    // PlayerStart sits above the surface. Test the same landing types as the live pod.
+    const FVector Up(0, 0, 1);
+    FCollisionObjectQueryParams LandingObjects(FCollisionObjectQueryParams::AllStaticObjects);
+    LandingObjects.AddObjectTypesToQuery(ECC_WorldDynamic);
+    TArray<FHitResult> Hits;
+    GetWorld()->LineTraceMultiByObjectType(Hits, StartLocation + Up * 500.f, StartLocation - Up * 5000.f,
+        LandingObjects, FCollisionQueryParams(SCENE_QUERY_STAT(InitialHellpodGround)));
+    for (const FHitResult& Hit : Hits)
+    {
+        if (Hit.ImpactNormal.Z > UE_KINDA_SMALL_NUMBER && PodDefaults->IsLandableSurface(Hit.GetActor(), Hit.GetComponent()))
+        {
+            OutGround = Hit.ImpactPoint;
+            return true;
+        }
+    }
 
-	// 스폰 파라미터: 드랍포드 Owner를 controller로 지정
-	// → 착지 후 드랍포드가 플레이어를 Possess 할 때 사용할 컨트롤러
-	FActorSpawnParameters sp;
-	sp.Owner = controller;
-	sp.Instigator = nullptr;
-	sp.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    return false;
+}
 
-	// 드랍포드 스폰(하강 + 착지 + 플레이어 끌어올림 담당)
-	AHellDiverDropPod* pod = GetWorld()->SpawnActor<AHellDiverDropPod>(_playerDropPodClass, dropPoint, FRotator::ZeroRotator, sp);
-	if (!pod)
-	{
-		// 실패 시 컨트롤러 복귀
-		_controllerQ.Enqueue(controller);
-		return;
-	}
+AHellDiverDropPod* AHelldiverReinforceManager::DeployInitialHelldiver(AController& Controller, const FVector& Ground)
+{
+    AHellDiverDropPod* Pod = SpawnDeploymentPod(Controller, Ground, 0.f);
+    if (Pod)
+    {
+        Pod->SuspendNavigationDuringDescent();
+    }
+    return Pod;
+}
 
-	// 입력 전용 폰 스폰(낙하시 좌우 이동 입력만 담당)
-	// 컨트롤러는 먼저 이 입력 폰을 Possess 한 뒤, 입력 폰이 드랍포드에 축값을 전달하는 구조
-	AHellDiverDroppodInput* inputPawn = GetWorld()->SpawnActor<AHellDiverDroppodInput>(_dropPodInputClass, dropPoint, FRotator::ZeroRotator, sp);
-	if (!inputPawn)
-	{
-		_controllerQ.Enqueue(controller);
-		pod->Destroy();
-		return;
-	}
+AHellDiverDropPod* AHelldiverReinforceManager::SpawnDeploymentPod(
+    AController& Controller, const FVector& Ground, float CameraBlendTime)
+{
+    if (!HasAuthority() || !_playerDropPodClass || !_dropPodInputClass)
+    {
+        return nullptr;
+    }
 
-	// 입력 폰 포제션 및 드랍포드 연결
-	controller->Possess(inputPawn);
-	inputPawn->SetHellPodActor(pod);
+    APlayerCharacter* Passenger = AcquirePooledDiver();
+    if (!Passenger)
+    {
+        return nullptr;
+    }
 
-	// 풀에서 꺼낸 헬다이버를 "새 스폰 없이" 드랍포드에 주입
-	// 드랍포드는 지하에서 플레이어를 끌어올린 뒤 Owner(controller) → 플레이어로 포제션을 넘김
-	pooled->UnitDeactivate();  // 안전하게 초기화(위젯/상태 등 비활성)
-	pooled->ResetUnit();       // 캐릭터 내부 상태 초기화(체력/탄약 등 프로젝트 정책대로)
-	pod->SetPreSpawnedPlayer(pooled);
+    const FVector DropPoint = Ground + FVector(0, 0, _dropHeight);
+    FActorSpawnParameters SpawnParams;
+    SpawnParams.Owner = &Controller;
+    SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    AHellDiverDropPod* Pod = GetWorld()->SpawnActor<AHellDiverDropPod>(
+        _playerDropPodClass, DropPoint, FRotator::ZeroRotator, SpawnParams);
+    if (!Pod)
+    {
+        return nullptr;
+    }
 
-	// 카메라: 드랍포드 탑다운 시점으로 전환(착지/소환 연출 구간에서 활용)
-	pod->ActivateOverlookCamera(controller, 0.35f);
+    AHellDiverDroppodInput* InputPawn = GetWorld()->SpawnActor<AHellDiverDroppodInput>(
+        _dropPodInputClass, DropPoint, FRotator::ZeroRotator, SpawnParams);
+    if (!InputPawn)
+    {
+        Pod->Destroy();
+        return nullptr;
+    }
 
-	// 예산 1 소모
-	--_remainReinforceBudget;
+    // Keep the passenger hidden and non-colliding until the pod raises it at the landing point.
+    Passenger->UnitDeactivate();
+    InFlightPassengers.Add(Passenger, Pod);
+    Pod->SetPreSpawnedPlayer(Passenger);
+    InputPawn->SetHellPodActor(Pod);
+    Controller.Possess(InputPawn);
+    if (Controller.GetPawn() != InputPawn)
+    {
+        InputPawn->Destroy();
+        Pod->AbortDeployment();
+        InFlightPassengers.Remove(Passenger);
+        return nullptr;
+    }
+
+    Pod->ActivateOverlookCamera(&Controller, CameraBlendTime);
+    return Pod;
 }
 
 void AHelldiverReinforceManager::ReturnDeadController(AController* controller)
@@ -152,10 +186,14 @@ APlayerCharacter* AHelldiverReinforceManager::AcquirePooledDiver()
 	// IsReadyToSpawn()은 프로젝트 정책에 맞춘 사용자 정의 함수(비활성/미점유/안전 상태 등 확인)
 	for (APlayerCharacter* diver : _hellDiverPool)
 	{
-		if (diver && diver->IsReadyToSpawn())
-		{
-			return diver;
-		}
+        if (IsValid(diver) && diver->IsReadyToSpawn())
+        {
+            const AHellDiverDropPod* Pod = InFlightPassengers.FindRef(diver).Get();
+            if (!Pod || !Pod->IsPassengerPending())
+            {
+                return diver;
+            }
+        }
 	}
 	return nullptr;
 }

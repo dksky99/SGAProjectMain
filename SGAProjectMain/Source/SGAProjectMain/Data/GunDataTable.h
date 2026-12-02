@@ -169,8 +169,8 @@ struct FGunData : public FTableRowBase
 	int32 _refillAmount = 4;
 
 	// 인체공학성
-	//UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	//float _ergo = 54;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Handling", meta = (ClampMin = "0", ClampMax = "100"))
+	float Ergonomics = 50.f;
 
 
 	// 반동

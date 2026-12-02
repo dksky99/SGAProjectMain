@@ -34,6 +34,7 @@ public:
 	virtual void BeginPlay() override;
 
 	virtual void Tick(float DeltaTime) override;
+	virtual void FaceRotation(FRotator NewControlRotation, float DeltaTime) override;
 
 	// Called to bind functionality to input
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
@@ -45,6 +46,9 @@ public:
 	virtual void PossessedBy(AController* NewController) override;
 
 	virtual void UnPossessed() override;
+    bool IsFacingCameraAfterMove() const { return bFacingCameraAfterMove; }
+    float GetIdleTurnRequestYaw() const { return IdleTurnRequestYaw; }
+    bool HasPendingStopTurn() const;
 
 	// Called every frame
 
@@ -62,7 +66,7 @@ public:
 	UFUNCTION()
 	void StartFiring(const  FInputActionValue& value);
 	UFUNCTION()
-	void WhileFiring(const  FInputActionValue& value);
+	void CancelFiring(const FInputActionValue& value);
 	UFUNCTION()
 	void StopFiring(const  FInputActionValue& value);
 	UFUNCTION()
@@ -224,6 +228,17 @@ protected:
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Input", meta = (AllowPrivateAccess = "true"))
 	class UInputAction* _moveAction;
+    // 회피 입력 시 현재 방향을 읽을 수 있도록 마지막 이동 액션 값을 보관한다.
+    FVector2D DodgeMoveInput = FVector2D::ZeroVector;
+    bool bFacingCameraAfterMove = false;
+    float IdleTurnRequestYaw = 0.f;
+    TOptional<double> UnrestrictedFacingYawRate;
+    void ShowMissionHUD();
+    void UpdateFacingYawRate(bool bLimitCameraFacing);
+
+    UFUNCTION()
+    void OnStopTurnMovementUpdated(float DeltaSeconds, FVector OldLocation, FVector OldVelocity);
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Input", meta = (AllowPrivateAccess = "true"))
 	class UInputAction* _lookAction;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Input", meta = (AllowPrivateAccess = "true"))
@@ -306,6 +321,8 @@ protected:
 	TSubclassOf<UUserWidget> _gunWidgetClass;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Widget", meta = (AllowPrivateAccess = "true"))
 	class UGunWidget* _gunWidget;
+	TWeakObjectPtr<AGunBase> _equipmentHUDGun;
+	bool bEquipmentHUDBound = false;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Widget", meta = (AllowPrivateAccess = "true"))
 	TSubclassOf<UUserWidget> _stgWidgetClass;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Widget", meta = (AllowPrivateAccess = "true"))
@@ -316,6 +333,9 @@ protected:
 	class UMiniMapWidget* _minimapWidget;
 	UPROPERTY()
 	class ASceneCapturer* _sceneCapturer;
+	EWeaponType MapReturnWeapon = EWeaponType::None;
+	TOptional<EWeaponType> StratagemInputReturnWeapon;
+	TWeakObjectPtr<class AThrowable> PreparedThrow;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Widget", meta = (AllowPrivateAccess = "true"))
 	TSubclassOf<UUserWidget> _staminaBarWidgetClass;

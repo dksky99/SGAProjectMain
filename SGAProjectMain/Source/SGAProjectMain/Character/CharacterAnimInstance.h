@@ -9,6 +9,8 @@
 #include "CharacterStateComponent.h"
 #include "CharacterAnimInstance.generated.h"
 
+namespace CharacterAimMath { struct FAimAngles; }
+
 UENUM(BlueprintType)
 enum class ELocomotionDirections : uint8
 {
@@ -32,6 +34,7 @@ class UCharacterAnimLayerInstance;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnMotionFinished);
 UCLASS()
+// 연결된 레이어는 공통 본체 애님 인스턴스가 수집한 이동과 자세 스냅샷을 사용한다.
 class SGAPROJECTMAIN_API UCharacterAnimInstance : public UAnimInstance,public IAnimInstanceInterface
 {
 	GENERATED_BODY()
@@ -75,8 +78,11 @@ public:
 	void RecieveCharacterStateChange(int32 n)  override;
 
 	ECharacterState GetCurrentState() { return _currentState; }
+    float GetIdleTurnRequestYaw() const { return IdleTurnRequestYaw; }
 	ECharacterState GetStanceTransitionSource() const { return _stanceTransitionSource; }
 	ELocomotionDirections GetPronePoseDirection() const { return _pronePoseDirection; }
+    virtual ELocomotionDirections GetDodgePoseDirection() const { return GetPronePoseDirection(); }
+    virtual bool IsDodgePoseActive() const { return false; }
 	ELocomotionDirections GetVelocityLocomotionDirection() { return _velocityLocomotionDirection; }
 	ELocomotionDirections GetAccelerationLocomotionDirection() { return _accelerationLocomotionDirection; }
 	ERootYawOffsetMode GetRootYawOffsetMode() { return _rootYawOffsetMode; }
@@ -93,11 +99,15 @@ protected:
 	void GetAccelerationData();
 	void GetLocationData();
 	void GetRotationData(float deltaTime);
+	virtual bool TryGetAimOffsetAngles(CharacterAimMath::FAimAngles& OutAngles) const;
 	void UpdateOrientationData();
 	ELocomotionDirections CalculateLocomotionDirection(float currentLocomotionAngle,ELocomotionDirections currentDirection,float backwardMin=-130.f, float backwardMax=130.f, float forwardMin=-50.f, float forwardMax=50.f, float deadZone=20.f);
 	virtual void GetCharacterState(float deltaTime);
 	void UpdateStanceState();
 	void UpdateRootYawOffset(float deltaTime);
+    bool bBlendOutIdleRootYaw = false;
+    bool bStabilizeAimTurnRoot = false;
+    TOptional<float> PreviousAimTurnCurve;
 	void SetRootYawOffset(float angle);
 	
 
@@ -126,6 +136,15 @@ protected:
 
 	UPROPERTY(BlueprintReadOnly, Category = "Character", meta = (AllowPrivateAccess = "true"))
 	class ACharacterBase* _pawn = nullptr;
+
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Ground Contact")
+	float EnemyGroundContactAlpha = 0.f;
+
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Ground Contact")
+	FVector EnemyFloorReference = FVector::ZeroVector;
+
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Ground Contact")
+	FVector EnemyGroundUp = FVector::UpVector;
 
 	
 
@@ -160,6 +179,7 @@ protected:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "AnimOffset", meta = (AllowPrivateAccess = "true"))
 	bool _isTurnRight = false;
+    float IdleTurnRequestYaw = 0.f;
 
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "AnimOffset", meta = (AllowPrivateAccess = "true"))

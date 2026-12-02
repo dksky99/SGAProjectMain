@@ -2,8 +2,12 @@
 
 
 #include "GunBase.h"
+#include "Perception/AISense_Hearing.h"
+#include "Sound/SoundBase.h"
+#include "Sound/SoundAttenuation.h"
 
 #include "Engine/DamageEvents.h"
+#include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "../UI/ImpactMarker.h"
 #include "../UI/CrosshairWidget.h"
@@ -29,6 +33,15 @@
 
 #include "../SGAProjectMain.h"
 
+namespace
+{
+	constexpr float BloomPerShot = 0.22f;
+	constexpr float MaxBloom = 1.2f;
+	constexpr float BloomRecoverySpeed = 4.f;
+	constexpr float VisibleBloomThreshold = 0.035f;
+	constexpr float AimBloomScale = 0.25f;
+}
+
 // Sets default values
 AGunBase::AGunBase()
 {
@@ -40,6 +53,13 @@ AGunBase::AGunBase()
 	_gunMesh->SetGenerateOverlapEvents(true);
 	_gunMesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
 	RootComponent = _gunMesh;
+
+	static ConstructorHelpers::FObjectFinder<USoundBase> DefaultGunshot(
+		TEXT("/Game/Starter/FPWeapon/Audio/FirstPersonTemplateWeaponFire02"));
+	static ConstructorHelpers::FObjectFinder<USoundAttenuation> DefaultGunshotAttenuation(
+		TEXT("/Game/Assets/Lyra/Audio/AttenuationPresets/ATT_Default"));
+	GunshotSound = DefaultGunshot.Object;
+	GunshotSoundAttenuation = DefaultGunshotAttenuation.Object;
 
 	_interactionMark->SetupAttachment(RootComponent);
 
@@ -108,24 +128,45 @@ void AGunBase::SetGunComponent()
 void AGunBase::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	
+
 	RecoverRecoil(DeltaTime);
-	if (!_isActive) return;
-	if (!_owner) return;
+	if (!_isActive || !_owner) return;
 
-	if (!_owner->GetStateComponent()->IsAiming())
-		return;
+	// The current spread drives both the next shot and the on-screen brackets.
+	ShotSpreadBloom *= FMath::Exp(-BloomRecoverySpeed * DeltaTime);
+	const bool bAiming = _owner->GetStateComponent()->IsAiming();
+	APlayerController* PlayerController = Cast<APlayerController>(_owner->GetController());
+	const bool bShowReticle = _crosshair && PlayerController && PlayerController->IsLocalController()
+		&& (bAiming || ShotSpreadBloom > VisibleBloomThreshold);
+	if (_crosshair)
+	{
+		const ESlateVisibility Visibility = bShowReticle ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden;
+		if (_crosshair->GetVisibility() != Visibility)
+		{
+			_crosshair->SetVisibility(Visibility);
+		}
+	}
+	if (!bAiming && !bShowReticle) return;
 
-	FHitResult hitResult = GetHitResult(ECC_Visibility); // 가시성 충돌 채널 (UI용)
-	FVector hitPoint = hitResult.bBlockingHit ? hitResult.ImpactPoint : hitResult.TraceEnd;
+	// One unscattered trace gives attachments, the world marker and the reticle a common center.
+	const FHitResult HitResult = GetHitResult(ECC_Visibility, false);
+	const FVector HitPoint = HitResult.bBlockingHit ? HitResult.ImpactPoint : HitResult.TraceEnd;
+	if (bAiming)
+	{
+		for (auto attachComp : _attachmentComps)
+			attachComp->UpdateAttachment(_gunMesh, HitPoint);
 
-	for (auto attachComp : _attachmentComps)
-		attachComp->UpdateAttachment(_gunMesh, hitPoint);
+		if (!IsValid(_marker) && _gunData._impactMarkerClass)
+			_marker = GetWorld()->SpawnActor<AImpactMarker>(_gunData._impactMarkerClass, HitPoint, FRotator::ZeroRotator);
+		else if (IsValid(_marker))
+			_marker->SetActorLocation(HitPoint);
+	}
 
-	if (!IsValid(_marker))
-		_marker = GetWorld()->SpawnActor<AImpactMarker>(_gunData._impactMarkerClass, hitPoint, FRotator::ZeroRotator);
-	else
-		_marker->SetActorLocation(hitPoint);
+	if (bShowReticle)
+	{
+		_crosshair->SetAimDisplay(PlayerController, GetMuzzleTrans(), HitPoint,
+			GetSpreadHalfAngle(bAiming), !bAiming || !IsValid(_marker) || _marker->IsHidden());
+	}
 }
 
 bool AGunBase::CanFire()
@@ -148,7 +189,21 @@ void AGunBase::StartFire()
 
 void AGunBase::Fire()
 {
-	_damageComp->FireShot(GetMuzzleLoc(), GetMuzzleRot(), _owner->GetStateComponent()->IsAiming());
+	const FVector MuzzleLocation = GetMuzzleLoc();
+	_damageComp->FireShot(MuzzleLocation, GetMuzzleRot(), _owner->GetStateComponent()->IsAiming());
+	// Accumulate after firing so the spread already on screen applies to this round.
+	ShotSpreadBloom = FMath::Min(ShotSpreadBloom + BloomPerShot, MaxBloom);
+	if (HasAuthority() && GetWorld()->IsGameWorld() && GunshotHearingLoudness > 0.f)
+	{
+		// Hearing scales both its listener range and the reported source range by loudness.
+		UAISense_Hearing::ReportNoiseEvent(this, MuzzleLocation, GunshotHearingLoudness, _owner,
+			GunshotHearingMaxDistance / GunshotHearingLoudness, TEXT("Gunshot"));
+	}
+	if (GunshotSound && GetWorld()->IsGameWorld() && GetNetMode() != NM_DedicatedServer)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, GunshotSound, MuzzleLocation,
+			1.f, FMath::FRandRange(.97f, 1.03f), 0.f, GunshotSoundAttenuation);
+	}
 	
 	ApplyFireRecoil(); // 반동 계산
 
@@ -211,6 +266,7 @@ void AGunBase::ActivateGun()
 	SetActorHiddenInGame(false);
 
 	_recoilToRecover = FRotator::ZeroRotator;
+	ShotSpreadBloom = 0.f;
 
 	for (auto attachComp : _attachmentComps)
 		attachComp->ActivateAttachment(true);
@@ -333,8 +389,8 @@ void AGunBase::RecoverRecoil(float DeltaTime)
 		float recoverYaw = FMath::FInterpTo(_recoilToRecover.Yaw, 0.f, DeltaTime, _recoilRecoverSpeed);
 
 		// 변화량을 반대로 되돌림
-		playerController->AddPitchInput(_recoilToRecover.Pitch - recoverPitch);
-		playerController->AddYawInput(recoverYaw - _recoilToRecover.Yaw);
+		//playerController->AddPitchInput(_recoilToRecover.Pitch - recoverPitch);
+		//playerController->AddYawInput(recoverYaw - _recoilToRecover.Yaw);
 
 		_recoilToRecover.Pitch = recoverPitch;
 		_recoilToRecover.Yaw = recoverYaw;
@@ -353,8 +409,8 @@ void AGunBase::ApplyFireRecoil()
 	APlayerController* playerController = Cast<APlayerController>(_owner->GetController());
 	if (playerController)
 	{
-		playerController->AddPitchInput(-vertical * recoilMultiplier);
-		playerController->AddYawInput(horizontal * recoilMultiplier);
+		//playerController->AddPitchInput(-vertical * recoilMultiplier);
+		//playerController->AddYawInput(horizontal * recoilMultiplier);
 
 		// 카메라 복구용
 		_recoilToRecover.Pitch += vertical * recoilMultiplier;
@@ -404,14 +460,19 @@ float AGunBase::GetRecoilMultiplier()
 }
 
 
-FHitResult AGunBase::GetHitResult(ECollisionChannel TraceChannel)
+float AGunBase::GetSpreadHalfAngle(bool bAiming) const
+{
+	return bAiming ? ShotSpreadBloom * AimBloomScale : FMath::Max(0.f, _gunData._shakeAmount) + ShotSpreadBloom;
+}
+
+FHitResult AGunBase::GetHitResult(ECollisionChannel TraceChannel, bool bIncludeSpread)
 {
 	// 총구 위치에서 총구가 향하는 방향으로 발사
 	FVector muzzleLocation = _gunMesh->GetSocketLocation(TEXT("Muzzle"));
 	FVector fireDirection = _gunMesh->GetSocketRotation(TEXT("Muzzle")).Vector();
 
 	// 조준하고 있지 않을 경우 탄퍼짐
-	if (!_owner->GetStateComponent()->IsAiming())
+	if (bIncludeSpread && !_owner->GetStateComponent()->IsAiming())
 	{
 		fireDirection = FMath::VRandCone(fireDirection, FMath::DegreesToRadians(_gunData._shakeAmount));
 	}

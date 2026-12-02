@@ -24,6 +24,7 @@ public:
 
 	virtual bool CheckAbleTryNear(AActor* target) override;
 	virtual bool TryNear(AActor* target)   override;
+    virtual bool IsNearAttackRanged() const override { return false; }
 
 protected:
 

@@ -19,4 +19,6 @@ public:
 
 	virtual void Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation,
 		const FAnimNotifyEventReference& EventReference) override;
+	// 예약 효과를 호출하기 전에 브랜칭 포인트가 현재 몽타주 인스턴스에서 왔는지 확인한다.
+	virtual void BranchingPointNotify(FBranchingPointNotifyPayload& BranchingPointPayload) override;
 };

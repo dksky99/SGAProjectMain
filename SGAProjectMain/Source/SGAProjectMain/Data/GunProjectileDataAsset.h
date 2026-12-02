@@ -69,6 +69,10 @@ struct FGunProjectileData
 	float _stagger = 15.f; // 비틀거림 유발
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float _pushForce = 10.f; // 밀치기 위력
+
+    // -1이면 탄 블루프린트의 폭발 컴포넌트에 설정된 철거력을 사용한다.
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "-1"))
+    int32 _explosionDemolitionDamage = INDEX_NONE;
 };
 
 UCLASS()

@@ -1,122 +1,190 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
-
 #include "SquadSpawner.h"
 #include "../EnemySquad.h"
-#include "../Enemy.h"
 
-#include "NavigationSystem.h"
 #include "NavigationInvokerComponent.h"
-// Sets default values
+#include "NavigationSystem.h"
+#include "TimerManager.h"
+
 ASquadSpawner::ASquadSpawner()
 {
- 	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
+    PrimaryActorTick.bCanEverTick = false;
 
-	PrimaryActorTick.bCanEverTick = false;
-
-	
-
-	_navInvokerComponent = CreateDefaultSubobject<UNavigationInvokerComponent>(TEXT("NavInvoker"));
-	_root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
-	SetRootComponent(_root);
-	_spawnPoint = CreateDefaultSubobject<USceneComponent>(TEXT("SpawnPoint"));
-	_spawnPoint->SetupAttachment(RootComponent);
-	_spawnPoint->SetRelativeLocation(FVector::ZeroVector);
-
+    _navInvokerComponent = CreateDefaultSubobject<UNavigationInvokerComponent>(TEXT("NavInvoker"));
+    _navInvokerComponent->SetAutoActivate(false);
+    _root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+    SetRootComponent(_root);
+    _spawnPoint = CreateDefaultSubobject<USceneComponent>(TEXT("SpawnPoint"));
+    _spawnPoint->SetupAttachment(RootComponent);
+    _spawnPoint->SetRelativeLocation(FVector::ZeroVector);
 }
 
-void ASquadSpawner::ActivateSpawner(AEnemySquad* squad,FVector loc)
+void ASquadSpawner::ActivateSpawner(AEnemySquad* Squad, FVector)
 {
-	if (squad == nullptr)
-		return;
-	_squad = squad;
+    if (!IsValid(Squad) || IsActivatedSpawner())
+    {
+        return;
+    }
 
-	//½ºÆ÷³Ê°¡ È°¼ºÈ­µÇ¸é ÁÖº¯¿¡ ³×ºñ ¿µ¿ªÀÌ ¼³Ä¡µÇ°Ô ÇÑ´Ù.
-	_navInvokerComponent->SetActive(true, true);
+    // A destroyed squad can leave a timer pending until its next scheduled callback.
+    CancelSpawnBatch();
+    GetWorldTimerManager().ClearTimer(_spawnerTimer);
+    _spawnerReady = true;
+    _squad = Squad;
+    _navInvokerComponent->SetActive(true, true);
+}
 
+bool ASquadSpawner::IsActivatedSpawner() const
+{
+    return IsValid(_squad);
 }
 
 void ASquadSpawner::DeactivateSpawner()
 {
-	_squad = nullptr;
-	_navInvokerComponent->SetActive(false, true);
-
+    CancelSpawnBatch();
+    GetWorldTimerManager().ClearTimer(_spawnerTimer);
+    _spawnerReady = true;
+    _squad = nullptr;
+    _navInvokerComponent->SetActive(false);
 }
 
-void ASquadSpawner::CallRemainUnit()
+void ASquadSpawner::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	//¸¸¾à ¾î¶²ÀÌÀ¯·Îµç ºñÈ°¼ºÈ­µÇ¾î ½ºÆ÷³Ê·ÎºÎÅÍ ½ºÄõµå°¡²÷±â¸é ¸ØÃã.
-	if (_squad == nullptr)
-	{
-
-		UE_LOG(LogTemp, Display, TEXT("ASquadSpawner::CallRemainUnit None Squad"));
-		return;
-	}
-	AEnemy* unit =_squad->CheckExtraUnit();
-
-	//³²Àº À¯´ÖÀÌ ¾ø´Ù.È¤Àº Á¤ÇØÁø È½¼ö ¹Ýº¹. Áõ¿ø½ºÄõµå¶ó¸é ½ºÄõµåÀÇ ÀüºÎ¸¦ ½ñ¾Æ³¾°ÍÀÌ°í ÁÖµÐ½ºÄõµå¶ó¸é ÀÏÁ¤À¯´Ö¸¸ ¼ÒÈ¯ÇÒ°Í.
-	if (unit == nullptr || _curSpawnCount == 0)
-	{
-		CallFinishAction();
-		UE_LOG(LogTemp, Display, TEXT("Spawn RemainUnit Finish"));
-		return;
-	}
-	//À§Ä¡ ¼³Á¤.
-	//ÄÁÆ®·Ñ·¯ ºùÀÇ
-	if (unit->CombineController())
-	{
-		unit->SetActorLocation(GetSpawnPoint(), false, nullptr, ETeleportType::None);
-		_squad->UnitSpawnAct(unit);
-		unit->Spawn();
-
-		UE_LOG(LogTemp, Display, TEXT("Spawn Unit Finish"));
-	}
-	
-
-
-	//ÇÑ À¯´ÖÀ» ¼ÒÈ¯ÇÏ°í ´ÙÀ½À¯´ÖÀ» ¼ÒÈ¯ÇÒ‹š ÅÒÀÌ ÀÖ´Ù.
-	float interval = (float)(FMath::RandRange(_minSpawnInterval, _maxSpawnInterval));
-	GetWorld()->GetTimerManager().SetTimer(_spawnTimer, this, &ASquadSpawner::CallRemainUnit, interval, false);
+    // A destroyed spawner must release its squad even if the first spawn is still pending.
+    CancelSpawnBatch();
+    GetWorldTimerManager().ClearTimer(_spawnerTimer);
+    Super::EndPlay(EndPlayReason);
 }
 
 void ASquadSpawner::SpawnUnits()
 {
-	CallRemainUnit();
-	
+    StartSpawnBatch();
+}
+
+// ë°°ì¹˜ ì‹œìž‘ ìˆœê°„ì˜ ì¤€ë¹„ ìŠ¬ë¡¯ê³¼ ìµœëŒ€ ìƒì„± ìˆ˜ë¡œ ì˜ˆì‚°ì„ ê³ ì •í•´ ë„ì¤‘ì— ë°˜í™˜ëœ ìœ ë‹›ì´ ì´ë²ˆ ìƒì„±ì„ ëŠ˜ë¦¬ì§€ ì•Šê²Œ í•œë‹¤.
+void ASquadSpawner::StartSpawnBatch(float FirstSpawnDelay)
+{
+    if (!IsActivatedSpawner() || !IsSpawnerReady())
+    {
+        return;
+    }
+
+    // Even an uncapped wave is bounded by the number ready at the start.
+    // Units returned during the wave cannot keep extending its spawn budget.
+    const int32 AvailableCount = _squad->GetReadyUnitCount();
+    _curSpawnCount = _maxSpawnCount < 0 ? AvailableCount : FMath::Min(_maxSpawnCount, AvailableCount);
+    SuccessfulSpawnCount = 0;
+    if (_curSpawnCount == 0)
+    {
+        CallFinishAction();
+        return;
+    }
+
+    bSpawnBatchActive = true;
+    _squad->BeginSpawnBatch();
+    if (FirstSpawnDelay > 0.f)
+    {
+        GetWorldTimerManager().SetTimer(_spawnTimer, this, &ASquadSpawner::CallRemainUnit, FirstSpawnDelay, false);
+    }
+    else
+    {
+        CallRemainUnit();
+    }
+}
+
+void ASquadSpawner::CallRemainUnit()
+{
+    if (!bSpawnBatchActive)
+    {
+        return;
+    }
+
+    AEnemySquad* Squad = _squad;
+    const EPatrolSpawnResult Result = IsValid(Squad) ? TrySpawnNextUnit(*Squad) : EPatrolSpawnResult::NoReadyUnit;
+    if (!bSpawnBatchActive || _squad != Squad)
+    {
+        return;
+    }
+    if (Result == EPatrolSpawnResult::WaitingForNavigation)
+    {
+        // Keep the slot reserved while the first patrol area streams in and builds navigation.
+        GetWorldTimerManager().SetTimer(_spawnTimer, this, &ASquadSpawner::CallRemainUnit, .5f, false);
+        return;
+    }
+    if (Result != EPatrolSpawnResult::Spawned)
+    {
+        // Another factory may have taken the last ready unit. Finish without spending a slot.
+        FinishSpawnBatch();
+        return;
+    }
+
+    ++SuccessfulSpawnCount;
+    if (--_curSpawnCount == 0)
+    {
+        FinishSpawnBatch();
+        return;
+    }
+
+    const double LowerInterval = FMath::Min(_minSpawnInterval, _maxSpawnInterval);
+    const double UpperInterval = FMath::Max(_minSpawnInterval, _maxSpawnInterval);
+    const float Interval = static_cast<float>(FMath::RandRange(LowerInterval, UpperInterval));
+    if (FMath::IsFinite(Interval) && Interval > 0.f)
+    {
+        GetWorldTimerManager().SetTimer(_spawnTimer, this, &ASquadSpawner::CallRemainUnit, Interval, false);
+    }
+    else
+    {
+        // A zero interval still yields to the game thread without recursive spawning.
+        _spawnTimer = GetWorldTimerManager().SetTimerForNextTick(this, &ASquadSpawner::CallRemainUnit);
+    }
+}
+
+EPatrolSpawnResult ASquadSpawner::TrySpawnNextUnit(AEnemySquad& Squad)
+{
+    return Squad.TrySpawnPooledUnit(GetSpawnPoint()) ? EPatrolSpawnResult::Spawned : EPatrolSpawnResult::NoReadyUnit;
+}
+
+void ASquadSpawner::FinishSpawnBatch()
+{
+    CancelSpawnBatch();
+    CallFinishAction();
+}
+
+void ASquadSpawner::CancelSpawnBatch()
+{
+    GetWorldTimerManager().ClearTimer(_spawnTimer);
+    _curSpawnCount = 0;
+    if (bSpawnBatchActive)
+    {
+        bSpawnBatchActive = false;
+        if (IsValid(_squad))
+        {
+            _squad->EndSpawnBatch();
+        }
+    }
 }
 
 FVector ASquadSpawner::GetSpawnPoint()
 {
+    const FVector Position = _spawnPoint ? _spawnPoint->GetComponentLocation() : GetActorLocation();
+    auto* NavigationSystem = UNavigationSystemV1::GetNavigationSystem(GetWorld());
+    FNavLocation RandomLocation;
+    if (NavigationSystem && _callRadius > 0.f
+        && NavigationSystem->GetRandomPointInNavigableRadius(Position, _callRadius, RandomLocation))
+    {
+        return RandomLocation.Location;
+    }
 
-	FVector pos = _spawnPoint->GetComponentLocation();
-	//NavMesh Ã£±â
-	auto naviSystem = UNavigationSystemV1::GetNavigationSystem(GetWorld());
-
-	//¹ÝÈ¯¹ÞÀ» ·£´ýÇÑ À§Ä¡.
-	FNavLocation randLocation;
-	//ÀÏÁ¤ ¹Ý°æ¾ÈÀÇ ·£´ýÇÑ ÁöÁ¡À» °¡Á®¿À´Â ÇÔ¼ö
-	if (naviSystem->GetRandomPointInNavigableRadius(pos, _callRadius, randLocation))
-	{
-		pos = randLocation;
-	}
-
-	return pos;
+    // Factories with radius zero use their authored spawn point directly.
+    return Position;
 }
 
 void ASquadSpawner::SpawnerCoolDownFinish()
 {
-	_spawnerReady = true;
-}
-
-// Called when the game starts or when spawned
-void ASquadSpawner::BeginPlay()
-{
-	Super::BeginPlay();
-	
+    _spawnerReady = true;
 }
 
 void ASquadSpawner::CallFinishAction()
 {
 }
-
-

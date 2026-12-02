@@ -11,6 +11,8 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "UObject/UnrealType.h"
 #include "InputActionValue.h"
 #include "../Character/PlayerCharacter.h"
 #include "../Character/HellDiver/HellDiverStateComponent.h"
@@ -106,10 +108,58 @@ bool FProneRotationPolicyTest::RunTest(const FString& Parameters)
     Pawn->SetFocusMove();
     TestTrue(TEXT("Standing focus still enables desired controller rotation"), Move->bUseControllerDesiredRotation);
     TestFalse(TEXT("Standing focus still disables movement-facing rotation"), Move->bOrientRotationToMovement);
+    Move->RotationRate.Yaw = 360.0;
     Pawn->ViewTurnBack();
-    TestTrue(TEXT("Standing ViewTurnBack retains the existing one-degree turn"),
-        FMath::IsNearlyEqual(FMath::FindDeltaAngleDegrees(InitialRotation.Yaw, Pawn->GetActorRotation().Yaw), 1.f, 0.001f));
+    Pawn->FaceRotation(FRotator(0.f, -145.f, 0.f), 1.f / 60.f);
+    TestTrue(TEXT("Standing ViewTurnBack leaves the first turn to CharacterMovement"),
+        Pawn->GetActorRotation().Equals(InitialRotation, .001f));
     TestTrue(TEXT("Standing ViewTurnBack still enables desired rotation"), Move->bUseControllerDesiredRotation);
+    TestTrue(TEXT("CharacterMovement can turn at most four degrees per frame at 60 Hz"),
+        FMath::IsNearlyEqual(Move->GetDeltaRotation(1.f / 60.f).Yaw, 4.0, .001));
+    auto* Controller = World->SpawnActor<APlayerController>();
+    const auto* ControllerProperty = FindFProperty<FObjectPropertyBase>(APawn::StaticClass(), TEXT("Controller"));
+    if (!TestNotNull(TEXT("A player controller exists"), Controller)
+        || !TestNotNull(TEXT("The test can supply a controller without initializing the HUD"), ControllerProperty))
+        return false;
+
+    ControllerProperty->SetObjectPropertyValue_InContainer(Pawn, Controller);
+    Move->SetUpdatedComponent(Pawn->GetCapsuleComponent());
+    State->SetLifeState(ELifeState::Alive);
+    State->Reset();
+    for (const auto Stance : {ECharacterState::Standing, ECharacterState::Crouching})
+    {
+        State->SetCharacterState(Stance);
+        Pawn->SetActorRotation(InitialRotation);
+        Move->StopMovementImmediately();
+        Move->SetMovementMode(MOVE_Walking);
+        const FRotator BelowThreshold = InitialRotation + FRotator(0, 59, 0);
+        Controller->SetControlRotation(InitialRotation);
+        Pawn->FaceRotation(InitialRotation, 1.f / 60.f);
+        Controller->SetControlRotation(BelowThreshold);
+        Pawn->FaceRotation(BelowThreshold, 1.f / 60.f);
+        TestFalse(TEXT("Idle waits until the view reaches 60 degrees"), Move->bUseControllerDesiredRotation);
+        const FRotator Target = InitialRotation + FRotator(0, 60, 0);
+        Controller->SetControlRotation(Target);
+        Pawn->FaceRotation(Target, 1.f / 60.f);
+        TestFalse(TEXT("Idle camera turning takes precedence over movement-facing"),
+            Move->bOrientRotationToMovement);
+        TestTrue(TEXT("An exact 60-degree camera change starts an idle turn"),
+            Move->bUseControllerDesiredRotation);
+        Move->PhysicsRotation(1.f / 60.f);
+        TestTrue(TEXT("The capsule actually rotates in the first movement frame"),
+            FMath::IsNearlyEqual(FMath::FindDeltaAngleDegrees(InitialRotation.Yaw, Pawn->GetActorRotation().Yaw), 4.0, .01));
+        for (int32 Frame = 0; Frame < 60 && Move->bUseControllerDesiredRotation; ++Frame)
+        {
+            Pawn->FaceRotation(Target, 1.f / 60.f);
+            Move->PhysicsRotation(1.f / 60.f);
+        }
+        TestTrue(TEXT("The idle turn reaches the steady camera heading without more look input"),
+            Pawn->GetActorRotation().Equals(Target, 1.f));
+        TestFalse(TEXT("Camera-facing rotation releases after alignment"), Move->bUseControllerDesiredRotation);
+        TestTrue(TEXT("The configured movement turn rate is restored after the idle turn"),
+            FMath::IsNearlyEqual(Move->RotationRate.Yaw, 360.0, .01));
+    }
+
     TestFalse(TEXT("The test never began pawn gameplay"), Pawn->HasActorBegunPlay());
     TestFalse(TEXT("The test never began world gameplay"), World->HasBegunPlay());
     return true;

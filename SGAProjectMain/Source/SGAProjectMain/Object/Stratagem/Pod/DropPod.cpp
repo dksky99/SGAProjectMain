@@ -2,10 +2,13 @@
 
 
 #include "DropPod.h"
+#include "DropPodMovementComponent.h"
 
 #include "Kismet/GameplayStatics.h"
-#include "GameFramework/ProjectileMovementComponent.h"
+#include "LandscapeHeightfieldCollisionComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "GeometryCollection/GeometryCollectionComponent.h"
 #include "CollisionQueryParams.h"
 #include "Engine/EngineTypes.h"
 #include "Engine/World.h"
@@ -15,7 +18,8 @@
 #include "Engine/DamageEvents.h"
 
 #include "HellPodBase.h"
-#include "../Defensive/SentryTurret.h"
+#include "../../Map/BroadcastTower.h"
+#include "../../Map/DestructFieldActor.h"
 #include "../../../SGAProjectMain.h"
 
 // Sets default values
@@ -30,7 +34,7 @@ ADropPod::ADropPod()
 
 	RootComponent = _mesh;
 
-	_projectile = CreateDefaultSubobject<UProjectileMovementComponent>(TEXT("Projectile"));
+	_projectile = CreateDefaultSubobject<UDropPodMovementComponent>(TEXT("Projectile"));
 	_projectile->ProjectileGravityScale = 0.0f;
 	_projectile->InitialSpeed = 0.f;
 	_projectile->MaxSpeed = 10000.f;
@@ -45,8 +49,6 @@ void ADropPod::BeginPlay()
 
 	if (_mesh)
 	{
-		_mesh->OnComponentHit.AddDynamic(this, &ADropPod::OnHit);
-
 		_mesh->OnComponentBeginOverlap.AddDynamic(this, &ADropPod::OnBeginOverlap);
 
 		_mesh->SetNotifyRigidBodyCollision(true);
@@ -56,110 +58,71 @@ void ADropPod::BeginPlay()
 	
 }
 
-void ADropPod::OnHit(UPrimitiveComponent* HitComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit)
+void ADropPod::OnBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor,
+    UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
 {
-	if (!_isAlreadySpawned && IsLandableSurface(OtherActor, OtherComp))
-	{
-		_isGrounded = true;
-		_isAlreadySpawned = true;
-
-		HandleGroundLanding(Hit.ImpactPoint);
-	}
+    const ACharacter* Character = Cast<ACharacter>(OtherActor);
+    if (IsValid(OtherComp) && (OtherComp->GetCollisionProfileName() == FName(TEXT("HitBox"))
+        || (Character && OtherComp == Character->GetCapsuleComponent())))
+    {
+        ApplyDescentImpact(OtherActor, OtherComp, bFromSweep ? SweepResult : FHitResult());
+    }
 }
 
-void ADropPod::OnBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
+void ADropPod::ApplyDescentImpact(AActor* Actor, UPrimitiveComponent* Component, const FHitResult& Hit)
 {
-	if (OtherActor && OtherComp)
-	{
-		const bool bIsHitBoxProfile = (OtherComp->GetCollisionProfileName() == FName(TEXT("HitBox")));
+    if (!HasAuthority() || _isGrounded || !IsValid(Actor) || Actor == this || !IsValid(Component))
+    {
+        return;
+    }
 
-		if (bIsHitBoxProfile)
-		{
-			if (_damagedCharacters.Contains(OtherActor))
-			{
-				return;
-			}
-			_damagedCharacters.Add(OtherActor);
+    // 한 번의 낙하에서 캡슐과 부위 히트박스 또는 여러 컴포넌트가 겹쳐도 한 번만 피해를 준다.
+    bool bAlreadyDamaged = false;
+    DamagedActors.Add(TWeakObjectPtr<AActor>(Actor), &bAlreadyDamaged);
+    if (bAlreadyDamaged)
+    {
+        return;
+    }
 
-			// 임팩트 좌표 폴백(스윕이 아닐 때를 대비)
-			const FVector impact =
-				(bFromSweep && SweepResult.bBlockingHit)
-				? FVector(SweepResult.ImpactPoint)
-				: FVector(OtherComp ? OtherComp->GetComponentLocation() : GetActorLocation());
+    FCDamageEvent DamageEvent(UCDamageType::StaticClass());
+    DamageEvent.HitInfo = Hit;
+    DamageEvent.HitInfo.Component = Component;
+    if (!Hit.GetComponent())
+    {
+        DamageEvent.HitInfo.ImpactPoint = Component->GetComponentLocation();
+        DamageEvent.HitInfo.Location = DamageEvent.HitInfo.ImpactPoint;
+    }
+    DamageEvent.ShotDirection = _projectile->Velocity.GetSafeNormal();
+    DamageEvent.Damage = _damage;
+    DamageEvent.BaseDamage = static_cast<int32>(_damage);
+    DamageEvent.DurabilityDamage = DamageEvent.BaseDamage;
+    DamageEvent.DemolitionDamage = LandingDemolitionDamage;
+    DamageEvent.PenetrationLevel = 10;
+    DamageEvent.ColComp = Component;
+    Actor->TakeDamage(_damage, DamageEvent, GetInstigatorController(), this);
 
-			const FVector shotDirection = (impact - GetActorLocation()).GetSafeNormal();
-
-			FHitResult hitInfo;
-			if (bFromSweep && SweepResult.bBlockingHit)
-			{
-				hitInfo = SweepResult;
-			}
-			else
-			{
-				// 최소 유효 정보만 세팅
-				hitInfo.Component = OtherComp;
-				hitInfo.ImpactPoint = impact;
-				hitInfo.Location = impact;
-				hitInfo.bBlockingHit = false;
-			}
-
-			FCDamageEvent damageEvent;
-
-			// FPointDamageEvent 기반 정보
-			damageEvent.HitInfo = hitInfo;
-			damageEvent.ShotDirection = shotDirection;
-
-			// 커스텀 필드
-			damageEvent.BaseDamage = _damage;
-			damageEvent.DurabilityDamage = 0;
-			damageEvent.DemolitionDamage = 0;
-			damageEvent.PenetrationLevel = 10;
-
-			damageEvent.IsExplosionDamage = false;
-			damageEvent.ColComp = OtherComp;
-
-			damageEvent.DamageTypeClass = UCDamageType::StaticClass();
-
-			const float finalDamage = static_cast<float>(damageEvent.BaseDamage);
-
-			OtherActor->TakeDamage(
-				finalDamage,
-				damageEvent,
-				GetInstigatorController(),
-				this
-			);
-		}
-	}
+    // The broadcast tower already applies its own fracture field when it receives damage.
+    if (IsValid(Actor) && IsValid(Component) && Component->IsA<UGeometryCollectionComponent>()
+        && !Actor->IsA<ABroadcastTower>())
+    {
+        if (auto* Field = GetWorld()->SpawnActor<ADestructFieldActor>(DamageEvent.HitInfo.ImpactPoint, FRotator::ZeroRotator))
+        {
+            Field->ActivateField(DamageEvent.HitInfo.ImpactPoint);
+        }
+    }
 }
 
-bool ADropPod::IsLandableSurface(AActor* OtherActor, UPrimitiveComponent* OtherComp)
+bool ADropPod::IsLandableSurface(const AActor* OtherActor, const UPrimitiveComponent* OtherComp) const
 {
-	if (!OtherActor || !OtherComp)
-		return false;
+    if (!IsValid(OtherActor) || !IsValid(OtherComp) || OtherActor->IsA<ACharacter>())
+    {
+        return false;
+    }
 
-	// 캐릭터면 착지 불가
-	if (OtherActor->IsA<ACharacter>())
-		return false;
-
-	// 센트리면 착지 불가
-	if (OtherActor->IsA<ASentryTurret>())
-		return false;
-
-	// 이동 가능한 물체(아이템/소품 등)면 착지 불가
-	const UPrimitiveComponent* rootPrim = Cast<UPrimitiveComponent>(OtherActor->GetRootComponent());
-	const bool compSim = OtherComp->IsSimulatingPhysics();
-	const bool rootSim = (rootPrim && rootPrim->IsSimulatingPhysics());
-	const bool compMov = (OtherComp->Mobility == EComponentMobility::Movable);
-	const bool rootMov = (rootPrim && rootPrim->Mobility == EComponentMobility::Movable);
-	const ECollisionChannel objType = OtherComp->GetCollisionObjectType();
-
-	// WorldDynamic/PhysicsBody 이면서 물리 시뮬 또는 Movable이면 이동 가능 대상으로 간주
-	const bool isDynamic = (objType == ECC_WorldDynamic || objType == ECC_PhysicsBody);
-	if (isDynamic && (compSim || rootSim || compMov || rootMov))
-		return false;
-
-	// 나머지는 착지 가능
-	return true;
+    // 야외는 Landscape 충돌을 바닥으로 사용한다. 인공 착륙장은 태그로 명시한다.
+    const FName LandingTag(TEXT("HellpodLandingSurface"));
+    return OtherComp->IsA<ULandscapeHeightfieldCollisionComponent>()
+        || OtherComp->ComponentHasTag(LandingTag) || OtherActor->ActorHasTag(LandingTag);
 }
 
 void ADropPod::LaunchOverlappedActors(const FVector& hitPoint)
@@ -291,6 +254,11 @@ void ADropPod::SpawnInternalActor(const FVector& SpawnLocation)
 
 void ADropPod::HandleGroundLanding(const FVector& hitPoint)
 {
+    if (_isGrounded)
+    {
+        return;
+    }
+    _isGrounded = true;
 	// 포드를 착지 지점으로 이동 (회전은 그대로: 수직 유지)
 	_projectile->StopMovementImmediately();
 	_projectile->SetComponentTickEnabled(false);

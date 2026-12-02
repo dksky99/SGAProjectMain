@@ -11,6 +11,8 @@
 #include "../Data/GunDataTable.h"
 #include "../Object/Explosive/ExplosionComponent.h"
 #include "../Character/CharacterBase.h"
+#include "../Character/Enemy/Squad/FactorySquadSpawner.h"
+#include "../Character/StatComponent.h"
 #include "../SGAProjectMain.h"
 
 // Sets default values
@@ -102,12 +104,25 @@ void AGunBulletBase::OnBulletOverlap(UPrimitiveComponent* OverlappedComponent, A
         if (OtherComp->GetCollisionProfileName() != FName(TEXT("HitBox")))
             return; // 히트박스 콜리전만 공격
 
-		int32 armorValue = 0;
-        if (auto character = Cast<ACharacterBase>(OtherActor))
-            armorValue = character->GetPartArmorValue(OtherComp);
+        FCDamageEvent damageEvent;
+        damageEvent.ColComp = OtherComp;
+        damageEvent.HitInfo = SweepResult;
+        if (!bFromSweep)
+        {
+            const FVector Origin = GetActorLocation();
+            FVector SurfacePoint;
+            damageEvent.HitInfo.ImpactPoint = OtherComp->GetClosestPointOnCollision(Origin, SurfacePoint) > 0.f
+                ? SurfacePoint : Origin;
+            damageEvent.HitInfo.ImpactNormal = (Origin - OtherComp->GetComponentLocation()).GetSafeNormal();
+        }
+
+        int32 armorValue = 0;
+        if (auto* Character = Cast<ACharacterBase>(OtherActor))
+            if (const auto* Part = Character->ResolveHitPartStat(damageEvent))
+                armorValue = Part->_partAV;
 
         int32 ap = 0;
-        EHitOutcome outcome = CalculateHitOutcome(armorValue, SweepResult, ap);
+        EHitOutcome outcome = CalculateHitOutcome(armorValue, damageEvent.HitInfo, ap);
 
         UE_LOG(LogTemp, Log, TEXT("AV=%d"), armorValue);
 
@@ -128,10 +143,7 @@ void AGunBulletBase::OnBulletOverlap(UPrimitiveComponent* OverlappedComponent, A
         }
 
 		// 커스텀 데미지 이벤트 생성
-		FCDamageEvent damageEvent;
-
 		// FPointDamageEvent 기반 정보 세팅
-		damageEvent.HitInfo = SweepResult;
 		damageEvent.ShotDirection = shotDirection;
 
 		// 일반 피해 / 내구 피해를 동일 값으로 두면,
@@ -166,7 +178,7 @@ void AGunBulletBase::OnBulletOverlap(UPrimitiveComponent* OverlappedComponent, A
 
         _hitComponents.Add(OtherComp); // 공격한 부위 저장 -> 중복 방지
 
-        ProcessHitOutcome(outcome, SweepResult);
+        ProcessHitOutcome(outcome, damageEvent.HitInfo);
 
         if (_projectileData._type == EGunProjectileType::Explosive)
         {
@@ -185,27 +197,31 @@ void AGunBulletBase::OnBulletHit(UPrimitiveComponent* HitComp, AActor* OtherActo
     if (IsActorBeingDestroyed() || IsPendingKillPending())
         return;
 
-    if (!OtherComp || _isExploded) return;
+    if (!IsValid(OtherActor) || !IsValid(OtherComp) || _isExploded) return;
 
 	FVector velocity = _projectileMovement->Velocity;
     _projectileMovement->StopMovementImmediately();
 
     int32 finalBaseDamage = _projectileData._baseDamage * (velocity.Size() / _baseSpeed);
 
-	// 몬스터의 경우 OnBulletOverlap에서 커스텀 데미지 이벤트 사용
-    // 몬스터를 제외한 오브젝트는 포인트 데미지이벤트 사용
-    FPointDamageEvent damageEvent;
-    damageEvent.Damage = finalBaseDamage;
-    damageEvent.ShotDirection = velocity.GetSafeNormal();
-    damageEvent.HitInfo = Hit;
-    damageEvent.DamageTypeClass = UCDamageType::StaticClass();
-
-    OtherActor->TakeDamage(
-        finalBaseDamage,
-        damageEvent,
-        GetInstigatorController(),
-        this
-    );
+    const FVector ShotDirection = velocity.GetSafeNormal();
+    if (OtherActor->IsA<AFactorySquadSpawner>())
+    {
+        // 굴의 표면 메시도 피격 부위로 넘겨 기존 철거 기준을 적용한다.
+        FCDamageEvent DamageEvent(UCDamageType::StaticClass());
+        DamageEvent.Damage = finalBaseDamage;
+        DamageEvent.BaseDamage = finalBaseDamage;
+        DamageEvent.ShotDirection = ShotDirection;
+        DamageEvent.HitInfo = Hit;
+        DamageEvent.ColComp = OtherComp;
+        DamageEvent.DemolitionDamage = static_cast<int32>(_projectileData._demolitionDamage);
+        OtherActor->TakeDamage(finalBaseDamage, DamageEvent, GetInstigatorController(), this);
+    }
+    else
+    {
+        const FPointDamageEvent DamageEvent(finalBaseDamage, Hit, ShotDirection, UCDamageType::StaticClass());
+        OtherActor->TakeDamage(finalBaseDamage, DamageEvent, GetInstigatorController(), this);
+    }
 
 	PlayImpactEffect(Hit);
     
@@ -222,7 +238,13 @@ void AGunBulletBase::OnBulletHit(UPrimitiveComponent* HitComp, AActor* OtherActo
 void AGunBulletBase::Explode()
 {
     if (_explosionComponent)
+    {
+        if (_projectileData._explosionDemolitionDamage != INDEX_NONE)
+        {
+            _explosionComponent->SetDemolitionDamage(_projectileData._explosionDemolitionDamage);
+        }
         _explosionComponent->Explode();
+    }
 
     //UGameplayStatics::ApplyRadialDamageWithFalloff(
     //    this,
@@ -278,6 +300,7 @@ float AGunBulletBase::CalculateSpeedFalloffMultiplier(float distance)
     return 1.0f - falloff;
 }
 
+// 탄환이 충돌한 부위 기준으로 방어력을 조회해 명중한 부위와 관통 계산이 일치하도록 한다.
 EHitOutcome AGunBulletBase::CalculateHitOutcome(int32 AV, const FHitResult& SweepResult, int32& AP)
 {
     FVector incidentVec = (-_projectileMovement->Velocity).GetSafeNormal(); // 입사 벡터

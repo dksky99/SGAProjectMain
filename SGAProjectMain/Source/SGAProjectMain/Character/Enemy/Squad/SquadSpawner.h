@@ -5,6 +5,8 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "SquadSpawner.generated.h"
+
+enum class EPatrolSpawnResult : uint8;
 /*
 	스쿼드와 스포너의 역할분배. 
 	스쿼드는 유닛들을 통솔하는 역할만을,
@@ -38,6 +40,7 @@
 
 */
 UCLASS()
+// 스포너는 개별 스폰과 배치 수명을 함께 관리해 실패와 취소에서 예산을 한 번만 정리한다.
 class SGAPROJECTMAIN_API ASquadSpawner : public AActor
 {
 	GENERATED_BODY()
@@ -60,20 +63,24 @@ public:
 	
 	void SpawnerCoolDownFinish();
 
-	bool IsActivatedSpawner() { return _squad != nullptr; }
-	bool IsSpawnerReady() { return _spawnerReady; }
+	bool IsActivatedSpawner() const;
+	bool IsSpawnerReady() const { return _spawnerReady && !bSpawnBatchActive; }
 	virtual void SpawnUnits();
 
 
 protected:
-	// Called when the game starts or when spawned
-	virtual void BeginPlay() override;
-
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void CallFinishAction();
-	
-	
-public:	
 
+	void StartSpawnBatch(float FirstSpawnDelay = 0.f);
+    virtual EPatrolSpawnResult TrySpawnNextUnit(AEnemySquad& Squad);
+	int32 SuccessfulSpawnCount = 0;
+
+private:
+	void FinishSpawnBatch();
+	void CancelSpawnBatch();
+
+	bool bSpawnBatchActive = false;
 
 protected:
 
@@ -106,10 +113,10 @@ protected:
 	float _spawnerCoolTime=180.f;
 
 	//한번에 소환가능한 병력 수.
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Spawn", meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Spawn", meta = (AllowPrivateAccess = "true", ClampMin = "-1"))
 	int32 _maxSpawnCount = -1;
 
-	int32 _curSpawnCount = -1;
+	int32 _curSpawnCount = 0;
 
 	//스포너가 준비됬는지.
 	bool _spawnerReady = true;

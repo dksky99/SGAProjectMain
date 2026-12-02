@@ -7,10 +7,14 @@
 #include "CharacterBase.h"
 #include "PlayerCharacter.h"
 #include "CharacterStateComponent.h"
+#include "Enemy/Enemy.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "GameFramework/PlayerController.h"
 #include "HellDiver/HellDiverStateComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PawnMovementComponent.h"
 #include "Animation/AnimMontage.h"
+#include "Animation/AnimExecutionContext.h"
 
 
 #include "KismetAnimationLibrary.h"
@@ -51,6 +55,7 @@ void UCharacterAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	if (_pawn != currentOwner)
 	{
 		_pawn = currentOwner;
+		EnemyGroundContactAlpha = 0.f;
 		_hasLocationSnapshot = false;
 		_hasObservedActorYaw = false;
 		_rootYawOffset = 0.f;
@@ -78,6 +83,8 @@ void UCharacterAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
     }
 	_hasAimSnapshot = false;
 	_observedActorYawDelta = 0.f;
+    const auto* Player = Cast<APlayerCharacter>(_pawn);
+    IdleTurnRequestYaw = Player ? Player->GetIdleTurnRequestYaw() : 0.f;
 	if (!_pawn)
 	{
 		_hasObservedActorYaw = false;
@@ -136,6 +143,33 @@ void UCharacterAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 
 		_incommingState = _pawn->GetStateComponent()->GetCharacterState();
 		GetCharacterState(DeltaSeconds);
+
+		if (_pawn->IsA<AEnemy>())
+		{
+			// Àû Control Rig´Â Áö¸é Å½»ö ³× ¹ø°ú ´Ù¸® IK¸¦ Æò°¡ÇÑ´Ù. Ã¹ ÇÃ·¹ÀÌ¾î ÄÁÆ®·Ñ·¯ÀÇ Pawn°ú °¡±î¿ï ¶§¸¸ °­µµ¸¦ ¿Ã¸°´Ù.
+			// °ø°Ý¡¤ÇÇ°Ý ¸ùÅ¸ÁÖ, °øÁß ÀÌµ¿, Ç® ¹ÝÈ¯ ¶Ç´Â ¹°¸® ½Ã¹Ä·¹ÀÌ¼Ç ÁßÀÌ¸é ¿ø·¡ µ¿ÀÛ Æ÷Áî ÂÊÀ¸·Î º¹±ÍÇÑ´Ù.
+			const UCharacterMovementComponent* Movement = _pawn->GetCharacterMovement();
+			const APlayerController* Viewer = _pawn->GetWorld()->GetFirstPlayerController();
+			const APawn* ViewPawn = Viewer ? Viewer->GetPawn() : nullptr;
+			float TargetAlpha = 0.f;
+			if (ViewPawn && Movement->IsMovingOnGround() && Movement->CurrentFloor.IsWalkableFloor()
+				&& !_isActing && !IsAnyMontagePlaying() && !_pawn->IsHidden()
+				&& !_pawn->GetMesh()->IsSimulatingPhysics())
+			{
+				const float Distance = FVector::Dist(_worldLocation, ViewPawn->GetActorLocation());
+				// 22 m ¾È¿¡¼­´Â ÀüÃ¼ °­µµ´Ù. 22~32 m »çÀÌ¿¡¼­ ¼±ÇüÀ¸·Î ÁÙÀÌ°í, 32 mºÎÅÍ ¸ñÇ¥ °­µµ´Â 0ÀÌ´Ù.
+				TargetAlpha = FMath::GetMappedRangeValueClamped(FVector2f(2200.f, 3200.f), FVector2f(1.f, 0.f), Distance);
+				if (TargetAlpha > 0.f)
+				{
+					const FTransform& MeshWorld = _pawn->GetMesh()->GetComponentTransform();
+					// ¸¯ÀÌ ¹Þ´Â ±âÁØ ¹Ù´ÚÁ¡°ú À§ ¹æÇâÀº ¸Þ½Ã °ø°£ÀÌ´Ù. ¹Ù´ÚÁ¡¿¡´Â À§Ä¡, ¹æÇâ¿¡´Â È¸Àü ¿ªº¯È¯À» ¾´´Ù.
+					EnemyFloorReference = MeshWorld.InverseTransformPosition(Movement->CurrentFloor.HitResult.ImpactPoint);
+					EnemyGroundUp = MeshWorld.InverseTransformVectorNoScale(FVector::UpVector).GetSafeNormal();
+				}
+			}
+			// °Å¸®³ª Çàµ¿ ¶§¹®¿¡ º¸Á¤ÀÌ ²¨Áú ¶§µµ ¾à 0.125ÃÊ¿¡ °ÉÃÄ ±âÁ¸ Æ÷Áî·Î µ¹¾Æ°¡°Ô ÇÑ´Ù.
+			EnemyGroundContactAlpha = FMath::FInterpConstantTo(EnemyGroundContactAlpha, TargetAlpha, DeltaSeconds, 8.f);
+		}
 
 
 	}
@@ -270,21 +304,27 @@ void UCharacterAnimInstance::GetLocationData()
 		? horizontalDistance : 0.f;
 }
 
+bool UCharacterAnimInstance::TryGetAimOffsetAngles(CharacterAimMath::FAimAngles& OutAngles) const
+{
+    return _hasAimSnapshot && CharacterAimMath::TryCalculateAimAngles(
+        _aimOriginWorld, _targetPos_World, _worldRotation, OutAngles);
+}
+
+// È¸ÇÇ¿Í ÇÁ·Ð¿¡¼­¸¸ Ä«¸Þ¶óÀÇ ÀüÃ¼ Yaw ¹üÀ§¸¦ º¸°£ÇØ µÚÂÊÀ» º¸´Â Æ÷Áî ÀÔ·ÂÀ» ÀÒÁö ¾Ê°Ô ÇÑ´Ù.
 void UCharacterAnimInstance::GetRotationData(float deltaTime)
 {
 	_lastFrameActorYaw = _actorYaw;
 	_deltaActorYaw = _observedActorYawDelta;
 	CharacterAimMath::FAimAngles aimAngles;
-	_hasValidAimDirection = _hasAimSnapshot && CharacterAimMath::TryCalculateAimAngles(
-		_aimOriginWorld, _targetPos_World, _worldRotation, aimAngles);
+	_hasValidAimDirection = TryGetAimOffsetAngles(aimAngles);
 	if (!_hasValidAimDirection)
 	{
 		return;
 	}
 
 	_aimYawFullRange = aimAngles.Yaw;
-	// Existing prone AO samples use absolute actor-relative yaw (right=90, rear=180).
-	_actorYaw = _currentState == ECharacterState::Proning
+	// Dodge and prone use the full heading when the camera looks around the body.
+	_actorYaw = _currentState == ECharacterState::Proning || IsDodgePoseActive()
 		? CharacterAimMath::InterpolateFullAimYaw(_actorYaw, aimAngles.Yaw, deltaTime)
 		: CharacterAimMath::InterpolateLimitedAimAngle(_actorYaw, aimAngles.Yaw, deltaTime);
 	_aimPitch = CharacterAimMath::InterpolateLimitedAimAngle(_aimPitch, aimAngles.Pitch, deltaTime);
@@ -424,23 +464,47 @@ void UCharacterAnimInstance::GetCharacterState(float deltaTime)
 		
 }
 
+// È¸ÇÇ¿Í ÇÁ·Ð¿¡¼­´Â Æ÷Áî°¡ ¸öÀÇ È¸ÀüÀ» ´ã´çÇÏ¹Ç·Î ¼­±â¿ë ·çÆ® Yaw ¿ÀÇÁ¼ÂÀ» 0À¸·Î Áö¿î´Ù.
 void UCharacterAnimInstance::UpdateRootYawOffset(float deltaTime)
 {
-	// Prone direction is represented by the body pose, not a standing root twist.
-	if (_currentState == ECharacterState::Proning)
+    if (!bStabilizeAimTurnRoot || _rootYawOffsetMode != ERootYawOffsetMode::Accumulate)
+    {
+        PreviousAimTurnCurve.Reset();
+    }
+	// The authored body pose supplies the roll while the dodge or prone is active.
+	if (_currentState == ECharacterState::Proning || IsDodgePoseActive())
 	{
 		SetRootYawOffset(0.f);
 		_rootYawOffsetSpringState.Reset();
 		_rootYawOffsetMode = ERootYawOffsetMode::Hold;
 		return;
 	}
+    if (bBlendOutIdleRootYaw)
+    {
+        _rootYawOffsetMode = ERootYawOffsetMode::BlendOut;
+    }
 	if (_rootYawOffsetMode == ERootYawOffsetMode::Accumulate)
 	{
 		SetRootYawOffset(_rootYawOffset + (_deltaActorYaw * -1));
 	}
 	if (_rootYawOffsetMode == ERootYawOffsetMode::BlendOut)
 	{
-		SetRootYawOffset(UKismetMathLibrary::FloatSpringInterp(_rootYawOffset, 0.f, _rootYawOffsetSpringState, 0, 1, deltaTime, 1.f, 0.5f));
+		const float Goal = UKismetMathLibrary::FloatSpringInterp(_rootYawOffset, 0.f, _rootYawOffsetSpringState,
+            100.f, 1.f, deltaTime, 1.f, 0.5f);
+        if (bStabilizeAimTurnRoot)
+        {
+            // í„´ì—ì„œ ë¹ ì ¸ë‚˜ì˜¬ ë•Œ ë‚¨ì€ ì˜¤í”„ì…‹ì´ í•œ í”„ë ˆìž„ì— í’€ë¦¬ì§€ ì•Šê²Œ í•œë‹¤.
+            const float RateLimited = FMath::FixedTurn(_rootYawOffset, Goal, CharacterAimMath::AimTurnRootYawRate * FMath::Max(0.f, deltaTime));
+            if (FMath::Abs(FMath::FindDeltaAngleDegrees(RateLimited, Goal)) > KINDA_SMALL_NUMBER)
+            {
+                _rootYawOffsetSpringState.Reset();
+            }
+            SetRootYawOffset(RateLimited);
+        }
+        else
+        {
+            SetRootYawOffset(Goal);
+        }
 	}
 
 	_rootYawOffsetMode = ERootYawOffsetMode::BlendOut;
@@ -453,8 +517,25 @@ void UCharacterAnimInstance::SetRootYawOffset(float angle)
 
 void UCharacterAnimInstance::UpdateIdleState(const FAnimUpdateContext& Context, const FAnimNodeReference& Node)
 {
+    if (bBlendOutIdleRootYaw)
+    {
+        _rootYawOffsetMode = ERootYawOffsetMode::BlendOut;
+        _turnYawCurveValue = _lastFrameTurnYawCurveValue = 0.f;
+        PreviousAimTurnCurve.Reset();
+        return;
+    }
 	_rootYawOffsetMode = ERootYawOffsetMode::Accumulate;
-	ProcessTurnYawCurve();
+    if (bStabilizeAimTurnRoot)
+    {
+        const float DeltaSeconds = Context.GetContext() ? Context.GetContext()->GetDeltaTime() : 0.f;
+        const float Delta = CharacterAimMath::SampleAimTurnCurve(PreviousAimTurnCurve,
+            GetCurveValue(TEXT("IsTurning")), GetCurveValue(TEXT("root_rotation_Z")), DeltaSeconds);
+        SetRootYawOffset(CharacterAimMath::ConsumeTurnCurve(_rootYawOffset, Delta));
+    }
+    else
+    {
+        ProcessTurnYawCurve();
+    }
 }
 
 void UCharacterAnimInstance::ProcessTurnYawCurve()

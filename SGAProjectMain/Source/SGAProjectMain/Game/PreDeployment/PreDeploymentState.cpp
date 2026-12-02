@@ -21,7 +21,7 @@ void UPreDeploymentState::ApplySaveGameData(UCSaveGame* saveGame)
 	FName curOpID = saveGame->GetCurOperationID();
 	if (curOpID.IsNone()) return;
 	
-	auto GI = Cast<UCGameInstance>(GetWorld()->GetGameInstance());
+	auto* GI = GetTypedOuter<UCGameInstance>();
 	if (!GI) return;
 
 	auto opData = GI->GetOperationDataAsset(curOpID);
@@ -56,20 +56,17 @@ void UPreDeploymentState::SetStratagemID(int32 index, int32 id)
 void UPreDeploymentState::SetCurOperation(UOperationDataAsset* op)
 {
 	_curOperation = op;
+	_curMission = nullptr;
+	_missions.Reset();
+	if (!op) return;
 
-	if (op)
+	for (auto* Mission : op->GetMissions())
 	{
-		_curMission = nullptr;
-		_missions.Empty();
-
-		auto missions = _curOperation->GetMissions();
-		for (auto mission : missions)
+		if (Mission)
 		{
-			_missions.Add(mission, EMissionState::Available);
+			_missions.Add(Mission, EMissionState::Available);
 		}
 	}
-	else
-		_missions.Empty();
 }
 
 void UPreDeploymentState::SetCurMission(UMissionDataAsset* mission)

@@ -30,17 +30,22 @@ void AEscapePlane::BeginPlay()
     _escapeTriggerBox->SetGenerateOverlapEvents(false);
     _escapeTriggerBox->OnComponentBeginOverlap.AddDynamic(this, &AEscapePlane::OnTriggerBoxOverlap);
 
-    if (UPlaneAnimInstance* animInst = Cast<UPlaneAnimInstance>(_planeMesh->GetAnimInstance()))
+    if (auto* AnimInstance = Cast<UPlaneAnimInstance>(_planeMesh->GetAnimInstance());
+        AnimInstance && AnimInstance->PlayMontageFromSection(_planeMontage, TEXT("Landing")))
     {
-        animInst->PlayMontageFromSection(_planeMontage, "Landing");
+        return;
     }
+
+    // Defer overlaps until the game mode has bound the extraction delegate.
+    GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateUObject(this, &AEscapePlane::EnableTriggerBox));
 }
 
 void AEscapePlane::EnableTriggerBox()   
 {
+    if (bTakeOffStarted || _isEscapeEnabled) return;
+    _isEscapeEnabled = true;
     _escapeTriggerBox->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
     _escapeTriggerBox->SetGenerateOverlapEvents(true);
-    _isEscapeEnabled = true;
 
     // 제한 시간 경과로 호출되었다면 20초 후 이륙 시작
     AMainGameMode* GM = Cast<AMainGameMode>(UGameplayStatics::GetGameMode(this));
@@ -50,7 +55,7 @@ void AEscapePlane::EnableTriggerBox()
 
 void AEscapePlane::StartTimerToTakeOff()
 {
-    if (GetWorldTimerManager().IsTimerActive(_takeOffTimerHandle)) return;
+    if (!_isEscapeEnabled || bTakeOffStarted || GetWorldTimerManager().IsTimerActive(_takeOffTimerHandle)) return;
     GetWorldTimerManager().SetTimer(_takeOffTimerHandle, this, &AEscapePlane::TakeOff, 20.0f, false);
 }
 
@@ -62,8 +67,8 @@ void AEscapePlane::OnTriggerBoxOverlap(UPrimitiveComponent* OverlappedComp, AAct
     if (!hellDiver) return;
 	if (_extractedHellDivers.Contains(hellDiver)) return; // 이미 탑승한 헬다이버
 
-    _helldiverExtractEvent.Broadcast();
 	_extractedHellDivers.Add(hellDiver);
+    _helldiverExtractEvent.Broadcast();
 
     TakeOff();
 
@@ -72,11 +77,20 @@ void AEscapePlane::OnTriggerBoxOverlap(UPrimitiveComponent* OverlappedComp, AAct
 
 void AEscapePlane::TakeOff()
 {
-    if (UPlaneAnimInstance* animInst = Cast<UPlaneAnimInstance>(_planeMesh->GetAnimInstance()))
+    if (bTakeOffStarted) return;
+
+    bTakeOffStarted = true;
+    _isEscapeEnabled = false;
+    GetWorldTimerManager().ClearTimer(_takeOffTimerHandle);
+
+    if (UPlaneAnimInstance* AnimInstance = Cast<UPlaneAnimInstance>(_planeMesh->GetAnimInstance());
+        AnimInstance && AnimInstance->PlayMontageFromSection(_planeMontage, TEXT("TakeOff")))
     {
-        animInst->PlayMontageFromSection(_planeMontage, "TakeOff");
+        return;
     }
 
-    _isEscapeEnabled = false;
+    if (auto* GameMode = Cast<AMainGameMode>(UGameplayStatics::GetGameMode(this)))
+    {
+        GameMode->EndBattle();
+    }
 }
-

@@ -4,6 +4,8 @@
 #include "HellDiverDropPod.h"
 
 #include "Components/PrimitiveComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "GameFramework/ProjectileMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -56,13 +58,26 @@ void AHellDiverDropPod::Tick(float DeltaTime)
 	}
 }
 
+void AHellDiverDropPod::SuspendNavigationDuringDescent()
+{
+    // Moving the pod through the air must not dirty the ground navmesh every frame.
+    bRestoreNavigationOnLanding = _mesh->CanEverAffectNavigation();
+    _mesh->SetCanEverAffectNavigation(false);
+}
+
 void AHellDiverDropPod::SpawnInternalActor(const FVector& SpawnLocation)
 {
+    if (bRestoreNavigationOnLanding)
+    {
+        _mesh->SetCanEverAffectNavigation(true);
+        bRestoreNavigationOnLanding = false;
+    }
 	if (!_player) return;            // 매니저에서 SetPreSpawnedPlayer로 주입 필수
 
 	// 지면 아래 위치부터 시작(끼임 방지 위해 충돌 Off)
 	const FVector startBelow = SpawnLocation - FVector(0, 0, _spawnDepth);
 
+	_mesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
 	_player->ResetUnit();
 	_player->SetActorLocation(startBelow, false, nullptr, ETeleportType::TeleportPhysics);
 
@@ -75,6 +90,15 @@ void AHellDiverDropPod::SpawnInternalActor(const FVector& SpawnLocation)
 	_raiseElapsed = 0.0f;
 }
 
+void AHellDiverDropPod::AbortDeployment()
+{
+    if (IsValid(_player) && !_player->GetController())
+    {
+        _player->UnitDeactivate();
+    }
+    Destroy();
+}
+
 void AHellDiverDropPod::UpdateRaisePlayer(const float dt)
 {
 	if (!_player) return;
@@ -84,7 +108,8 @@ void AHellDiverDropPod::UpdateRaisePlayer(const float dt)
 
 	const FVector landing = GetActorLocation();
 	const FVector start = landing - FVector(0, 0, _spawnDepth);
-	const FVector target = landing + FVector(0, 0, 2.0f); // 살짝 지상 위
+	const float CapsuleHeight = _player->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	const FVector target = landing + FVector(0, 0, CapsuleHeight + 2.f);
 	const FVector pos = FMath::Lerp(start, target, t);
 
 	_player->SetActorLocation(pos, false, nullptr, ETeleportType::TeleportPhysics);

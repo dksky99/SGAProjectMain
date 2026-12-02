@@ -3,9 +3,17 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Misc/AutomationTest.h"
+#include "Misc/ScopeExit.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Engine/Engine.h"
+#include "Engine/World.h"
+#include "Engine/WorldInitializationValues.h"
 #include "UObject/UnrealType.h"
+#include "../Character/HellDiver/HellDiver.h"
 #include "../Character/HellDiver/HellDiverAnimInstance.h"
+#include "../Character/HellDiver/HellDiverInvenComponent.h"
+#include "../Character/HellDiver/Helldiver_FPS_AnimInstance.h"
+#include "../Gun/Component/GunFireComponent.h"
 #include "../Gun/GunBase.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
@@ -107,6 +115,73 @@ bool FHelldiverAnimEquipChangeTest::RunTest(const FString& Parameters)
     Anim->CheckEquipChange(2);
     TestTrue(TEXT("Changing to slot 2 emits a new pulse"), Anim->_changeWeapon);
     TestEqual(TEXT("The new slot is retained for the following frame"), Anim->_curEquipIndex, static_cast<uint8>(2));
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHelldiverFPSPresentationTest, "SGA.Character.AnimationSnapshot.FPSPresentation",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FHelldiverFPSPresentationTest::RunTest(const FString& Parameters)
+{
+    const UWorld::InitializationValues Settings = UWorld::InitializationValues()
+        .CreatePhysicsScene(false).CreateNavigation(false).CreateAISystem(false).CreateFXSystem(false);
+    UWorld* World = UWorld::CreateWorld(EWorldType::EditorPreview, false, TEXT("FPSPresentation"),
+        nullptr, true, ERHIFeatureLevel::Num, &Settings);
+    if (!TestNotNull(TEXT("The FPS animation test world exists"), World)) return false;
+    GEngine->CreateNewWorldContext(EWorldType::EditorPreview).SetCurrentWorld(World);
+    ON_SCOPE_EXIT { World->DestroyWorld(false); GEngine->DestroyWorldContext(World); };
+
+    AHellDiver* Diver = World->SpawnActor<AHellDiver>();
+    AGunBase* FirstWeapon = World->SpawnActor<AGunBase>();
+    AGunBase* SecondWeapon = World->SpawnActor<AGunBase>();
+    if (!TestNotNull(TEXT("The animation owner exists"), Diver)
+        || !TestNotNull(TEXT("The first weapon exists"), FirstWeapon)
+        || !TestNotNull(TEXT("The replacement weapon exists"), SecondWeapon)) return false;
+
+    auto* Anim = NewObject<UHelldiver_FPS_AnimInstance>(Diver->GetMesh());
+    auto* State = Diver->GetStateComponent();
+    auto* Inventory = Diver->GetInvenComponent();
+    const auto* FireProperty = FindFProperty<FObjectPropertyBase>(AGunBase::StaticClass(), TEXT("_fireComp"));
+    const auto* InventoryWeapon = FindFProperty<FObjectPropertyBase>(Inventory->GetClass(), TEXT("_equippedGun"));
+    const auto* Recoil = FindFProperty<FFloatProperty>(Anim->GetClass(), TEXT("RecoilAlpha"));
+    const auto* IsReloading = FindFProperty<FBoolProperty>(Anim->GetClass(), TEXT("bIsReloading"));
+    if (!FireProperty || !InventoryWeapon || !Recoil || !IsReloading)
+    {
+        AddError(TEXT("The weapon binding and expected FPS animation properties must exist"));
+        return false;
+    }
+
+    auto* FirstFire = NewObject<UGunFireComponent>(FirstWeapon);
+    auto* SecondFire = NewObject<UGunFireComponent>(SecondWeapon);
+    FireProperty->SetObjectPropertyValue_InContainer(FirstWeapon, FirstFire);
+    FireProperty->SetObjectPropertyValue_InContainer(SecondWeapon, SecondFire);
+    State->SetLifeState(ELifeState::Alive);
+    State->SetCharacterState(ECharacterState::Standing);
+    State->SetWeaponState(EWeaponType::Gun);
+    InventoryWeapon->SetObjectPropertyValue_InContainer(Inventory, FirstWeapon);
+    Anim->NativeUpdateAnimation(0.f);
+
+    TestTrue(TEXT("The equipped gun supplies accepted-shot events"), FirstFire->_fireEvent.IsBoundToObject(Anim));
+    FirstFire->_fireEvent.Broadcast();
+    TestEqual(TEXT("An accepted shot starts FPS recoil"), Recoil->GetPropertyValue_InContainer(Anim), 1.f);
+    Anim->NativeUpdateAnimation(.2f);
+    TestEqual(TEXT("FPS recoil returns to its idle value"), Recoil->GetPropertyValue_InContainer(Anim), 0.f);
+
+    TestTrue(TEXT("Gameplay may start reloading"), State->StartReload());
+    Anim->NativeUpdateAnimation(0.f);
+    TestTrue(TEXT("FPS animation receives the reload state"), IsReloading->GetPropertyValue_InContainer(Anim));
+    State->FinishReload();
+    Anim->NativeUpdateAnimation(0.f);
+    TestFalse(TEXT("FPS animation receives reload ending"), IsReloading->GetPropertyValue_InContainer(Anim));
+
+    InventoryWeapon->SetObjectPropertyValue_InContainer(Inventory, SecondWeapon);
+    Anim->NativeUpdateAnimation(0.f);
+    TestFalse(TEXT("A stowed gun no longer drives FPS animation"), FirstFire->_fireEvent.IsBoundToObject(Anim));
+    TestTrue(TEXT("The new gun drives FPS animation"), SecondFire->_fireEvent.IsBoundToObject(Anim));
+    FirstFire->_fireEvent.Broadcast();
+    TestEqual(TEXT("A shot from a stowed gun leaves recoil at idle"), Recoil->GetPropertyValue_InContainer(Anim), 0.f);
+    Anim->NativeUninitializeAnimation();
+    TestFalse(TEXT("Removing the FPS animation instance cleans up the listener"), SecondFire->_fireEvent.IsBoundToObject(Anim));
     return true;
 }
 

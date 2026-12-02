@@ -1,154 +1,161 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
-
 #include "BT_Task_SurroudingMove.h"
+
 #include "AIController.h"
-#include "NavigationSystem.h" // ≥ª∫Ò∞‘¿Ãº« Ω√Ω∫≈€ ªÁøÎ¿ª ¿ß«ÿ « ø‰
+#include "BehaviorTree/BehaviorTree.h"
 #include "BehaviorTree/BlackboardComponent.h"
-#include "GameFramework/Character.h" // GetCharacter() ªÁøÎ¿ª ¿ß«ÿ
-#include "Blueprint/AIBlueprintHelperLibrary.h"
+#include "BehaviorTree/BlackboardData.h"
+#include "BehaviorTree/Blackboard/BlackboardKeyType_Bool.h"
+#include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
-#include "Kismet/KismetMathLibrary.h" // For GetSafeNormal
 #include "../../../../Helper/AIActingHelperLibrary.h"
 #include "../../../../Interface/Targetable.h"
 
-UBT_Task_SurroudingMove::UBT_Task_SurroudingMove()
+namespace
 {
-    NodeName = "Strafe Orbit Target";
-    bNotifyTick = true; // TickTask∏¶ ªÁøÎ«œ±‚ ¿ß«ÿ π›µÂΩ√ true∑Œ º≥¡§
-    _angleTolerence = 45.f;
-
-    // ≈∞ « ≈Õ º≥¡§
-    TargetActorKey.AddObjectFilter(this, GET_MEMBER_NAME_CHECKED(UBT_Task_SurroudingMove, TargetActorKey), AActor::StaticClass());
-
+    struct FStrafeTaskMemory
+    {
+        TWeakObjectPtr<ACharacter> Pawn;
+        bool bOriginalOrientRotationToMovement = false;
+        bool bRestoreRotation = false;
+    };
 }
 
+UBT_Task_SurroudingMove::UBT_Task_SurroudingMove()
+{
+    NodeName = TEXT("Strafe Orbit Target");
+    bNotifyTick = true;
+    bNotifyTaskFinished = true;
+    TargetActorKey.SelectedKeyName = TEXT("Target");
+    TargetActorKey.AddObjectFilter(this, GET_MEMBER_NAME_CHECKED(UBT_Task_SurroudingMove, TargetActorKey), AActor::StaticClass());
+    StrafeDirectionKey.SelectedKeyName = TEXT("StrafeRight");
+    StrafeDirectionKey.AddBoolFilter(this, GET_MEMBER_NAME_CHECKED(UBT_Task_SurroudingMove, StrafeDirectionKey));
+}
+
+void UBT_Task_SurroudingMove::InitializeFromAsset(UBehaviorTree& Asset)
+{
+    Super::InitializeFromAsset(Asset);
+    if (UBlackboardData* Blackboard = GetBlackboardAsset())
+    {
+        TargetActorKey.ResolveSelectedKey(*Blackboard);
+        StrafeDirectionKey.ResolveSelectedKey(*Blackboard);
+    }
+}
+
+uint16 UBT_Task_SurroudingMove::GetInstanceMemorySize() const
+{
+    return sizeof(FStrafeTaskMemory);
+}
+
+void UBT_Task_SurroudingMove::InitializeMemory(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, EBTMemoryInit::Type InitType) const
+{
+    InitializeNodeMemory<FStrafeTaskMemory>(NodeMemory, InitType);
+}
+
+void UBT_Task_SurroudingMove::CleanupMemory(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, EBTMemoryClear::Type CleanupType) const
+{
+    if (CleanupType == EBTMemoryClear::Destroy) RestoreMovement(OwnerComp, NodeMemory);
+    CleanupNodeMemory<FStrafeTaskMemory>(NodeMemory, CleanupType);
+}
+
+// Ï¢åÏö∞ Î∞©Ìñ•ÏùÄ Ïª®Ìä∏Î°§Îü¨Î≥Ñ Î∏îÎûôÎ≥¥ÎìúÏóê Í∏∞Î°ùÌïòÍ≥† Ïã§Ìñâ Ï§ë ÏûÑÏãú Ïù¥Îèô ÏÑ§Ï†ïÏùÄ ÎÖ∏Îìú Î©îÎ™®Î¶¨ÏóêÏÑú Î≥µÏõêÌïúÎã§.
 EBTNodeResult::Type UBT_Task_SurroudingMove::ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
 {
-    AAIController* AIController = OwnerComp.GetAIOwner();
-    UBlackboardComponent* BlackboardComp = OwnerComp.GetBlackboardComponent();
-    ACharacter* AIPawn = Cast<ACharacter>(AIController ? AIController->GetPawn() : nullptr);
+    if (!NodeMemory) return EBTNodeResult::Failed;
+    auto& State = *reinterpret_cast<FStrafeTaskMemory*>(NodeMemory);
+    State = FStrafeTaskMemory();
+    AAIController* Controller = OwnerComp.GetAIOwner();
+    UBlackboardComponent* Blackboard = OwnerComp.GetBlackboardComponent();
+    ACharacter* Pawn = Controller ? Cast<ACharacter>(Controller->GetPawn()) : nullptr;
+    if (!IsValid(Pawn) || !Blackboard || !Pawn->GetCharacterMovement()) return EBTNodeResult::Failed;
+    AActor* Target = Cast<AActor>(Blackboard->GetValueAsObject(TargetActorKey.SelectedKeyName));
+    if (!IsValid(Target) || !Cast<ITargetable>(Target)) return EBTNodeResult::Failed;
 
-    if (!AIController || !BlackboardComp || !AIPawn)
-    {
+    const FBlackboard::FKey KeyID = Blackboard->GetKeyID(StrafeDirectionKey.SelectedKeyName);
+    const auto KeyType = Blackboard->GetKeyType(KeyID);
+    const UBlackboardData* Data = Blackboard->GetBlackboardAsset();
+    // An Instance Synced bool would recreate the same cross-AI bug even in a blackboard.
+    if (!Data || KeyID == FBlackboard::InvalidKey || !KeyType
+        || !KeyType->IsChildOf(UBlackboardKeyType_Bool::StaticClass()) || Data->IsKeyInstanceSynced(KeyID))
         return EBTNodeResult::Failed;
-    }
 
-    AActor* TargetActor = Cast<AActor>(BlackboardComp->GetValueAsObject(TargetActorKey.SelectedKeyName));
-    if (!TargetActor)
-    {
-        return EBTNodeResult::Failed;
-    }
-    
-    // 1. ≈∏∞Ÿ¿ª πŸ∂Û∫∏µµ∑œ ∆˜ƒøΩ∫ º≥¡§
-    AIController->SetFocus(TargetActor);
-    
-    // 2. ƒ≥∏Ø≈Õ∞° ¿Ãµø πÊ«‚¿Ã æ∆¥— ƒ¡∆Æ∑—∑Ø(Ω√º±) πÊ«‚¿ª ∫∏µµ∑œ º≥¡§
-    UCharacterMovementComponent* MoveComp = AIPawn->GetCharacterMovement();
-    bOriginalOrientRotationToMovement = MoveComp->bOrientRotationToMovement; // ø¯∑° ∞™ ¿˙¿Â
-    MoveComp->bOrientRotationToMovement = false;
-    
-
-    // πÊ«‚ ∞·¡§
-    _strafeDirection= FMath::RandBool(); 
-
+    Blackboard->SetValueAsBool(StrafeDirectionKey.SelectedKeyName, FMath::RandBool());
+    State.Pawn = Pawn;
+    State.bOriginalOrientRotationToMovement = Pawn->GetCharacterMovement()->bOrientRotationToMovement;
+    State.bRestoreRotation = true;
+    Controller->SetFocus(Target);
+    Pawn->GetCharacterMovement()->bOrientRotationToMovement = false;
     return EBTNodeResult::InProgress;
 }
 
 void UBT_Task_SurroudingMove::TickTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, float DeltaSeconds)
 {
-
-    AAIController* AIController = OwnerComp.GetAIOwner();
-    ACharacter* AIPawn = AIController->GetPawn() ? Cast<ACharacter>(AIController->GetPawn()) : nullptr;
-
-    UBlackboardComponent* BlackboardComp = OwnerComp.GetBlackboardComponent();
-
-    AActor* TargetActor = Cast<AActor>(BlackboardComp->GetValueAsObject(TargetActorKey.SelectedKeyName));
-
-
-    if (!AIPawn || !BlackboardComp)
+    AAIController* Controller = OwnerComp.GetAIOwner();
+    UBlackboardComponent* Blackboard = OwnerComp.GetBlackboardComponent();
+    ACharacter* Pawn = Controller ? Cast<ACharacter>(Controller->GetPawn()) : nullptr;
+    AActor* Target = Blackboard ? Cast<AActor>(Blackboard->GetValueAsObject(TargetActorKey.SelectedKeyName)) : nullptr;
+    ITargetable* Targetable = IsValid(Target) ? Cast<ITargetable>(Target) : nullptr;
+    const auto* State = reinterpret_cast<const FStrafeTaskMemory*>(NodeMemory);
+    if (!IsValid(Pawn) || !Blackboard || !Targetable || !State || State->Pawn.Get() != Pawn)
     {
-        AbortTask(OwnerComp, NodeMemory); // « ºˆ ƒƒ∆˜≥Õ∆Æ æ¯¿∏∏È ¡ﬂ¥‹
+        FinishLatentTask(OwnerComp, EBTNodeResult::Failed);
         return;
     }
-
-    if (!TargetActor)
+    if (Controller->GetFocusActorForPriority(EAIFocusPriority::Gameplay) != Target)
+        Controller->SetFocus(Target);
+    FVector TargetLocation, TargetLook;
+    if (!Targetable->GetTargetLook(TargetLocation, TargetLook))
     {
-        AbortTask(OwnerComp, NodeMemory); // ≈∏∞Ÿ¿Ã ªÁ∂Û¡ˆ∏È ¡ﬂ¥‹
+        FinishLatentTask(OwnerComp, EBTNodeResult::Failed);
         return;
     }
-
-    ITargetable* targetable = Cast<ITargetable>(TargetActor);
-    FVector targetLook;
-    FVector targetLoc;
-    float angle=0.0f;
-    //≈∏∞Ÿ¿Ã Ω√º±¿ª ∞°¡ˆ¡ˆ ∏¯«—¥Ÿ∏È ¡ﬂ¥‹
-    if (targetable->GetTargetLook(targetLoc,targetLook) == false)
+    float Angle = 0.f;
+    if (!UAIActingHelperLibrary::IsFacingTarget_WithAngle(Pawn->GetActorLocation(), TargetLocation,
+        TargetLook, Angle, _angleTolerence))
     {
-        AbortTask(OwnerComp, NodeMemory); // 
-        return;
-    }
-
-
-    // 3. ≈∏∞Ÿ¿« ¿ßƒ° π◊ Ω√º± ∫§≈Õ º≥¡§
-    // TargetLoc: ¥ÎªÛ ƒ≥∏Ø≈Õ¿« ¿ßƒ°∏¶ Ω√º±¿« Ω√¿€¡°¿∏∑Œ ∞°¡§
-
-
-    // 4. «ŸΩ… «‘ºˆ »£√‚
-    const bool bIsFacingMe = UAIActingHelperLibrary::IsFacingTarget_WithAngle(AIPawn->GetActorLocation(), targetLoc, targetLook, angle, _angleTolerence);
-    // 1. ≈∏∞Ÿ¿« Ω√º±ø°º≠ π˛æÓ≥™∏È º∫∞¯ Ω√æﬂø°º≠ 45µµ¿ÃªÛ π˛æÓ≥™∏È Ω∫∆Æ∑π¿Ã«¡ ¡ﬂ¥‹.
-    if (bIsFacingMe==false)
-    {
-        // º≥¡§ ∫πø¯
-
-        if (AIController)
-        {
-            AIController->ClearFocus(EAIFocusPriority::Gameplay);
-            AIController->StopMovement(); // ¿Ãµø ¡ﬂ¡ˆ
-        }
-        if (AIPawn)
-        {
-            AIPawn->GetCharacterMovement()->bOrientRotationToMovement = bOriginalOrientRotationToMovement;
-        }
-
         FinishLatentTask(OwnerComp, EBTNodeResult::Succeeded);
         return;
     }
+    const FVector ToTarget = (Target->GetActorLocation() - Pawn->GetActorLocation()).GetSafeNormal2D();
+    const FVector Right = FVector::CrossProduct(FVector::UpVector, ToTarget).GetSafeNormal();
+    const float Sign = Blackboard->GetValueAsBool(StrafeDirectionKey.SelectedKeyName) ? 1.f : -1.f;
+    Pawn->AddMovementInput(Right * Sign);
+}
 
-    // 2. Ω∫∆Æ∑π¿Ã«¡ ¿Ãµø √≥∏Æ
-
-
-
-    const float StrafeSign = (_strafeDirection) ? 1.0f : -1.0f;
-
-    // AI ¿ßƒ°ø°º≠ ≈∏∞Ÿ¿ª πŸ∂Û∫∏¥¬ ∫§≈Õ
-    const FVector DirToTarget = (TargetActor->GetActorLocation() - AIPawn->GetActorLocation()).GetSafeNormal();
-
-    // ≈∏∞Ÿ ∫§≈Õ¿« ø¿∏•¬ (ºˆ¡˜) ∫§≈Õ ∞ËªÍ (Cross Product)
-    const FVector StrafeVector = FVector::CrossProduct(DirToTarget, FVector::UpVector).GetSafeNormal();
-
-    // √÷¡æ ¿Ãµø πÊ«‚ (ø¿∏•¬  ∂«¥¬ øﬁ¬ )
-    const FVector FinalMoveDirection = StrafeVector * StrafeSign;
-
-    // ƒ≥∏Ø≈Õ π´∫Í∏’∆Æø° ¿Ãµø ¿‘∑¬ √ﬂ∞°
-    AIPawn->AddMovementInput(FinalMoveDirection, 1.0f); // 1.0f Ω∫ƒ…¿œ∑Œ √÷¥Î º”µµ ¿Ãµø
+void UBT_Task_SurroudingMove::RestoreMovement(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory) const
+{
+    auto* State = reinterpret_cast<FStrafeTaskMemory*>(NodeMemory);
+    if (!State || !State->bRestoreRotation) return;
+    if (ACharacter* Pawn = State->Pawn.Get())
+    {
+        if (UCharacterMovementComponent* Movement = Pawn->GetCharacterMovement())
+        {
+            // Preserve a newer external state that already changed the task's forced false value.
+            if (!Movement->bOrientRotationToMovement)
+                Movement->bOrientRotationToMovement = State->bOriginalOrientRotationToMovement;
+        }
+        Pawn->ConsumeMovementInputVector();
+        if (AAIController* Controller = OwnerComp.GetAIOwner())
+        {
+            // A controller may have possessed another pawn while this task was running.
+            if (Controller->GetPawn() == Pawn)
+            {
+                Controller->ClearFocus(EAIFocusPriority::Gameplay);
+                Controller->StopMovement();
+            }
+        }
+    }
+    State->bRestoreRotation = false;
+    State->Pawn.Reset();
 }
 
 EBTNodeResult::Type UBT_Task_SurroudingMove::AbortTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
 {
-    AAIController* AIController = OwnerComp.GetAIOwner();
-    ACharacter* AIPawn = Cast<ACharacter>(AIController ? AIController->GetPawn() : nullptr);
-
-    // º≥¡§ ∫πø¯
-    if (AIController)
-    {
-        AIController->ClearFocus(EAIFocusPriority::Gameplay);
-        AIController->StopMovement();
-    }
-    if (AIPawn)
-    {
-        AIPawn->GetCharacterMovement()->bOrientRotationToMovement = bOriginalOrientRotationToMovement;
-    }
-
+    RestoreMovement(OwnerComp, NodeMemory);
     return EBTNodeResult::Aborted;
+}
+
+void UBT_Task_SurroudingMove::OnTaskFinished(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, EBTNodeResult::Type TaskResult)
+{
+    RestoreMovement(OwnerComp, NodeMemory);
+    Super::OnTaskFinished(OwnerComp, NodeMemory, TaskResult);
 }

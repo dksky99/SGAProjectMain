@@ -2,8 +2,6 @@
 
 
 #include "CharacterAnimLayerInstance.h"
-#include "HellDiver/HellDiver.h"
-#include "HellDiver/HellDiverStateComponent.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/AnimCurveCompressionCodec_UniformIndexable.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -120,6 +118,7 @@ void UCharacterAnimLayerInstance::CycleOnUpdate(const FAnimUpdateContext& Contex
     if (!anim) return;
     USequencePlayerLibrary::SetSequenceWithInertialBlending(Context, result, anim, 0.2f);
 }
+
 
 ELocomotionDirections UCharacterAnimLayerInstance::GetProneDirection()
 {
@@ -388,7 +387,8 @@ void UCharacterAnimLayerInstance::SetupTurnInPlaceEntryState(const FAnimUpdateCo
     UCharacterAnimInstance* const base = GetBaseAnim();
     if (!base) return;
 
-	_bShouldTurnLeft = UKismetMathLibrary::SignOfFloat(base->_rootYawOffset) > 0.f;
+    const float RequestedYaw = base->GetIdleTurnRequestYaw();
+    _bShouldTurnLeft = !FMath::IsNearlyZero(RequestedYaw) ? RequestedYaw < 0.f : base->_rootYawOffset > 0.f;
 }
 
 void UCharacterAnimLayerInstance::SetupTurnInPlaceEntryAnims(const FAnimUpdateContext& Context, const FAnimNodeReference& Node)
@@ -414,13 +414,17 @@ UAnimSequenceBase* UCharacterAnimLayerInstance::SelectTurnInPlaceAnimation()
     UCharacterAnimInstance* const base = GetBaseAnim();
     if (!base) return nullptr;
 
-	
+    const float RequestedYaw = base->GetIdleTurnRequestYaw();
+    const bool bUseLongTurn = !FMath::IsNearlyZero(RequestedYaw)
+        ? FMath::Abs(RequestedYaw) >= 135.f
+        : FMath::Abs(UKismetMathLibrary::NormalizeAxis(base->_rootYawOffset)) >= 90.f;
+
 	switch (base->GetCurrentState())
 	{
 	case ECharacterState::Standing:
 	case ECharacterState::Sprinting:
 	{
-		if (UKismetMathLibrary::InRange_FloatFloat(FMath::Abs(UKismetMathLibrary::NormalizeAxis(base->_rootYawOffset)), 90.f, 180.f))
+		if (bUseLongTurn)
 		{
 			if (_bShouldTurnLeft)
 				return _turnLeft180 ? _turnLeft180 : SelectIdleAnimation(base);
@@ -439,7 +443,7 @@ UAnimSequenceBase* UCharacterAnimLayerInstance::SelectTurnInPlaceAnimation()
 		break;
 	case ECharacterState::Crouching:
 	{
-		if (UKismetMathLibrary::InRange_FloatFloat(FMath::Abs(UKismetMathLibrary::NormalizeAxis(base->_rootYawOffset)), 90.f, 180.f))
+		if (bUseLongTurn)
 		{
 			if (_bShouldTurnLeft)
 				return _crouchTurnLeft180 ? _crouchTurnLeft180 : SelectIdleAnimation(base);
@@ -458,7 +462,7 @@ UAnimSequenceBase* UCharacterAnimLayerInstance::SelectTurnInPlaceAnimation()
 		break;
 	case ECharacterState::Proning:
 	{
-		if (UKismetMathLibrary::InRange_FloatFloat(FMath::Abs(UKismetMathLibrary::NormalizeAxis(base->_rootYawOffset)), 90.f, 180.f))
+		if (bUseLongTurn)
 		{
 			if (_bShouldTurnLeft)
 				return _proneTurnLeft180 ? _proneTurnLeft180 : SelectIdleAnimation(base);
@@ -529,11 +533,12 @@ void UCharacterAnimLayerInstance::UpdateJumpFallLandAnim(const FAnimUpdateContex
 
 	MatchDistanceOrTime(Context, sequenceEvaluator, base->_groundDistance);
 }
+// 회피 시작 포즈는 회피가 시작될 때 정해진 몸과 이동 방향을 사용한다.
 void UCharacterAnimLayerInstance::SetupDodgeStartAnim(const FAnimUpdateContext& Context, const FAnimNodeReference& Node)
 {
     UCharacterAnimInstance* const base = GetBaseAnim();
     if (!base) return;
-    _dodgeDirection = GetProneDirection();
+    _dodgeDirection = base->GetDodgePoseDirection();
     _hasDodgeDirection = true;
     UAnimSequenceBase* anim = _dodgeStartAnims.GetAnim(_dodgeDirection);
     if (!anim) anim = SelectIdleAnimation(base);
@@ -574,7 +579,7 @@ void UCharacterAnimLayerInstance::SetupDodgeLoopAnim(const FAnimUpdateContext& C
 	auto sequencePlayer = USequencePlayerLibrary::ConvertToSequencePlayer(Node, conversionResult);
     if (conversionResult != EAnimNodeReferenceConversionResult::Succeeded) return;
 
-	if (!_hasDodgeDirection) { _dodgeDirection = GetProneDirection(); _hasDodgeDirection = true; }
+	if (!_hasDodgeDirection) { _dodgeDirection = base->GetDodgePoseDirection(); _hasDodgeDirection = true; }
     UAnimSequenceBase* anim = _dodgeLoopAnims.GetAnim(_dodgeDirection);
 
     if (!anim) anim = SelectIdleAnimation(base);
@@ -601,7 +606,7 @@ void UCharacterAnimLayerInstance::SetupDodgeEndAnim(const FAnimUpdateContext& Co
 	auto sequenceEvaluator = USequenceEvaluatorLibrary::ConvertToSequenceEvaluator(Node, conversionResult);
     if (conversionResult != EAnimNodeReferenceConversionResult::Succeeded) return;
 
-	if (!_hasDodgeDirection) _dodgeDirection = GetProneDirection();
+	if (!_hasDodgeDirection) _dodgeDirection = base->GetDodgePoseDirection();
     UAnimSequenceBase* anim = _dodgeEndAnims.GetAnim(_dodgeDirection);
     _hasDodgeDirection = false;
 
@@ -611,6 +616,7 @@ void UCharacterAnimLayerInstance::SetupDodgeEndAnim(const FAnimUpdateContext& Co
 	USequenceEvaluatorLibrary::SetExplicitTime(sequenceEvaluator, 0.f);
 }
 
+// 착지 시퀀스가 끝나는 경계를 헬다이버 본체가 소비할 수 있도록 레이어에서 완료를 전달한다.
 void UCharacterAnimLayerInstance::UpdateDodgeEndAnim(const FAnimUpdateContext& Context, const FAnimNodeReference& Node)
 {
     UCharacterAnimInstance* const base = GetBaseAnim();
@@ -618,7 +624,9 @@ void UCharacterAnimLayerInstance::UpdateDodgeEndAnim(const FAnimUpdateContext& C
     EAnimNodeReferenceConversionResult conversionResult;
     auto sequenceEvaluator = USequenceEvaluatorLibrary::ConvertToSequenceEvaluator(Node, conversionResult);
     if (conversionResult != EAnimNodeReferenceConversionResult::Succeeded) return;
-    MatchDistanceOrTime(Context, sequenceEvaluator, base->_groundDistance);
+    // The contact state enters on impact; advance its pose while the character settles.
+    // Matching against ground distance zero here would sample the same frame repeatedly.
+    USequenceEvaluatorLibrary::AdvanceTime(Context, sequenceEvaluator, 1.f);
 }
 
 
@@ -668,17 +676,18 @@ void UCharacterAnimLayerInstance::UpdateStanceTransitionAnims(const FAnimUpdateC
     if (Result != EAnimNodeReferenceConversionResult::Succeeded) return;
     Base->_stanceTransitionEvaluated = true;
     const UAnimSequenceBase* Clip = USequencePlayerLibrary::GetSequencePure(Player);
-    if (!Clip || USequencePlayerLibrary::GetAccumulatedTime(Player) >= Clip->GetPlayLength() - KINDA_SMALL_NUMBER)
-        Base->_stanceTransitionComplete = true;
+	constexpr float TransitionStartRatio = 0.7f;
+
+	if (!Clip || USequencePlayerLibrary::GetAccumulatedTime(Player)	>= Clip->GetPlayLength() * TransitionStartRatio)
+	{
+		Base->_stanceTransitionComplete = true;
+	}
 }
 
 void UCharacterAnimLayerInstance::NativeUpdateAnimation(float DeltaSeconds)
 {
     Super::NativeUpdateAnimation(DeltaSeconds);
     SetBaseAnim();
-    auto* Diver = Cast<AHellDiver>(GetOwningActor());
-    auto* State = Diver ? Diver->GetStateComponent() : nullptr;
-    _actionAimAlpha = State && (State->IsMotionChanging() || State->IsWeaponChanging()) ? 0.f : 1.f;
     _predictedStopDistance = 0.f;
     _predictedPivotDistance = 0.f;
     const ACharacter* character = Cast<ACharacter>(GetOwningActor());

@@ -23,6 +23,9 @@ public:
 
 
 
+	// 차저의 부위 판정 규칙을 공통 피해와 장갑 조회에 연결한다.
+	virtual FUnitPartStat* GetHittedPartStat(EBodyPart Part, const UPrimitiveComponent* Collider, FVector HitLocation) override;
+
 	virtual bool CheckAbleTryNear(AActor* target) override;
 	virtual bool CheckAbleTryMiddle(AActor* target) override;
 	virtual bool TryNear(AActor* target)   override;

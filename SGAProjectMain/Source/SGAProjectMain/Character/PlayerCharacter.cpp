@@ -5,6 +5,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetMathLibrary.h"
 #include "EnhancedInputComponent.h"
+#include "EnhancedPlayerInput.h"
 #include "EnhancedInputSubsystems.h"
 #include "InputActionValue.h"
 
@@ -36,6 +37,7 @@
 #include "../UI/CompassWidget.h"
 #include "../UI/SampleWidget.h"
 #include "../UI/MissionWidget.h"
+#include "../MainGameMode.h"
 #include "../UI/InventoryWheelWidget.h"
 #include "../UI/MissionTimerWidget.h"
 #include "../UI/PlayerStatusWidget.h"
@@ -133,6 +135,9 @@ void APlayerCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 
+	// 처음부터 소유된 Pawn은 무기 초기화가 끝난 뒤 HUD를 현재 장비에 맞춘다.
+	OnPostSwitchGun(GetEquippedGun());
+
 	auto statComponent = GetStatComponent();
 
 	SetDefaultVIew();
@@ -175,10 +180,7 @@ void APlayerCharacter::BeginPlay()
 		_compassWidget->AddToViewport();
 	if (_sampleWidget)
 		_sampleWidget->AddToViewport();
-	if (_missionWidget)
-		_missionWidget->AddToViewport();
-	if (_timerWidget)
-		_timerWidget->AddToViewport();
+	ShowMissionHUD();
 	if (_playerStatusWidget)
 		_playerStatusWidget->AddToViewport();
 
@@ -196,6 +198,14 @@ void APlayerCharacter::BeginPlay()
 
 void APlayerCharacter::Tick(float DeltaTime)
 {
+    UCharacterMovementComponent* Movement = GetCharacterMovement();
+    const ECharacterState Stance = _stateComponent->GetCharacterState();
+    const bool bCameraFacing = !Movement->bOrientRotationToMovement
+        && (Movement->bUseControllerDesiredRotation || _stateComponent->IsAiming() || _stateComponent->IsFiring());
+    UpdateFacingYawRate(Controller && bCameraFacing
+        && (Stance == ECharacterState::Standing || Stance == ECharacterState::Crouching)
+        && !_stateComponent->IsRolling() && _stateComponent->IsActionable());
+
 	Super::Tick(DeltaTime);
 
 	auto statComponent = GetStatComponent();
@@ -231,6 +241,34 @@ void APlayerCharacter::Tick(float DeltaTime)
 	UpdateStratagemEtaUI();
 }
 
+void APlayerCharacter::UpdateFacingYawRate(bool bLimitCameraFacing)
+{
+    double& YawRate = GetCharacterMovement()->RotationRate.Yaw;
+    const auto LimitYawRate = [](double Rate)
+    {
+        constexpr double MaxFacingYawSpeed = 240.0;
+        // CharacterMovement treats negative rates as an unlimited turn.
+        return Rate < 0.0 ? MaxFacingYawSpeed : FMath::Min(Rate, MaxFacingYawSpeed);
+    };
+
+    if (bLimitCameraFacing)
+    {
+        if (!UnrestrictedFacingYawRate.IsSet() || YawRate != LimitYawRate(UnrestrictedFacingYawRate.GetValue()))
+        {
+            UnrestrictedFacingYawRate = YawRate;
+        }
+        YawRate = LimitYawRate(UnrestrictedFacingYawRate.GetValue());
+    }
+    else if (UnrestrictedFacingYawRate.IsSet())
+    {
+        if (YawRate == LimitYawRate(UnrestrictedFacingYawRate.GetValue()))
+        {
+            YawRate = UnrestrictedFacingYawRate.GetValue();
+        }
+        UnrestrictedFacingYawRate.Reset();
+    }
+}
+
 void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
 	Super::SetupPlayerInputComponent(PlayerInputComponent);
@@ -241,6 +279,7 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 		enhancedInputComponent->BindAction(_moveAction, ETriggerEvent::Started, this, &APlayerCharacter::MoveStart);
 		enhancedInputComponent->BindAction(_moveAction, ETriggerEvent::Triggered, this, &APlayerCharacter::Move);
 		enhancedInputComponent->BindAction(_moveAction, ETriggerEvent::Completed, this, &APlayerCharacter::MoveFinish);
+        enhancedInputComponent->BindAction(_moveAction, ETriggerEvent::Canceled, this, &APlayerCharacter::MoveFinish);
 		enhancedInputComponent->BindAction(_lookAction, ETriggerEvent::Triggered, this, &APlayerCharacter::Look);
 		enhancedInputComponent->BindAction(_jumpAction, ETriggerEvent::Triggered, this, &APlayerCharacter::TryPakour);
 		enhancedInputComponent->BindAction(_sprintAction, ETriggerEvent::Triggered, this, &APlayerCharacter::TrySprint);
@@ -251,7 +290,7 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 		enhancedInputComponent->BindAction(_meleeAction, ETriggerEvent::Started, this, &APlayerCharacter::TryMelee);
 		enhancedInputComponent->BindAction(_testingViewAction, ETriggerEvent::Started, this, &APlayerCharacter::TryChangeControl);
 		enhancedInputComponent->BindAction(_mouseLButtonAction, ETriggerEvent::Started, this, &APlayerCharacter::StartFiring);
-		enhancedInputComponent->BindAction(_mouseLButtonAction, ETriggerEvent::Triggered, this, &APlayerCharacter::WhileFiring);
+		enhancedInputComponent->BindAction(_mouseLButtonAction, ETriggerEvent::Canceled, this, &APlayerCharacter::CancelFiring);
 		enhancedInputComponent->BindAction(_mouseLButtonAction, ETriggerEvent::Completed, this, &APlayerCharacter::StopFiring);
 		enhancedInputComponent->BindAction(_mouseRButtonAction, ETriggerEvent::Started, this, &APlayerCharacter::StartAiming);
 		enhancedInputComponent->BindAction(_mouseRButtonAction, ETriggerEvent::Triggered, this, &APlayerCharacter::WhileAiming);
@@ -267,6 +306,7 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 		enhancedInputComponent->BindAction(_aimChangeAction, ETriggerEvent::Started, this, &APlayerCharacter::ChangeAimingView); // 마우스 휠 누름
 		enhancedInputComponent->BindAction(_strataInputModeAction, ETriggerEvent::Started, this, &APlayerCharacter::BeginStratagemInputMode);
 		enhancedInputComponent->BindAction(_strataInputModeAction, ETriggerEvent::Completed, this, &APlayerCharacter::EndStratagemInputMode);
+		enhancedInputComponent->BindAction(_strataInputModeAction, ETriggerEvent::Canceled, this, &APlayerCharacter::EndStratagemInputMode);
 		enhancedInputComponent->BindAction(_strataWAction, ETriggerEvent::Started, this, &APlayerCharacter::OnStrataKeyW);
 		enhancedInputComponent->BindAction(_strataAAction, ETriggerEvent::Started, this, &APlayerCharacter::OnStrataKeyA);
 		enhancedInputComponent->BindAction(_strataSAction, ETriggerEvent::Started, this, &APlayerCharacter::OnStrataKeyS);
@@ -290,10 +330,61 @@ void APlayerCharacter::PossessedBy(AController* NewController)
 	Super::PossessedBy(NewController);
 
 	UAIPerceptionSystem::GetCurrent(GetWorld())->RegisterSource(*this);
+
+	OnPostSwitchGun(GetEquippedGun());
+    ShowMissionHUD();
+}
+
+void APlayerCharacter::ShowMissionHUD()
+{
+    const auto* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<AMainGameMode>() : nullptr;
+    const auto* LocalPlayerController = Cast<APlayerController>(GetController());
+    if (!LocalPlayerController || !LocalPlayerController->IsLocalController() || !Mode || !Mode->GetActiveMission())
+    {
+        return;
+    }
+
+    if (_missionWidget && !_missionWidget->IsInViewport())
+    {
+        _missionWidget->AddToViewport();
+    }
+    if (_timerWidget && !_timerWidget->IsInViewport())
+    {
+        _timerWidget->AddToViewport();
+    }
 }
 
 void APlayerCharacter::UnPossessed()
 {
+    PreparedThrow.Reset();
+    if (_missionWidget)
+    {
+        _missionWidget->RemoveFromParent();
+    }
+    if (_timerWidget)
+    {
+        _timerWidget->RemoveFromParent();
+    }
+
+    UpdateFacingYawRate(false);
+    OnCharacterMovementUpdated.RemoveDynamic(this, &APlayerCharacter::OnStopTurnMovementUpdated);
+    if (bFacingCameraAfterMove)
+    {
+        GetCharacterMovement()->bUseControllerDesiredRotation = false;
+        bFacingCameraAfterMove = false;
+    }
+	if (bEquipmentHUDBound && IsValid(_gunWidget))
+	{
+		// 사망 시 총을 먼저 드롭하므로 HUD에 연결해 둔 총에서 델리게이트를 해제한다.
+		OnPreSwitchGun(_equipmentHUDGun.Get());
+		_statComponent->_coreHpChanged.RemoveAll(_gunWidget);
+		_stimPackComponent->_stimPackChanged.RemoveAll(_gunWidget);
+		_grenadeChanged.RemoveAll(_gunWidget);
+		_gunWidget->SetVisibility(ESlateVisibility::Collapsed);
+	}
+	_equipmentHUDGun.Reset();
+	bEquipmentHUDBound = false;
+
 	Super::UnPossessed();
 
 	UAIPerceptionSystem::GetCurrent(GetWorld())->UnregisterSource(*this);
@@ -330,7 +421,8 @@ FRotator APlayerCharacter::Focusing()
 
 	}
 	const FVector SpineLoc = SpineTransform.GetLocation();
-
+	FVector AimTarget= _focusingLoc;
+	/*
 	FVector CameraLoc, CameraForward;
 	if (APlayerController* controller = Cast<APlayerController>(GetController()))
 	{
@@ -349,7 +441,6 @@ FRotator APlayerCharacter::Focusing()
 	float ScreenCenterX = (float)ViewportSizeX / 2.f;
 	float ScreenCenterY = (float)ViewportSizeY / 2.f;
 
-	FVector AimTarget;
 	// 2. 화면 좌표를 월드 방향으로 변환
 	FVector WorldLocation, WorldDirection;
 	if (pc->DeprojectScreenPositionToWorld(ScreenCenterX, ScreenCenterY, WorldLocation, WorldDirection))
@@ -380,7 +471,7 @@ FRotator APlayerCharacter::Focusing()
 	{
 		AimTarget= CameraLoc + CameraForward * 10000.f;
 	}
-
+	*/
 
 	
 	FVector SpineFwd = SpineTransform.GetRotation().Vector().GetSafeNormal();
@@ -515,11 +606,14 @@ FRotator APlayerCharacter::Focusing_Legacy()
 
 void APlayerCharacter::MoveStart(const FInputActionValue& value)
 {
-
+    OnCharacterMovementUpdated.RemoveDynamic(this, &APlayerCharacter::OnStopTurnMovementUpdated);
+    bFacingCameraAfterMove = false;
+    DodgeMoveInput = value.Get<FVector2D>();
 }
 
 void APlayerCharacter::Move(const FInputActionValue& value)
 {
+    DodgeMoveInput = value.Get<FVector2D>();
 	if (_stateComponent->GetActionState() == EActionState::Stratagem)// 스트라타젬입력 모드에서는 동작안함
 		return;
 	if (_stateComponent->GetActionState() == EActionState::InterActing) // 상호작용 중일 때 동작 안 함
@@ -528,7 +622,7 @@ void APlayerCharacter::Move(const FInputActionValue& value)
 		return;
 	if (_stateComponent->IsActionable() == false)
 		return;
-	if (_stateComponent->IsRolling() || _stateComponent->IsMotionChanging())
+	if (_stateComponent->IsRolling())
 		return;
 	if (AGunBase* gun = _invenComponent->GetEquippedGun())
 	{
@@ -539,15 +633,29 @@ void APlayerCharacter::Move(const FInputActionValue& value)
 
 	if (Controller != nullptr && moveVector.Length() > 0.01f)
 	{
-		if (_stateComponent->IsFocusing())
+		if (_stateComponent->GetCharacterState() == ECharacterState::Proning)
 		{
-			FocusMove(moveVector);
+			if (_stateComponent->IsFiring())
+				return;
+			
+			DefaultMove(moveVector);
+
+			
 		}
 		else
 		{
-			DefaultMove(moveVector);
 
+			if (_stateComponent->IsFocusing())
+			{
+				FocusMove(moveVector);
+			}
+			else
+			{
+				DefaultMove(moveVector);
+
+			}
 		}
+			
 
 
 		//FVector MoveDirection = FVector(moveVector.X, moveVector.Y, 0.0f);
@@ -570,55 +678,91 @@ void APlayerCharacter::Move(const FInputActionValue& value)
 }
 void APlayerCharacter::MoveFinish(const FInputActionValue& value)
 {
+    DodgeMoveInput = FVector2D::ZeroVector;
+    _vertical = 0.f;
+    _horizontal = 0.f;
 
-	_vertical = 0.0f;
-	_horizontal = 0.0f;
-	if (_stateComponent->IsFocusing())
-	{
+    if (_stateComponent->GetCharacterState() == ECharacterState::Proning || _stateComponent->IsRolling())
+    {
+        DefaultLook();
+        return;
+    }
 
-	}
-	else
-	{
-
-		ViewTurnBack();
-		// 멈추는 경우
-
-	}
+    if (Controller && GetCharacterMovement()->bOrientRotationToMovement)
+    {
+        OnCharacterMovementUpdated.AddUniqueDynamic(this, &APlayerCharacter::OnStopTurnMovementUpdated);
+    }
 }
+
+bool APlayerCharacter::HasPendingStopTurn() const
+{
+    return OnCharacterMovementUpdated.Contains(this,
+        GET_FUNCTION_NAME_CHECKED(APlayerCharacter, OnStopTurnMovementUpdated));
+}
+
+void APlayerCharacter::OnStopTurnMovementUpdated(float DeltaSeconds, FVector OldLocation, FVector OldVelocity)
+{
+    UCharacterMovementComponent* Movement = GetCharacterMovement();
+    const ECharacterState Stance = _stateComponent->GetCharacterState();
+    const bool bAimingOrFiring = _stateComponent->IsAiming() || _stateComponent->IsFiring();
+    if (!Controller || !DodgeMoveInput.IsNearlyZero(0.01) || !Movement->IsMovingOnGround()
+        || (Stance != ECharacterState::Standing && Stance != ECharacterState::Crouching)
+        || !_stateComponent->IsActionable() || _stateComponent->IsRolling() || _stateComponent->IsMotionChanging()
+        || _stateComponent->GetActionState() != EActionState::None || bAimingOrFiring)
+    {
+        if (bFacingCameraAfterMove && !bAimingOrFiring)
+        {
+            Movement->bUseControllerDesiredRotation = false;
+        }
+        bFacingCameraAfterMove = false;
+        OnCharacterMovementUpdated.RemoveDynamic(this, &APlayerCharacter::OnStopTurnMovementUpdated);
+        return;
+    }
+
+    // Keep the last movement heading until ground braking has nearly finished.
+    if (Movement->Velocity.SizeSquared2D() > FMath::Square(5.0))
+    {
+        return;
+    }
+
+    bFacingCameraAfterMove = true;
+    _isViewTurnCenter = false;
+    _isTurnLeft = _isTurnRight = false;
+    bUseControllerRotationYaw = false;
+    Movement->bOrientRotationToMovement = false;
+    const double FacingError = FMath::FindDeltaAngleDegrees(GetActorRotation().Yaw, GetControlRotation().Yaw);
+    Movement->bUseControllerDesiredRotation = FMath::Abs(FacingError) > 1.0;
+    UpdateFacingYawRate(Movement->bUseControllerDesiredRotation);
+    if (!Movement->bUseControllerDesiredRotation)
+    {
+        Movement->bOrientRotationToMovement = true;
+        OnCharacterMovementUpdated.RemoveDynamic(this, &APlayerCharacter::OnStopTurnMovementUpdated);
+    }
+}
+
 void APlayerCharacter::Look(const FInputActionValue& value)
 {
-	if (_isDraggingMap)
+	if (_isDraggingMap || _stateComponent->GetActionState() == EActionState::InterActing)
 		return;
 
-	if (_stateComponent->GetActionState() == EActionState::InterActing)
-		return;
-
-	FVector2D lookAxisVector = value.Get<FVector2D>();
-	if (Controller != nullptr)
-	{
-		AddControllerYawInput(lookAxisVector.X);
-		AddControllerPitchInput(lookAxisVector.Y);
-
-
-		
-
-
-
-		_deltaAngle = FMath::FindDeltaAngleDegrees(GetActorRotation().Yaw, GetControlRotation().Yaw);
-		
-
-		if (_isViewTurnCenter && _deltaAngle * _deltaAngle <= 0.01)
-		{
-			_isViewTurnCenter = false;
-			GetCharacterMovement()->bUseControllerDesiredRotation = false;
-
-		}
-		const bool bIsMoving = GetVelocity().Size2D() > 1.0f;
-		DefaultLook(); // 멈췄을 때 ±90도 넘는 회전 처리
-		
-	}
+	const FVector2D LookAxis = value.Get<FVector2D>();
+	AddControllerYawInput(LookAxis.X);
+	AddControllerPitchInput(LookAxis.Y);
 }
 
+void APlayerCharacter::FaceRotation(FRotator NewControlRotation, float DeltaTime)
+{
+    // The player controller has applied the frame's look input by this point.
+    if (Controller && !_isDraggingMap && _stateComponent->GetActionState() != EActionState::InterActing)
+    {
+        DefaultLook();
+    }
+    else
+    {
+        IdleTurnRequestYaw = 0.f;
+    }
+    Super::FaceRotation(NewControlRotation, DeltaTime);
+}
 
 void APlayerCharacter::TryPakour(const FInputActionValue& value)
 {
@@ -650,17 +794,15 @@ void APlayerCharacter::TryPakour(const FInputActionValue& value)
 void APlayerCharacter::StartFiring(const FInputActionValue& value)
 {
 	if (!_stateComponent->CanStartExclusiveAction()) return;
-	if (_stateComponent->IsCheckingMap()) // 지도를 보고있는 상태이고
+	if (_stateComponent->IsCheckingMap())
 	{
-		if (_sceneCapturer->PingOnMap()) // 핑을 찍을 수 있는 상태라면
-			return; // 아래부분 전부 실행 안 함
-
-		// 핑을 찍을 수 없다면 맵을 닫고 다음 행동
-		_stateComponent->SetCheckingMap(false);
-		_minimapWidget->SetVisibility(ESlateVisibility::Hidden);
+		if (!IsValid(_sceneCapturer) || !_sceneCapturer->PingOnMap())
+			OpenMap();
+		return;
 	}
 
-	if (_stateComponent->GetActionState() == EActionState::InterActing)
+	if (_stateComponent->GetActionState() == EActionState::InterActing
+		|| _stateComponent->GetActionState() == EActionState::Stratagem)
 		return;
 
 	switch (_stateComponent->GetCharacterState())
@@ -689,14 +831,22 @@ void APlayerCharacter::StartFiring(const FInputActionValue& value)
 		break;
 
 	case EWeaponType::Grenade:
-		_stateComponent->SetCookingGrenade(true);
-		Cast<ATimedGrenadeBase>(_heldThrowable)->StartCookingGrenade();
-		StartThrowPreview();
+		if (auto* Grenade = Cast<ATimedGrenadeBase>(_heldThrowable); IsValid(Grenade))
+		{
+			_stateComponent->SetCookingGrenade(true);
+			PreparedThrow = Grenade;
+			Grenade->StartCookingGrenade();
+			if (PreparedThrow.IsValid() && PreparedThrow.Get() == _heldThrowable)
+				StartThrowPreview();
+		}
 		break;
 
 	case EWeaponType::StratagemDevice:
-		_stateComponent->SetInputtingStratagem(true);
-		StartThrowPreview();
+		if (IsValid(_heldThrowable))
+		{
+			PreparedThrow = _heldThrowable;
+			StartThrowPreview();
+		}
 		break;
 	}
 
@@ -743,92 +893,29 @@ void APlayerCharacter::StartFiring(const FInputActionValue& value)
 	}*/
 }
 
-void APlayerCharacter::WhileFiring(const FInputActionValue& value)
+void APlayerCharacter::CancelFiring(const FInputActionValue& Value)
 {
-	if (_stateComponent->IsCookingGrenade())
-		if (_heldThrowable)
-			Cast<ATimedGrenadeBase>(_heldThrowable)->UpdateCookingGrenade();
-
-	/*switch (_playerState)
-	{
-	case EPlayerState::Idle:
-		break;
-
-	case EPlayerState::Firing:
-		break;
-
-	case EPlayerState::CookingGrenade:
-		if(_equippedGrenade)
-			_equippedGrenade->UpdateCookingGrenade();
-		break;
-
-	case EPlayerState::StratagemInputting:
-		break;
-
-	case EPlayerState::Rolling:
-		break;
-
-	case EPlayerState::Reloading:
-		break;
-	}*/
+    PreparedThrow.Reset();
+    StopThrowPreview();
+    if (_stateComponent->IsFiring())
+        Super::StopFiring();
 }
 
-void APlayerCharacter::StopFiring(const FInputActionValue& value)
+void APlayerCharacter::StopFiring(const FInputActionValue& Value)
 {
-	if (_stateComponent->IsFiring())
-	{
-		Super::StopFiring();
-		return;
-	}
-	else if (_stateComponent->IsCookingGrenade())
-	{
-		_stateComponent->SetCookingGrenade(false);
-		Throwing();
-		StopThrowPreview();
-		return;
-	}
-	else if (_stateComponent->IsInputtingStratagem())
-	{
-		_stateComponent->SetInputtingStratagem(false);
-		Throwing();
-		StopThrowPreview();
-		return;
-	}
+    if (_stateComponent->IsFiring())
+    {
+        Super::StopFiring();
+        return;
+    }
 
-	/*switch (_playerState)
-	{
-	case EPlayerState::Idle:
-		if (GetStateComponent()->GetWeaponState() == EWeaponType::StratagemDevice)
-		{
-			OnThrowReleased();
-			StopThrowPreview();
-		}
-		break;
-
-	case EPlayerState::Firing:
-		_playerState = EPlayerState::Idle;
-		_stateComponent->SetFiring(false);
-		_equippedGun->StopFire();
-		break;
-
-	case EPlayerState::CookingGrenade:
-		_playerState = EPlayerState::Idle;
-		OnThrowReleased();
-		StopThrowPreview();
-		break;
-
-	case EPlayerState::StratagemInputting:
-		_playerState = EPlayerState::Idle;
-		OnThrowReleased();
-		StopThrowPreview();
-		break;
-
-	case EPlayerState::Rolling:
-		break;
-
-	case EPlayerState::Reloading:
-		break;
-	}*/
+    const EWeaponType Weapon = _stateComponent->GetWeaponState();
+    const bool bThrowPrepared = PreparedThrow.IsValid() && PreparedThrow.Get() == _heldThrowable
+        && (Weapon == EWeaponType::Grenade || Weapon == EWeaponType::StratagemDevice);
+    PreparedThrow.Reset();
+    StopThrowPreview();
+    if (bThrowPrepared)
+        Throwing();
 }
 
 void APlayerCharacter::TrySprint(const FInputActionValue& value)
@@ -873,8 +960,11 @@ void APlayerCharacter::StartAiming(const FInputActionValue& value)
 	//맵채킹중에는 핑을찍는다.
 	if (_stateComponent->IsCheckingMap())
 	{
-		_sceneCapturer->StartDraggingMap();
-		_isDraggingMap = true;
+		if (IsValid(_sceneCapturer))
+		{
+			_sceneCapturer->StartDraggingMap();
+			_isDraggingMap = true;
+		}
 		return;
 	}
 	//상호작용중이면 조준 모드 불가.
@@ -1014,27 +1104,39 @@ void APlayerCharacter::TryProne(const FInputActionValue& value)
 	}
 }
 
+// 이동과 Alt가 같은 프레임에 눌려도 최신 Enhanced Input 값을 읽어 회피 방향을 올바르게 결정한다.
 void APlayerCharacter::TryRolling(const FInputActionValue& value)
 {
+    if (!value.Get<bool>())
+    {
+        return;
+    }
 
-
-	switch (_stateComponent->GetCharacterState())
-	{
-
-	case ECharacterState::Standing:
-	case ECharacterState::Sprinting:
-	case ECharacterState::Crouching:
-		Rolling();
-		break;
-	case ECharacterState::Proning:
-		FinishProne();
-		break;
-	case ECharacterState::Knockdown:
-	case ECharacterState::MAX:
-	default:
-		break;
-	}
+    switch (_stateComponent->GetCharacterState())
+    {
+    case ECharacterState::Standing:
+    case ECharacterState::Sprinting:
+    case ECharacterState::Crouching:
+    {
+        FVector2D MoveInput = DodgeMoveInput;
+        // Read the current action value when movement and Alt start in the same frame.
+        const auto* PlayerController = Cast<APlayerController>(Controller);
+        const auto* EnhancedInput = PlayerController ? Cast<UEnhancedPlayerInput>(PlayerController->PlayerInput) : nullptr;
+        if (EnhancedInput && EnhancedInput->FindActionInstanceData(_moveAction))
+        {
+            MoveInput = EnhancedInput->GetActionValue(_moveAction).Get<FVector2D>();
+        }
+        StartDodge(MoveInput);
+        break;
+    }
+    case ECharacterState::Proning:
+        FinishProne();
+        break;
+    default:
+        break;
+    }
 }
+
 void APlayerCharacter::TryMelee(const FInputActionValue& value)
 {
 	AttackMelee();
@@ -1185,6 +1287,7 @@ void APlayerCharacter::DefaultMove(FVector2D moveVector)
 		moveVector.Normalize();
 	}
 
+	UpdateFacingYawRate(false);
 	GetCharacterMovement()->bOrientRotationToMovement = true;
 	GetCharacterMovement()->bUseControllerDesiredRotation = false;
 	const FRotator controlRot = Controller->GetControlRotation();
@@ -1227,49 +1330,64 @@ void APlayerCharacter::MovingLook()
 }
 void APlayerCharacter::DefaultLook()
 {
-	const float speed = GetVelocity().Size2D();
-	const FRotator actorRot = GetActorRotation();
-	const FRotator controlRot = GetControlRotation();
+    UCharacterMovementComponent* Movement = GetCharacterMovement();
+    const ECharacterState Stance = _stateComponent->GetCharacterState();
+    _deltaAngle = FMath::FindDeltaAngleDegrees(GetActorRotation().Yaw, GetControlRotation().Yaw);
 
-	const float standard = _deltaAngle;
+    if (Stance == ECharacterState::Proning || _stateComponent->IsRolling())
+    {
+        // The prone pose and dodge own their facing.
+        bUseControllerRotationYaw = false;
+        Movement->bUseControllerDesiredRotation = false;
+        Movement->bOrientRotationToMovement = !_stateComponent->IsRolling();
+        _isViewTurnCenter = _isTurnLeft = _isTurnRight = false;
+        IdleTurnRequestYaw = 0.f;
+        return;
+    }
 
-	if (_stateComponent->GetCharacterState() == ECharacterState::Proning||_stateComponent->IsRolling())
-	{
-		//UE_LOG(LogTemp, Error, TEXT("ProningLook"));
+    if (!Controller || !_stateComponent->IsActionable() || _stateComponent->IsActing()
+        || _stateComponent->IsMotionChanging() || !Movement->IsMovingOnGround()
+        || (Stance != ECharacterState::Standing && Stance != ECharacterState::Crouching))
+    {
+        IdleTurnRequestYaw = 0.f;
+        return;
+    }
 
+    const bool bAimFacing = _stateComponent->IsAiming() || _stateComponent->IsFiring();
+    const bool bMoving = !DodgeMoveInput.IsNearlyZero(.01) || GetVelocity().SizeSquared2D() > 25.;
+    const float YawError = FMath::Abs(_deltaAngle);
+    // Idle 턴은 카메라와 캡슐의 실제 차이로 요청한다. 메시 Root Yaw Offset은 포즈 보정에만 사용한다.
+    constexpr float IdleTurnStartYaw = 60.f;
+    const bool bStartIdleTurn = !bMoving && YawError >= IdleTurnStartYaw - KINDA_SMALL_NUMBER;
+    if (HasPendingStopTurn())
+    {
+        if (bStartIdleTurn)
+        {
+            // 정지 후 정렬 콜백이 같은 프레임의 턴 요청을 덮지 않게 한다.
+            OnCharacterMovementUpdated.RemoveDynamic(this, &APlayerCharacter::OnStopTurnMovementUpdated);
+        }
+        else if (bFacingCameraAfterMove)
+        {
+            IdleTurnRequestYaw = 0.f;
+            return;
+        }
+    }
+    bFacingCameraAfterMove = false;
+    const bool bContinueIdleTurn = !bMoving && !FMath::IsNearlyZero(IdleTurnRequestYaw)
+        && YawError > 1.f && FMath::Sign(IdleTurnRequestYaw) == FMath::Sign(_deltaAngle);
+    if (!bContinueIdleTurn)
+    {
+        IdleTurnRequestYaw = bStartIdleTurn ? _deltaAngle : 0.f;
+    }
+    const bool bTurn = (bAimFacing && bMoving) || !FMath::IsNearlyZero(IdleTurnRequestYaw);
 
-
-		// Prone aim selects a body pose; stale controller rotation must not turn it.
-		bUseControllerRotationYaw = false;
-		GetCharacterMovement()->bUseControllerDesiredRotation = false;
-		if (_stateComponent->GetCharacterState() == ECharacterState::Proning)
-		{
-			// Crawling may face movement, but stationary aim must not face the camera.
-			GetCharacterMovement()->bOrientRotationToMovement = true;
-		}
-		_isViewTurnCenter = false;
-		_isTurnLeft = false;
-		_isTurnRight = false;
-		return;
-	}
-
-	if ( FMath::Abs(standard) > 50.0f||GetCharacterMovement()->Velocity.Size() > 0.01f )
-	{
-		float targetYaw = FMath::RoundToFloat(controlRot.Yaw / 90.f) * 90.f;
-		//UE_LOG(LogTemp, Error, TEXT("DeltaAngle :%f"), standard);
-
-		_isTurnLeft = (standard < -50.f);
-		_isTurnRight = (standard > 50.0f);
-		GetCharacterMovement()->bUseControllerDesiredRotation = true;
-
-	}
-	else if (FMath::Abs(standard) < 1.0f)
-	{
-		//UE_LOG(LogTemp, Error, TEXT("DeltaAngle :%f"), standard);
-		_isTurnLeft = false;
-		_isTurnRight = false;
-		GetCharacterMovement()->bUseControllerDesiredRotation = false;
-	}
+    _isViewTurnCenter = bTurn;
+    _isTurnLeft = bTurn && _deltaAngle < 0.f;
+    _isTurnRight = bTurn && _deltaAngle > 0.f;
+    bUseControllerRotationYaw = false;
+    Movement->bOrientRotationToMovement = !bTurn && !bAimFacing;
+    Movement->bUseControllerDesiredRotation = bTurn;
+    UpdateFacingYawRate(bTurn);
 }
 
 
@@ -1515,11 +1633,23 @@ FVector APlayerCharacter::GetCenterLoc()
 	FVector CameraLoc, CameraForward;
 	FVector AimTarget;
 	float traceRange = 10000.f;
+	FVector recoilVector = FVector::Zero();
+
+	if (GetEquippedGun())
+	{
+		recoilVector = GetEquippedGun()->GetRecoilRotator().Vector();
+	}
+
 	if (pc == nullptr)
 	{
 
 		CameraLoc = GetCurCamera()->GetComponentLocation();
 		CameraForward = GetCurCamera()->GetComponentRotation().Vector().GetSafeNormal();
+
+		if (GetEquippedGun())
+		{
+			CameraForward = 	GetCurCamera()->GetComponentRotation().Quaternion().RotateVector(recoilVector);
+		}
 
 		// 3. 라인 트레이스를 정중앙 방향으로 쏨
 		FVector TraceEnd = CameraLoc + CameraForward * traceRange;
@@ -1546,6 +1676,7 @@ FVector APlayerCharacter::GetCenterLoc()
 	{
 		CameraLoc = pc->PlayerCameraManager->GetCameraLocation();
 		CameraForward = pc->PlayerCameraManager->GetCameraRotation().Vector().GetSafeNormal();
+		
 
 		// 1. 화면의 정중앙 좌표 구하기
 		int32 ViewportSizeX, ViewportSizeY;
@@ -1558,6 +1689,13 @@ FVector APlayerCharacter::GetCenterLoc()
 		if (pc->DeprojectScreenPositionToWorld(ScreenCenterX, ScreenCenterY, WorldLocation, WorldDirection))
 		{
 
+			if (GetEquippedGun())
+			{
+				const FQuat CameraQ = pc->PlayerCameraManager->GetCameraRotation().Quaternion();
+				const FVector LocalDirection = CameraQ.UnrotateVector(WorldDirection);
+				const FVector RecoiledDirection = GetEquippedGun()->GetRecoilRotator().Quaternion().RotateVector(LocalDirection);
+				WorldDirection = CameraQ.RotateVector(RecoiledDirection);
+			}
 			// 3. 라인 트레이스를 정중앙 방향으로 쏨
 			FVector TraceEnd = WorldLocation + WorldDirection * traceRange;
 			FHitResult HitResult;
@@ -1581,6 +1719,10 @@ FVector APlayerCharacter::GetCenterLoc()
 		}
 		else
 		{
+			if (GetEquippedGun())
+			{
+				CameraForward = GetCurCamera()->GetComponentRotation().Quaternion().RotateVector(recoilVector);
+			}
 			AimTarget = CameraLoc + CameraForward * traceRange;
 		}
 
@@ -1613,7 +1755,8 @@ void APlayerCharacter::ViewTurnBack()
 		return;
 	}
 	UE_LOG(LogTemp, Display, TEXT("TurnBack"));
-	AddActorWorldRotation(FRotator(0, 1, 0));
+	UpdateFacingYawRate(_stateComponent->IsActionable());
+	bUseControllerRotationYaw = false;
 	GetCharacterMovement()->bUseControllerDesiredRotation = true;
 	GetCharacterMovement()->bOrientRotationToMovement = false;
 	// 멈추는 경우
@@ -1685,19 +1828,45 @@ void APlayerCharacter::SetProningCollisionCamera()
 
 void APlayerCharacter::OpenMap()
 {
-	if (_stateComponent->IsCheckingMap()) // 맵을 보고있을 경우
+	if (_stateComponent->IsCheckingMap())
 	{
-		_minimapWidget->SetVisibility(ESlateVisibility::Hidden);
 		_stateComponent->SetCheckingMap(false);
 		_isDraggingMap = false;
-		_sceneCapturer->ResetMap();
-		_minimapWidget->ResetMap();
+		if (IsValid(_sceneCapturer))
+			_sceneCapturer->ResetMap();
+		if (IsValid(_minimapWidget))
+		{
+			_minimapWidget->SetVisibility(ESlateVisibility::Hidden);
+			_minimapWidget->ResetMap();
+		}
+
+		const EWeaponType Previous = MapReturnWeapon;
+		MapReturnWeapon = EWeaponType::None;
+		if (Previous == EWeaponType::Gun)
+			BackupLastState();
+		else if (IsValid(_heldThrowable))
+		{
+			_heldThrowable->SetActorHiddenInGame(false);
+			_stateComponent->SetWeaponState(Previous);
+		}
+		return;
 	}
-	else // 맵이 닫혀있을 경우
-	{
-		_minimapWidget->SetVisibility(ESlateVisibility::Visible);
-		_stateComponent->SetCheckingMap(true);
-	}
+
+	if (!IsValid(_minimapWidget) || !_stateComponent->CanStartExclusiveAction() || IsThrowInProgress()
+		|| _stateComponent->GetActionState() != EActionState::None
+		|| _stateComponent->IsCookingGrenade() || PreparedThrow.IsValid())
+		return;
+
+	if (!IsValid(_sceneCapturer))
+		FindSceneCapturer();
+
+	MapReturnWeapon = _stateComponent->GetWeaponState();
+	UnequipGun();
+	SetTPSView();
+	if (IsValid(_heldThrowable))
+		_heldThrowable->SetActorHiddenInGame(true);
+	_stateComponent->SetCheckingMap(true);
+	_minimapWidget->SetVisibility(ESlateVisibility::Visible);
 }
 
 void APlayerCharacter::UnitUnable()
@@ -1731,17 +1900,56 @@ void APlayerCharacter::CalcFocusingLoc()
 
 void APlayerCharacter::OnPreSwitchGun(AGunBase* prevGun)
 {
-	prevGun->GetAmmoComponent()->_ammoChanged.RemoveAll(_gunWidget);
-	prevGun->GetAmmoComponent()->_spareChanged.RemoveAll(_gunWidget);
+	if (IsValid(prevGun) && IsValid(_gunWidget))
+	{
+		UGunAmmoComponent* Ammo = prevGun->GetAmmoComponent();
+		Ammo->_ammoChanged.RemoveAll(_gunWidget);
+		Ammo->_spareChanged.RemoveAll(_gunWidget);
+	}
+	if (_equipmentHUDGun.Get() == prevGun)
+		_equipmentHUDGun.Reset();
 }
 
 void APlayerCharacter::OnPostSwitchGun(AGunBase* newGun)
 {
-	newGun->GetAmmoComponent()->_ammoChanged.AddUObject(_gunWidget, &UGunWidget::SetAmmo);
-	newGun->GetAmmoComponent()->_spareChanged.AddUObject(_gunWidget, &UGunWidget::SetSpare);
+	const auto* PlayerController = Cast<APlayerController>(GetController());
+	if (!PlayerController || !PlayerController->IsLocalController() || !IsValid(_gunWidget))
+		return;
 
-	if (_gunWidget)
-		_gunWidget->SetGun(newGun->GetGunData()._icon);
+	if (!bEquipmentHUDBound)
+	{
+		// 풀에서 처음 선택된 Pawn만 위젯을 추가하고, 재소유 시 기존 위젯을 다시 표시한다.
+		if (!_gunWidget->IsInViewport())
+			_gunWidget->AddToViewport();
+		_gunWidget->SetVisibility(ESlateVisibility::Visible);
+
+		_statComponent->_coreHpChanged.AddUObject(_gunWidget, &UGunWidget::SetHp);
+		_stimPackComponent->_stimPackChanged.AddUObject(_gunWidget, &UGunWidget::SetStimPack);
+		_grenadeChanged.AddUObject(_gunWidget, &UGunWidget::SetGrenade);
+		bEquipmentHUDBound = true;
+
+		// 캐릭터 리셋은 소유 전에 끝날 수 있으므로 현재 값을 바로 표시한다.
+		const FUnitPartStat* Core = _statComponent->GetCoreStat();
+		_gunWidget->SetHp(Core && Core->_partHP > 0 ? Core->_curHP / Core->_partHP : 0.f);
+		_stimPackComponent->BroadcastStimPackChanged();
+		_grenadeChanged.Broadcast(_curGrenade, _maxGrenade);
+	}
+
+	OnPreSwitchGun(_equipmentHUDGun.Get());
+	if (!IsValid(newGun) || newGun->GetOwner() != this)
+	{
+		_gunWidget->SetGun(nullptr);
+		_gunWidget->SetAmmo(0, 1);
+		_gunWidget->SetSpare(0, 0);
+		return;
+	}
+
+	UGunAmmoComponent* Ammo = newGun->GetAmmoComponent();
+	_equipmentHUDGun = newGun;
+	Ammo->_ammoChanged.AddUObject(_gunWidget, &UGunWidget::SetAmmo);
+	Ammo->_spareChanged.AddUObject(_gunWidget, &UGunWidget::SetSpare);
+	_gunWidget->SetGun(newGun->GetGunData()._icon);
+	Ammo->BroadcastAmmoAndSpareChanged();
 }
 
 void APlayerCharacter::UpdateStratagemEtaUI()
@@ -1885,25 +2093,6 @@ void APlayerCharacter::ExecuteEagleRearm(int32 slotIndex)
 void APlayerCharacter::InitWeapon()
 {
 	Super::InitWeapon();
-
-	auto equippedGun = _invenComponent->GetEquippedGun();
-
-	if (IsLocallyControlled() && _gunWidget)
-	{
-		equippedGun->GetAmmoComponent()->_ammoChanged.AddUObject(_gunWidget, &UGunWidget::SetAmmo);
-		equippedGun->GetAmmoComponent()->_spareChanged.AddUObject(_gunWidget, &UGunWidget::SetSpare);
-		_statComponent->_coreHpChanged.AddUObject(_gunWidget, &UGunWidget::SetHp);
-		_stimPackComponent->_stimPackChanged.AddUObject(_gunWidget, &UGunWidget::SetStimPack);
-		_grenadeChanged.AddUObject(_gunWidget, &UGunWidget::SetGrenade);
-
-		_gunWidget->AddToViewport();
-
-		equippedGun->ActivateGun();
-		_stimPackComponent->BroadcastStimPackChanged();
-		_gunWidget->SetGun(equippedGun->GetGunData()._icon);
-		if (_grenadeChanged.IsBound())
-			_grenadeChanged.Broadcast(_curGrenade, _maxGrenade);
-	}
 }
 
 void APlayerCharacter::SwitchGun(int32 index, const FInputActionValue& value)
@@ -1926,16 +2115,8 @@ void APlayerCharacter::PickupGun(AGunBase* newGun)
 	int32 index = newGun->GetGunSlotIndex();
 	if (index == -1) return;
 
-	auto previousGun = _invenComponent->GetEquippedGun();
-	previousGun->GetAmmoComponent()->_ammoChanged.RemoveAll(_gunWidget);
-	previousGun->GetAmmoComponent()->_spareChanged.RemoveAll(_gunWidget);
-
-	newGun->GetAmmoComponent()->_ammoChanged.AddUObject(_gunWidget, &UGunWidget::SetAmmo);
-	newGun->GetAmmoComponent()->_spareChanged.AddUObject(_gunWidget, &UGunWidget::SetSpare);
 	Super::PickupGun(newGun);
-
-	if (_gunWidget)
-		_gunWidget->SetGun(newGun->GetGunData()._icon);
+	OnPostSwitchGun(newGun);
 }
 
 void APlayerCharacter::HoldInvenKey()
@@ -1992,29 +2173,51 @@ void APlayerCharacter::AddSample(FSampleBundle sample)
 
 void APlayerCharacter::BeginStratagemInputMode(const FInputActionValue& value)
 {
-	if (_stateComponent->GetActionState() == EActionState::None)
-	{
-		_stateComponent->SetActionState(EActionState::Stratagem);
-		_stratagemInputBuffer.Empty();
-	}
+	// Keep the selected slot tied to the device already in the player's hand.
+	if (_stateComponent->GetWeaponState() == EWeaponType::StratagemDevice
+		|| _stateComponent->GetActionState() != EActionState::None || !_stateComponent->CanStartExclusiveAction()
+		|| IsThrowInProgress() || _stateComponent->IsCookingGrenade() || PreparedThrow.IsValid())
+		return;
 
-	if (_stratagemWidget)
+	StratagemInputReturnWeapon = _stateComponent->GetWeaponState();
+	UnequipGun();
+	// An unprimed grenade can resume after Ctrl is released.
+	if (IsValid(_heldThrowable))
+		_heldThrowable->SetActorHiddenInGame(true);
+
+	_stateComponent->SetActionState(EActionState::Stratagem);
+	_stratagemInputBuffer.Empty();
+	if (IsValid(_stratagemWidget))
 		_stratagemWidget->OpenWidget(true);
-
 	SetTPSZoomView();
 }
 
 void APlayerCharacter::EndStratagemInputMode(const FInputActionValue& value)
 {
-	if (_stateComponent->GetActionState() == EActionState::Stratagem)
-	{
+	const bool bInputMode = _stateComponent->IsInputtingStratagem();
+	if (!bInputMode && !StratagemInputReturnWeapon.IsSet()
+		&& _stateComponent->GetWeaponState() != EWeaponType::StratagemDevice)
+		return;
+	if (_stateComponent->IsCheckingMap())
+		return;
+
+	if (bInputMode)
 		_stateComponent->SetActionState(EActionState::None);
-		_stratagemInputBuffer.Empty(); // 조합 초기화
-	}
-
-	_stratagemWidget->OpenWidget(false);
-
+	_stratagemInputBuffer.Empty();
+	if (IsValid(_stratagemWidget))
+		_stratagemWidget->OpenWidget(false);
 	SetTPSView();
+
+	// Once a device is equipped, EquipStratagem owns the return after the throw.
+	const EWeaponType PreviousWeapon = StratagemInputReturnWeapon.Get(EWeaponType::None);
+	StratagemInputReturnWeapon.Reset();
+	if (PreviousWeapon == EWeaponType::Gun)
+		BackupLastState();
+	else if (PreviousWeapon == EWeaponType::Grenade && IsValid(_heldThrowable))
+	{
+		_heldThrowable->SetActorHiddenInGame(false);
+		_stateComponent->SetWeaponState(EWeaponType::Grenade);
+	}
 }
 
 void APlayerCharacter::OnStrataKeyW(const FInputActionValue& value)
@@ -2132,13 +2335,22 @@ void APlayerCharacter::CheckStratagemInputCombo()
 			{
 				// 투척/장비로 안 넘기고, 재무장 전용 로직으로 바로 처리
 				ExecuteEagleRearm(i);
+				EndStratagemInputMode(FInputActionValue(false));
+				return;
 			}
 			else
 			{
 				// 기존 스트라타젬: 선택 + 장비
 				_stratagemComponent->SelectStratagem(i);
-				EquipStratagem();
-				_stratagemWidget->SetWidgetOperatingState(i);
+				EquipStratagem(StratagemInputReturnWeapon);
+				if (_stateComponent->GetWeaponState() != EWeaponType::StratagemDevice || !IsValid(_heldThrowable))
+				{
+					_stratagemInputBuffer.Empty();
+					return;
+				}
+				StratagemInputReturnWeapon.Reset();
+				if (IsValid(_stratagemWidget))
+					_stratagemWidget->SetWidgetOperatingState(i);
 			}
 
 			_stratagemInputBuffer.Empty();
@@ -2168,7 +2380,10 @@ void APlayerCharacter::CheckStratagemInputCombo()
 				bIsPrefixMatch = true;
 			}
 
-			_stratagemWidget->UpdateWidget(i, _stratagemInputBuffer.Num(), bPrefixMatch);
+			if (IsValid(_stratagemWidget))
+			{
+				_stratagemWidget->UpdateWidget(i, _stratagemInputBuffer.Num(), bPrefixMatch);
+			}
 		}
 	}
 
@@ -2384,7 +2599,8 @@ void APlayerCharacter::StopAiming(const FInputActionValue& value)
 
 	if (_stateComponent->IsCheckingMap())
 	{
-		_sceneCapturer->StopDraggingMap();
+		if (IsValid(_sceneCapturer))
+			_sceneCapturer->StopDraggingMap();
 		_isDraggingMap = false;
 		return;
 	}
@@ -2509,7 +2725,8 @@ void APlayerCharacter::TryChangeLightMode(const FInputActionValue& value)
 {
 	if (_stateComponent->IsCheckingMap())
 	{
-		_sceneCapturer->ChangeOrthoWidth(false); // 마우스 휠 다운 -> 축소
+		if (IsValid(_sceneCapturer))
+			_sceneCapturer->ChangeOrthoWidth(false); // 마우스 휠 다운 -> 축소
 		return;
 	}
 
@@ -2539,7 +2756,8 @@ void APlayerCharacter::TryChangeScopeMode(const FInputActionValue& value)
 {
 	if (_stateComponent->IsCheckingMap())
 	{
-		_sceneCapturer->ChangeOrthoWidth(true); // 마우스 휠 업 -> 확대
+		if (IsValid(_sceneCapturer))
+			_sceneCapturer->ChangeOrthoWidth(true); // 마우스 휠 업 -> 확대
 		return;
 	}
 

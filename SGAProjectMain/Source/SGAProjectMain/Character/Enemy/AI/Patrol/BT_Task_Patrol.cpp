@@ -1,178 +1,119 @@
 #include "BT_Task_Patrol.h"
-#include "CPatrolPath.h"
 #include "../../Enemy.h"
 #include "../../PatrolComponent.h"
-#include "../../../../Controller/EnemyController.h"
-#include "Navigation/PathFollowingComponent.h"
-#include "NavigationSystem.h"
-#include "GameFramework/CharacterMovementComponent.h"
 #include "../../BehaviorControlComponent.h"
+#include "../../../../Controller/EnemyController.h"
+#include "BehaviorTree/BlackboardComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "NavigationInvokerComponent.h"
+#include "NavigationSystem.h"
+#include "NavigationData.h"
+#include "NavFilters/NavigationQueryFilter.h"
 
 UBT_Task_Patrol::UBT_Task_Patrol()
 {
-	bNotifyTick = true;
-	NodeName = "Patrol";
+    NodeName = TEXT("Patrol");
+    bNotifyTick = true;
+    bCreateNodeInstance = true; // A retry must never share mutable state with another AI.
 }
-
+void UBT_Task_Patrol::ClearTarget(UBehaviorTreeComponent& OwnerComp) const
+{
+    auto* Controller = Cast<AEnemyController>(OwnerComp.GetAIOwner());
+    auto* Behavior = Controller ? Controller->GetBehaviorControl() : nullptr;
+    if (Behavior && OwnerComp.GetBlackboardComponent())
+        OwnerComp.GetBlackboardComponent()->ClearValue(Behavior->targetLocKey);
+}
 EBTNodeResult::Type UBT_Task_Patrol::ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
 {
-	AEnemyController* controller = Cast<AEnemyController>(OwnerComp.GetOwner());
-	if (!controller) { return EBTNodeResult::Failed; }
-
-	AEnemy* selfRef = Cast<AEnemy>(controller->GetPawn());
-	if (!selfRef) { return EBTNodeResult::Failed; }
-
-	UPatrolComponent* patrol = selfRef->GetPatrol();
-	if (!patrol) { return EBTNodeResult::Failed; }
-	_ownerComp = &OwnerComp;
-	// ÃÊ±âÈ­ . ±æÀ» ¸øÃ£¾Ò´Ù.
-	UCharacterMovementComponent* MoveComp = selfRef->GetCharacterMovement();
-	
-
-	UBehaviorControlComponent* behavior = controller->GetBehaviorControl(); // ÇöÀç ÄÁÆ®·Ñ·¯ÀÇ Çàµ¿
-	if (patrol)
-	{
-		patrol->UpdateNextIndex();
-	}
-	// 1. ÀÌµ¿ ¸ñÇ¥ È¹µæ (¸â¹ö º¯¼ö _targetLocation¿¡ ÀúÀå)
-	if (patrol->GetMoveTo(_targetLocation, _acceptance) == false)
-	{
-		UE_LOG(LogTemp, Display, TEXT("Get Next Loc Fail"));
-		return EBTNodeResult::Failed;
-	}
-	
-	// ÆĞÆ®·Ñ½ÃÀÛ Àü À¯´ÖÀÇ ·ÎÅ×ÀÌ¼ÇÀÌ Ä³¸¯ÅÍÀÇ ÁøÇà¹æÇâÀ» µû¶ó°¡°ÔÇÑ´Ù.
-	selfRef->GetCharacterMovement()->bUseControllerDesiredRotation= false;
-	selfRef->GetCharacterMovement()->bOrientRotationToMovement = true;
-	
-		UNavigationSystemV1* NavSystem = UNavigationSystemV1::GetCurrent(GetWorld());
-	if (NavSystem)
-	{
-		FNavLocation ProjectedLoc;
-		// »ê¾Ç ÁöÇü °í·Á: À§¾Æ·¡ Å½»ö ¹üÀ§(Extent)¸¦ ³Ë³ËÈ÷ ¼³Á¤
-		if (NavSystem->GetRandomPointInNavigableRadius(_targetLocation,  _acceptance, ProjectedLoc))
-		{
-			_targetLocation = ProjectedLoc.Location; // º¸Á¤µÈ ÁÂÇ¥·Î µ¤¾î¾²±â
-		}
-		else
-		{
-			UE_LOG(LogTemp, Warning, TEXT("Patrol Point is OFF-NAVMESH! Moving to Raw Location."));
-		}
-	}
-	behavior->SetTargetLoc(_targetLocation);
-
-	return EBTNodeResult::Succeeded;
-	//UE_LOG(LogTemp, Warning, TEXT("%s Go To %f %f %f"),*(selfRef->GetName()),_targetLocation.X, _targetLocation.Y,_targetLocation.Z);
-	//EPathFollowingRequestResult::Type type = controller->MoveToLocation(
-	//	_targetLocation,
-	//	_acceptance,
-	//	false,
-	//	true
-	//);
-	//
-	//controller->ReceiveMoveCompleted.RemoveAll(this);
-	//// [CASE 1] ±æÃ£±â ¼º°ø (ÀÌÁ¦ AI ÄÁÆ®·Ñ·¯°¡ ¾Ë¾Æ¼­ ÀÌµ¿ÇÔ)
-	//if (type == EPathFollowingRequestResult::RequestSuccessful)
-	//{
-	//	bNotifyTick = false;
-	//	controller->ReceiveMoveCompleted.AddDynamic(this, &UBT_Task_Patrol::OnMoveCompletedHandler);
-	//
-	//	return EBTNodeResult::InProgress;
-	//}
-	//
-	//if (type == EPathFollowingRequestResult::Failed || type == EPathFollowingRequestResult::AlreadyAtGoal)
-	//{
-	//	// TickTask È°¼ºÈ­ (Force Move)
-	//	bNotifyTick = true;
-	//	return EBTNodeResult::InProgress;
-	//}
-	//
-	//
-	//// 4. ¿©±â¼± À§Ä¡¸¦ Á¤ÇÏ´Â°Í±îÁö¸¸ ³ª¸ÓÁö´Â Tick¿¡¼­ ÁøÇà.
-	//return EBTNodeResult::Failed;
+    WaitElapsed = RetryElapsed = 0.f;
+    WaitReason.Empty();
+    LastNavData.Empty();
+    auto* Controller = Cast<AEnemyController>(OwnerComp.GetAIOwner());
+    auto* Enemy = Controller ? Cast<AEnemy>(Controller->GetPawn()) : nullptr;
+    if (!Enemy || !Enemy->GetPatrol()) return EBTNodeResult::Failed;
+    Enemy->GetPatrol()->UpdateReachedNavigationGoal(Enemy->GetNavAgentLocation());
+    ClearTarget(OwnerComp);
+    return TryResolveGoal(OwnerComp);
 }
-
-void UBT_Task_Patrol::OnMoveCompletedHandler(FAIRequestID RequestID, EPathFollowingResult::Type Result)
+// ë™ì  ë‚´ë¹„ íƒ€ì¼ì´ ì¤€ë¹„ë˜ê¸° ì „ì—ëŠ” ì›ë³¸ ìŠ¤í”Œë¼ì¸ ì¢Œí‘œë¥¼ MoveToì— ë„˜ê¸°ì§€ ì•Šê³  ê°™ì€ êµ¬ê°„ì„ ë‹¤ì‹œ ì¡°íšŒí•œë‹¤.
+EBTNodeResult::Type UBT_Task_Patrol::TryResolveGoal(UBehaviorTreeComponent& OwnerComp)
 {
+    auto* Controller = Cast<AEnemyController>(OwnerComp.GetAIOwner());
+    auto* Enemy = Controller ? Cast<AEnemy>(Controller->GetPawn()) : nullptr;
+    auto* Patrol = Enemy ? Enemy->GetPatrol() : nullptr;
+    auto* Behavior = Controller ? Controller->GetBehaviorControl() : nullptr;
+    if (!Patrol || !Behavior || !OwnerComp.GetBlackboardComponent()) return EBTNodeResult::Failed;
+    const FVector Start = Enemy->GetNavAgentLocation();
+    float Horizon = FMath::Max(50.f,LocalGoalDistance);
+    if (const auto* Invoker = Enemy->FindComponentByClass<UNavigationInvokerComponent>())
+        Horizon = FMath::Min(Horizon,FMath::Max(50.f,Invoker->GetGenerationRadius()*.5f));
+    bool FinalWaypoint = false;
+    FVector PreferredGoal;
+    if (!Patrol->GetNavigationGoal(Start, Horizon, LastCandidate, FinalWaypoint, &PreferredGoal))
+        return EBTNodeResult::Failed;
+    auto* Nav = FNavigationSystem::GetCurrent<UNavigationSystemV1>(OwnerComp.GetWorld());
+    if (!Nav) { WaitReason = TEXT("NavigationSystemUnavailable"); return EBTNodeResult::InProgress; }
+    const ANavigationData* Data = Nav->GetNavDataForProps(Enemy->GetNavAgentPropertiesRef(),Start);
+    LastNavData = GetPathNameSafe(Data);
+    if (!Data) { WaitReason = TEXT("AgentNavDataUnavailable"); return EBTNodeResult::InProgress; }
+    const FSharedConstNavQueryFilter Filter = UNavigationQueryFilter::GetQueryFilter(*Data,Controller,Controller->GetDefaultNavigationFilterClass());
+    FNavLocation Projected;
+    const auto ResolveGoal = [&](const FVector& Goal, const FVector& Extent)
+    {
+        if (!Nav->ProjectPointToNavigation(Goal, Projected, Extent, Data, Filter))
+        {
+            WaitReason = TEXT("LocalGoalNotProjected_TileOrGeometryUnavailable");
+            return false;
+        }
 
-	
-	if (_ownerComp==nullptr) return;
+        FPathFindingQuery Query(Controller, *Data, Start, Projected.Location, Filter);
+        Query.SetAllowPartialPaths(false);
+        const FPathFindingResult Path = Nav->FindPathSync(Enemy->GetNavAgentPropertiesRef(), Query);
+        if (!Path.IsSuccessful() || !Path.Path.IsValid() || Path.Path->IsPartial())
+        {
+            WaitReason = TEXT("CompleteLocalPathUnavailable");
+            return false;
+        }
+        return true;
+    };
 
-	AEnemyController* controller = Cast<AEnemyController>(_ownerComp->GetOwner());
-	if (!controller)
-	{
-		FinishLatentTask(*_ownerComp, EBTNodeResult::Failed);
-		return;
-	}
-
-	AEnemy* selfRef = Cast<AEnemy>(controller->GetPawn());
-	UPatrolComponent* patrol = selfRef ? selfRef->GetPatrol() : nullptr;
-
-
-	
-	controller->ReceiveMoveCompleted.RemoveAll(this);
-
-	if (Result == EPathFollowingResult::Success)
-	{
-		UE_LOG(LogTemp, Display, TEXT("Patrol Success"));
-		if (patrol)
-		{
-			patrol->UpdateNextIndex();
-		}
-		FinishLatentTask(*_ownerComp, EBTNodeResult::Succeeded);
-	}
-	else
-	{
-		FinishLatentTask(*_ownerComp, EBTNodeResult::Failed);
-	}
+    // ì¢ì€ ê¸¸ì´ë‚˜ ë¯¸ìƒì„± íƒ€ì¼ì—ì„œëŠ” ì˜† ëª©í‘œë¥¼ ì¤‘ì•™ìœ¼ë¡œ í¬ê²Œ ëŒì–´ì˜¤ì§€ ì•Šê³  ê¸°ì¡´ ì¤‘ì•™ ê²½ë¡œë¥¼ ì‚¬ìš©í•œë‹¤.
+    const FVector LaneExtent(FMath::Min(ProjectionExtent.X, 95.0), FMath::Min(ProjectionExtent.Y, 95.0),
+        FMath::Min(ProjectionExtent.Z, 300.0));
+    const bool bHasLanePath = !PreferredGoal.Equals(LastCandidate) && ResolveGoal(PreferredGoal, LaneExtent);
+    if (!bHasLanePath && !ResolveGoal(LastCandidate, ProjectionExtent))
+    {
+        return EBTNodeResult::InProgress;
+    }
+    Patrol->RememberNavigationGoal(Projected.Location,FinalWaypoint);
+    Behavior->SetTargetLoc(Projected.Location);
+    if (auto* Move = Enemy->GetCharacterMovement())
+    {
+        Move->bUseControllerDesiredRotation = false;
+        Move->bOrientRotationToMovement = true;
+    }
+    // No raw fallback. Downstream MoveTo receives only a projected, reachable goal.
+    return EBTNodeResult::Succeeded;
 }
-
-void UBT_Task_Patrol::TickTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, float DeltaSeconds)
+void UBT_Task_Patrol::TickTask(UBehaviorTreeComponent& OwnerComp,uint8* NodeMemory,float DeltaSeconds)
 {
-	Super::TickTask(OwnerComp, NodeMemory, DeltaSeconds);
-
-	
-
-	AEnemyController* controller = Cast<AEnemyController>(OwnerComp.GetOwner());
-	if (!controller) { FinishLatentTask(OwnerComp, EBTNodeResult::Failed); return; }
-
-	AEnemy* selfRef = Cast<AEnemy>(controller->GetPawn());
-	if (!selfRef) return;
-
-	FVector CurrentLoc = selfRef->GetActorLocation();
-
-	// 1. ¼öµ¿ µµÂø ÆÇÁ¤
-	float Dist = FVector::Dist(CurrentLoc, _targetLocation);
-	if (Dist <= _acceptance ) // ¾à°£ÀÇ ¿ÀÂ÷ Çã¿ë
-	{
-		UPatrolComponent* patrol = selfRef->GetPatrol();
-		
-		if (patrol)
-		{
-			patrol->UpdateNextIndex();
-		}
-		UCharacterMovementComponent* Movement = selfRef->GetCharacterMovement();
-		if (Movement)
-		{
-			// ÇöÀç ¼Óµµ¸¦ 0À¸·Î ¸¸µì´Ï´Ù.
-			Movement->StopMovementImmediately();
-		}
-		// µµÂøÇßÀ¸¹Ç·Î ÅÂ½ºÅ© Á¾·á
-		FinishLatentTask(OwnerComp, EBTNodeResult::Succeeded);
-		return;
-	}
-
-	FinishLatentTask(OwnerComp, EBTNodeResult::Failed);
-	return;
-	// 2. ¹°¸®ÀûÀ¸·Î ÀÌµ¿ ÀÔ·Â (Add Movement Input)
-	FVector Direction = (_targetLocation - CurrentLoc);
-	Direction.Z = 0.0f;
-
-	if (!Direction.IsZero())
-	{
-		Direction.Normalize();
-
-		UE_LOG(LogTemp, Warning, TEXT("%s Go To Dir %f %f %f"), *(selfRef->GetName()), Direction.X, Direction.Y, Direction.Z);
-		selfRef->AddMovementInput(Direction, 1.0f);
-	}
+    WaitElapsed += FMath::Max(0.f,DeltaSeconds);
+    RetryElapsed += FMath::Max(0.f,DeltaSeconds);
+    if (RetryElapsed < FMath::Max(.1f,RetryInterval)) return;
+    RetryElapsed = 0.f;
+    const auto Result = TryResolveGoal(OwnerComp);
+    if (Result != EBTNodeResult::InProgress) { FinishLatentTask(OwnerComp,Result); return; }
+    if (WaitElapsed >= FMath::Max(.5f,NavigationWaitTimeout))
+    {
+        UE_LOG(LogTemp,Warning,TEXT("Patrol navigation wait timed out: AI=%s reason=%s candidate=%s wait=%.1fs nav=%s buildOrLocked=%d. Waypoint retained; no raw goal published."),
+            *GetNameSafe(OwnerComp.GetAIOwner()),*WaitReason,*LastCandidate.ToCompactString(),WaitElapsed,*LastNavData,UNavigationSystemV1::IsNavigationBeingBuiltOrLocked(OwnerComp.GetWorld()));
+        ClearTarget(OwnerComp);
+        FinishLatentTask(OwnerComp,EBTNodeResult::Failed);
+    }
+}
+EBTNodeResult::Type UBT_Task_Patrol::AbortTask(UBehaviorTreeComponent& OwnerComp,uint8* NodeMemory)
+{
+    ClearTarget(OwnerComp);
+    WaitElapsed = RetryElapsed = 0.f;
+    return EBTNodeResult::Aborted;
 }

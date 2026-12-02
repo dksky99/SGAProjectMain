@@ -55,4 +55,5 @@ protected:
 
 	bool _isLanding = true;
 	bool _isEscapeEnabled = false;
+	bool bTakeOffStarted = false;
 };

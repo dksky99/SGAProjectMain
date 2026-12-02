@@ -53,7 +53,7 @@ void UBT_Service_Enemy_InBattle::TickNode(UBehaviorTreeComponent& OwnerComp, uin
 	bool bIsFacingMe = false;
 	bool bIsAimingMe = false;
 	//타겟이 시선을 가지지 못한다면 패스
-	if (targetable->GetTargetLook(targetEye, targetLook) )
+	if (targetable && targetable->GetTargetLook(targetEye, targetLook))
 	{
 
 		bIsFacingMe = UAIActingHelperLibrary::IsFacingTarget_WithAngle(selfRef->GetActorLocation(), targetEye, targetLook, angle, _isTargetLookAngle);

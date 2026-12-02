@@ -26,6 +26,7 @@ public:
 	virtual bool CheckAbleTryNear(AActor* target) override;
 	virtual bool CheckAbleTryMiddle(AActor* target) override;
 	virtual bool TryNear(AActor* target)   override;
+    virtual bool IsNearAttackRanged() const override { return true; }
 	virtual bool TryMiddle(AActor* target) override;
 	virtual bool TryFar(AActor* target)    override;
 
@@ -43,12 +44,11 @@ public:
 
 	bool CalculateLaunchDirectionWithTime(const FVector& Start, const FVector& Target, float Speed, FVector& OutLaunchVelocity, float& OutFlightTime);
 
-
-	virtual void ResetUnit() override;
-
 protected:
 
 	virtual void PartInit() override;
+    // 산성 발사에 남아 있는 예약은 공통 풀 초기화에서 이 유닛의 정리 루틴으로 회수한다.
+    virtual void ResetPooledUnitState() override;
 
 	void SpitReady() { _isSpitReady = true; }
 

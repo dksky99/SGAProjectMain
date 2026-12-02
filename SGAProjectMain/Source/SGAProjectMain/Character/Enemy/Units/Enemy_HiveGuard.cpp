@@ -36,32 +36,18 @@ bool AEnemy_HiveGuard::TryMiddle(AActor* target)
 }
 
 
+// 가드 몽타주가 실제로 시작된 경우에만 후속 가드 상태를 준비한다.
 bool AEnemy_HiveGuard::StartGuard()
 {
-    if (_reservedFunction.IsBound())
-        _reservedFunction.Unbind();
-    _reservedFunction.BindUObject(this, &AEnemy_HiveGuard::GuardContinue);
-
-    UCharacterAnimInstance* anim = Cast<UCharacterAnimInstance>(GetMesh()->GetAnimInstance());
-
-
-    if (_guardMontage == nullptr)
-        return false;
-    if (anim == nullptr)
-        return false;
-    if (_stateComp->ActionBegin() == false)
-        return false;
-
-
-
-    const float Duration = anim->PlayAnimMontage(_guardMontage);
-
-    return true;
+    return StartMontageAction(_guardMontage,
+        FReservedFunctionDelegate::CreateUObject(this, &AEnemy_HiveGuard::GuardContinue));
 }
 
 void AEnemy_HiveGuard::GuardContinue()
 {
-    if (_behaviorControlComponent->GetIsTargetAimingMe() == false)
+    // The aiming flag can outlive a target. Let the montage finish when there is no target to guard against.
+    AEnemyController* AIController = Cast<AEnemyController>(GetController());
+    if (!AIController || !AIController->GetCurTargetActor() || !_behaviorControlComponent->GetIsTargetAimingMe())
         return;
     UCharacterAnimInstance* anim = Cast<UCharacterAnimInstance>(GetMesh()->GetAnimInstance());
 

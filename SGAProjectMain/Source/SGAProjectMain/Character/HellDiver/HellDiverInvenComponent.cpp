@@ -135,11 +135,11 @@ bool UHellDiverInvenComponent::CanSwitchGun(int32 index)
 	if (index > 2 || index < 0)
 		return false;
 
-	if (_gunSlot[index] == nullptr)
+	if (!_gunSlot.IsValidIndex(index) || !IsValid(_gunSlot[index]))
 		return false;
 
 	UCGameInstance* GI = Cast<UCGameInstance>(GetWorld()->GetGameInstance());
-	if (GI->GetGamePhase() != EGamePhase::InMission)
+	if (!GI || GI->GetGamePhase() != EGamePhase::InMission)
 		return false;
 
 	return true;
@@ -221,7 +221,7 @@ void UHellDiverInvenComponent::PutBackWeapon(AGunBase* gun)
 
 void UHellDiverInvenComponent::PutBackMainWeapon()
 {
-	if (!_hellDiver)
+	if (!_hellDiver || !IsValid(_gunSlot[0]))
 	{
 		return;
 	}
@@ -246,7 +246,7 @@ void UHellDiverInvenComponent::PutBackMainWeapon()
 
 void UHellDiverInvenComponent::PutBackSubWeapon()
 {
-	if (!_hellDiver)
+	if (!_hellDiver || !IsValid(_gunSlot[1]))
 	{
 		return;
 	}
@@ -272,7 +272,7 @@ void UHellDiverInvenComponent::PutBackSubWeapon()
 
 void UHellDiverInvenComponent::PutBackSupportWeapon()
 {
-	if (!_hellDiver)
+	if (!_hellDiver || !IsValid(_gunSlot[2]))
 	{
 		return;
 	}

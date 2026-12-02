@@ -9,23 +9,16 @@ AEnemy_Spewer::AEnemy_Spewer(const FObjectInitializer& ObjectInitializer) :Super
 	_errorDegree = 15.0f;
 }
 
-FUnitPartStat* AEnemy_Spewer::GetHittedPartStat(EBodyPart part, const UPrimitiveComponent* OverlappedComponent, FVector hitLoc)
+// 스퓨어의 머리 아래쪽을 맞혔을 때 해당 부위에 두 번째 레이어가 있으면 그 레이어로 피해를 보낸다.
+FUnitPartStat* AEnemy_Spewer::GetHittedPartStat(EBodyPart Part, const UPrimitiveComponent* Collider, FVector HitLocation)
 {
+    auto* Data = _statComponent->GetPartData(Part);
+    if (!Data)
+        return nullptr;
 
-	auto datas = _statComponent->GetPartData(part);
-	if (datas == nullptr)
-		return nullptr;
-	//스퓨어는 헤드가 머리와 입으로나뉘어있다.
-	if (part == EBodyPart::Head)
-	{
-		FVector location=OverlappedComponent->GetComponentLocation();
-		if(hitLoc.Z>=location.Z)
-			return &datas->PartStats[0];
-		else
-			return &datas->PartStats[1];
-	}
-
-	return &datas->PartStats[0];
+    const bool bLowerHit = Collider && GetActorTransform().InverseTransformVectorNoScale(HitLocation - Collider->GetComponentLocation()).Z < 0.f;
+    const int32 Index = Part == EBodyPart::Head && bLowerHit && Data->PartStats.IsValidIndex(1) ? 1 : 0;
+    return &Data->PartStats[Index];
 }
 
 bool AEnemy_Spewer::CheckAbleTryNear(AActor* target)

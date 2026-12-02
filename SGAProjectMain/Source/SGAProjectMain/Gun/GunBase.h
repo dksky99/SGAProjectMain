@@ -66,7 +66,10 @@ public:
 	void ApplyFireRecoil(); // 사격에 따른 반동
 	float GetRecoilMultiplier(); // 상태에 따른 반동 정도
 
-	FHitResult GetHitResult(ECollisionChannel TraceChannel);
+	FRotator GetRecoilRotator() { return _recoilToRecover; }
+
+	FHitResult GetHitResult(ECollisionChannel TraceChannel, bool bIncludeSpread = true);
+	float GetSpreadHalfAngle(bool bAiming) const;
 
 	void ChangeFireMode();
 	void ChangeTacticalLightMode();
@@ -127,10 +130,23 @@ protected:
 	UPROPERTY(VisibleInstanceOnly, Category = "Game/GunData")
 	FGunData _gunData;
 
+	UPROPERTY(EditDefaultsOnly, Category = "AI Hearing", meta = (ClampMin = "0.0"))
+	float GunshotHearingLoudness = 3.2f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "AI Hearing", meta = (ClampMin = "0.0", Units = "cm"))
+	float GunshotHearingMaxDistance = 3000.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Audio|Gunshot")
+	TObjectPtr<class USoundBase> GunshotSound;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Audio|Gunshot")
+	TObjectPtr<class USoundAttenuation> GunshotSoundAttenuation;
+
 	UPROPERTY(EditAnywhere, Category = "Game/Gun")
 	int32 _gunID; // gunData 초기화용
 
 	bool _isActive = false;
+	float ShotSpreadBloom = 0.f;
 
 	FRotator _recoilToRecover = FRotator::ZeroRotator;
 	// 반동 정도 조절을 위한 수치 -> 테스트 필요

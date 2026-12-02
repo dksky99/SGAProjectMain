@@ -7,6 +7,9 @@
 #include "ProneUnifiedAssets.h"
 
 #include "AnimGraphNode_LayeredBoneBlend.h"
+#include "AnimGraphNode_TransitionResult.h"
+#include "AnimStateTransitionNode.h"
+#include "Kismet/KismetMathLibrary.h"
 #include "AnimGraphNode_TwoBoneIK.h"
 #include "AnimGraphNode_ControlRig.h"
 #include "AnimGraphNode_Root.h"
@@ -358,6 +361,133 @@ namespace CharacterAnimationAudit
             Messages.Add(MakeShared<FJsonValueString>(Message->ToText().ToString()));
         Result->SetArrayField(TEXT("compile_messages"), Messages);
         return CompilerLog.NumErrors == 0 && Blueprint->Status != BS_Error;
+    }
+
+    bool FixDodgeGraph(UBlueprint* Blueprint, FObject Result, TFunctionRef<bool()> WriteCheckpoint)
+    {
+        const auto Fail = [&Result](const FString& Reason)
+        {
+            Result->SetStringField(TEXT("error"), Reason);
+            return false;
+        };
+        if (!Blueprint || Blueprint->GetOutermost()->GetName() != MainBlueprint || !Blueprint->ParentClass)
+            return Fail(TEXT("Could not resolve MK5 and its native parent class."));
+
+        struct FRule
+        {
+            const TCHAR* Guid;
+            const TCHAR* Variable;
+            int32 ExpectedNodes;
+            bool bNegate;
+        };
+        // Update only the rules checked in the saved MK5. Keep the existing
+        // state machine and every linked directional animation layer.
+        const FRule Rules[] = {
+            {TEXT("2E13034041DA2D608FDE07AD4F409466"), TEXT("_isRolling"), 1, false}, // DodgeSources -> selector
+            {TEXT("05622FD94A57F2834DD696ABF8F970D4"), TEXT("_isRolling"), 1, true},  // Regular jump entry
+            {TEXT("1DEA37C04771C6653F70438E3968CF8D"), TEXT("_bIsJumping"), 1, true}, // Start -> loop at apex
+            {TEXT("3374147C49E87ADC622BCF88900F55B6"), TEXT("_bIsOnAir"), 3, true},  // Loop -> end at contact
+            {TEXT("58CC1E834215D8AF563463BED46B65E6"), TEXT("_isRolling"), 3, true},  // End -> prone
+            {TEXT("EC4F16E54D18785375A500A2C31C6116"), TEXT("_isRolling"), 3, true},  // Interrupted dodge exit
+        };
+
+        TMap<FGuid, UEdGraphNode*> Nodes;
+        TArray<UEdGraph*> Graphs;
+        Blueprint->GetAllGraphs(Graphs);
+        for (const UEdGraph* Graph : Graphs)
+            for (UEdGraphNode* Node : Graph->Nodes)
+                if (Node)
+                    Nodes.Add(Node->NodeGuid, Node);
+
+        const auto FindNode = [&Nodes](const TCHAR* GuidString)
+        {
+            FGuid Guid;
+            return FGuid::Parse(GuidString, Guid) ? Nodes.FindRef(Guid) : nullptr;
+        };
+        auto* Blend = Cast<UAnimGraphNode_LayeredBoneBlend>(FindNode(TEXT("FE8DB880478770FE94046B97A8409BCB")));
+        auto* Weight = Blend ? Blend->FindPin(TEXT("BlendWeights_0"), EGPD_Input) : nullptr;
+        UFunction* WeightFunction = Blueprint->ParentClass->FindFunctionByName(TEXT("GetDodgeUpperBodyBlendWeight"));
+        UFunction* NotFunction = UKismetMathLibrary::StaticClass()->FindFunctionByName(
+            GET_FUNCTION_NAME_CHECKED(UKismetMathLibrary, Not_PreBool));
+        if (!Weight || !Weight->LinkedTo.IsEmpty() || !WeightFunction || !NotFunction)
+            return Fail(FString::Printf(TEXT("Expected an unconnected UpperBody weight (%d) and native functions for blend (%d) and NOT (%d)."),
+                Weight && Weight->LinkedTo.IsEmpty(), WeightFunction != nullptr, NotFunction != nullptr));
+        struct FRuleGraph
+        {
+            UAnimStateTransitionNode* Transition;
+            UAnimGraphNode_TransitionResult* ResultNode;
+            FBoolProperty* Property;
+        };
+        TArray<FRuleGraph> RuleGraphs;
+        for (const FRule& Rule : Rules)
+        {
+            auto* Transition = Cast<UAnimStateTransitionNode>(FindNode(Rule.Guid));
+            UEdGraph* Graph = Transition ? Transition->BoundGraph : nullptr;
+            if (!Graph || Graph->Nodes.Num() != Rule.ExpectedNodes)
+                return Fail(FString::Printf(TEXT("Rule %s has %d nodes, expected %d."), Rule.Guid,
+                    Graph ? Graph->Nodes.Num() : -1, Rule.ExpectedNodes));
+            UAnimGraphNode_TransitionResult* ResultNode = nullptr;
+            for (UEdGraphNode* Node : Graph->Nodes)
+            {
+                if (auto* Candidate = Cast<UAnimGraphNode_TransitionResult>(Node))
+                    ResultNode = Candidate;
+            }
+            auto* Property = FindFProperty<FBoolProperty>(Blueprint->ParentClass, Rule.Variable);
+            if (!ResultNode || !ResultNode->FindPin(TEXT("bCanEnterTransition"), EGPD_Input) || !Property)
+                return Fail(FString::Printf(TEXT("Rule %s has no transition result or boolean property %s."),
+                    Rule.Guid, Rule.Variable));
+            RuleGraphs.Add({Transition, ResultNode, Property});
+        }
+
+        const auto AddCall = [](UEdGraph& Graph, UFunction* Function, int32 X, int32 Y, bool bSelfContext)
+        {
+            FGraphNodeCreator<UK2Node_CallFunction> Creator(Graph);
+            auto* Call = Creator.CreateNode(false);
+            Call->SetFromFunction(Function);
+            if (bSelfContext)
+                Call->FunctionReference.SetSelfMember(Function->GetFName());
+            Call->NodePosX = X;
+            Call->NodePosY = Y;
+            Creator.Finalize();
+            return Call;
+        };
+
+        auto* WeightCall = AddCall(*Blend->GetGraph(), WeightFunction, Blend->NodePosX - 340, Blend->NodePosY + 180, true);
+        if (!Blend->GetGraph()->GetSchema()->TryCreateConnection(WeightCall->GetReturnValuePin(), Weight))
+            return Fail(TEXT("Could not link the UpperBody weight function to the layer mask."));
+
+        for (int32 I = 0; I < RuleGraphs.Num(); ++I)
+        {
+            const auto& RuleGraph = RuleGraphs[I];
+            UEdGraph* Graph = RuleGraph.Transition->BoundGraph;
+            UEdGraphPin* Condition = RuleGraph.ResultNode->FindPin(TEXT("bCanEnterTransition"), EGPD_Input);
+            TArray<UEdGraphNode*> PreviousNodes;
+            for (UEdGraphNode* Node : Graph->Nodes)
+                if (Node != RuleGraph.ResultNode)
+                    PreviousNodes.Add(Node);
+            for (UEdGraphNode* Node : PreviousNodes)
+                Node->DestroyNode();
+            FGraphNodeCreator<UK2Node_VariableGet> Creator(*Graph);
+            auto* Getter = Creator.CreateNode(false);
+            Getter->SetFromProperty(RuleGraph.Property, true, Blueprint->ParentClass);
+            Getter->NodePosX = RuleGraph.ResultNode->NodePosX - (Rules[I].bNegate ? 450 : 230);
+            Getter->NodePosY = RuleGraph.ResultNode->NodePosY;
+            Creator.Finalize();
+            UEdGraphPin* Value = Getter->GetValuePin();
+            if (Rules[I].bNegate)
+            {
+                auto* Not = AddCall(*Graph, NotFunction, RuleGraph.ResultNode->NodePosX - 230,
+                    RuleGraph.ResultNode->NodePosY, false);
+                if (!Graph->GetSchema()->TryCreateConnection(Value, Not->FindPin(TEXT("A"), EGPD_Input)))
+                    return Fail(FString::Printf(TEXT("Could not link %s to NOT in rule %s."), Rules[I].Variable, Rules[I].Guid));
+                Value = Not->GetReturnValuePin();
+            }
+            if (!Graph->GetSchema()->TryCreateConnection(Value, Condition))
+                return Fail(FString::Printf(TEXT("Could not link %s to transition result in rule %s."), Rules[I].Variable, Rules[I].Guid));
+            RuleGraph.Transition->bAutomaticRuleBasedOnSequencePlayerInState = false;
+        }
+        Result->SetNumberField(TEXT("dodge_rules_changed"), RuleGraphs.Num());
+        return CompileForAudit(Blueprint, Result) && SaveStagedBlueprint(Blueprint, Result, WriteCheckpoint);
     }
 
     bool FixLayerGraph(const TMap<FString, UBlueprint*>& Loaded, FObject Result, TFunctionRef<bool()> WriteCheckpoint)
@@ -752,6 +882,7 @@ UCharacterAnimationAuditCommandlet::UCharacterAnimationAuditCommandlet()
     LogToConsole = true;
 }
 
+// 캐릭터와 애님 그래프의 연결을 에디터에서 조사해 회피 및 프론 에셋의 검증 근거를 남긴다.
 int32 UCharacterAnimationAuditCommandlet::Main(const FString& Params)
 {
     using namespace CharacterAnimationAudit;
@@ -762,6 +893,7 @@ int32 UCharacterAnimationAuditCommandlet::Main(const FString& Params)
     const bool bFixAimGraph = FParse::Param(*Params, TEXT("FixAimGraph"));
     const bool bFix = bFixAimGraph || FParse::Param(*Params, TEXT("FixLeftHandIK"));
     const bool bFixLayerGraph = FParse::Param(*Params, TEXT("FixLayerGraph"));
+    const bool bFixDodgeGraph = FParse::Param(*Params, TEXT("FixDodgeGraph"));
     const bool bVerifyPlayback = FParse::Param(*Params, TEXT("VerifyPlayback"));
     const bool bVerifyProneAnchor = FParse::Param(*Params, TEXT("VerifyProneAnchor"));
     const bool bVerifyProneRoll = FParse::Param(*Params, TEXT("VerifyProneRoll"));
@@ -855,6 +987,18 @@ int32 UCharacterAnimationAuditCommandlet::Main(const FString& Params)
         Report->SetObjectField(TEXT("patch"), Patch);
         Report->SetStringField(TEXT("phase"), TEXT("patch_in_progress"));
         if (!FixLeftHandIK(MainBP, Patch, bFixAimGraph, WriteCheckpoint)) ++Failures;
+    }
+    if (bFixDodgeGraph)
+    {
+        FObject Patch = MakeShared<FJsonObject>();
+        Report->SetObjectField(TEXT("dodge_patch"), Patch);
+        if (!CharacterAnimationAudit::FixDodgeGraph(MainBP, Patch, WriteCheckpoint))
+        {
+            ++Failures;
+            FString Reason;
+            Patch->TryGetStringField(TEXT("error"), Reason);
+            UE_LOG(LogTemp, Error, TEXT("Dodge graph staging failed. %s"), *Reason);
+        }
     }
     if (bFixLayerGraph)
     {

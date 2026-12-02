@@ -32,7 +32,7 @@ public:
 
 	//파트의 현재체력
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	int32 _curHP = 100;
+	float _curHP = 100.f;
 	//파트의 최대체력
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	int32 _partHP = 100;
@@ -94,6 +94,7 @@ public:
 
 
 UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
+// 풀 재사용 시 피해 레이어를 그대로 복구해 부위 파괴 신호를 다시 연결하는 비용과 누락을 줄인다.
 class SGAPROJECTMAIN_API UStatComponent : public UActorComponent
 {
 	GENERATED_BODY()
@@ -120,6 +121,7 @@ public:
 	float GetBattleSpeed() { return _battleMovementSpeed; }
 	virtual float GetCurStateSpeed();
 	void ChangeSpeed(float speed);
+	void SetMovementSlowed(bool bSlowed);
 
 	// 포인트 데미지(부위별) 핸들러 : takeDamage에 커스텀 이벤트 방식으로 가기때문에 일단 주석처리
 	//UFUNCTION()
@@ -133,6 +135,7 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Game/Stat")
 	void StartRegen();
+	void RestoreDamagedParts();
 	
 	FUnitPartStat* GetCoreStat() ;
 	FUnitPartStat* GetPartStat(EBodyPart part);
@@ -153,6 +156,8 @@ public:
 	
 	void ProcessDamage(FUnitPartStat* part, const struct FCDamageEvent* damageEvent, EDamageType damageType);
 private:
+	TOptional<float> UnslowedWalkSpeed;
+	bool bMovementSlowed = false;
 	// 실제 HP 차감 및 이벤트 브로드캐스트
 
 protected:

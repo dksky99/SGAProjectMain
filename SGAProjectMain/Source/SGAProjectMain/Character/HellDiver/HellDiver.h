@@ -17,6 +17,7 @@ DECLARE_MULTICAST_DELEGATE_TwoParams(FGrenadeChanged, int32, int32);
 // 
 //
 UCLASS()
+// 회피 방향과 착지 단계의 수명은 Pawn이 소유해 입력과 애니메이션이 같은 경계를 읽는다.
 class SGAPROJECTMAIN_API AHellDiver : public ACharacterBase
 {
 	GENERATED_BODY()
@@ -37,9 +38,13 @@ public:
 
 	// 투척물
 	void EquipGrenade();
-	void EquipStratagem();
+	void EquipStratagem(TOptional<EWeaponType> PreviousWeapon = {});
 
-	void OnThrowReleased();
+	void OnHeldGrenadeExpired(class ATimedGrenadeBase* Grenade);
+    bool HandleThrowNotify(USkeletalMeshComponent* Mesh, UAnimSequenceBase* Animation,
+        const struct FAnimNotifyEventReference& EventReference, bool bRelease);
+	virtual void ActionEnd() override;
+	bool IsThrowInProgress() const { return ThrowMontageInstanceId != INDEX_NONE; }
 	void StartThrowPreview();
 	void StopThrowPreview();
 	UFUNCTION()
@@ -62,6 +67,9 @@ public:
 
 	void Rolling();
 	void FinishRolling();
+    FVector GetDodgeDirection() const { return DodgeDirection; }
+    float GetDodgeFacingYaw() const { return DodgeFacingYaw; }
+    bool HasDodgeLanded() const { return bDodgeLanded; }
 
 	void Standing();
 	void Sprinting();
@@ -110,11 +118,13 @@ private:
     void OnWeaponChangeEnded(UAnimMontage* Montage, bool bInterrupted, uint32 RequestId, bool bEquipping);
     bool PlayWeaponChangePhase(bool bEquipping, uint32 RequestId);
     bool CommitWeaponChange(int32 Index);
-    UAnimSequenceBase* GetWeaponChangeAnimation(int32 Index, bool bEquipping) const;
-    UAnimMontage* PlayChangeAnimation(UAnimSequenceBase* Sequence, FName Slot);
+	UAnimMontage* GetWeaponChangeAnimation(int32 Index, bool bEquipping) const;
+    UAnimMontage* PlayChangeAnimation(UAnimMontage* Sequence, FName Slot);
 public:
 
+	void ReportMovementNoise(bool bLanding);
 	virtual void Landed(const FHitResult& Hit) override;
+	virtual void OnMovementModeChanged(EMovementMode PreviousMovementMode, uint8 PreviousCustomMode) override;
 
 	void SoftLanding();
 	void HardLanding();
@@ -149,6 +159,8 @@ public:
 
 protected:
 
+    bool StartDodge(const FVector2D& MoveInput);
+
 	virtual void PossessedBy(AController* NewController) override;
 
 	virtual void UnPossessed() override;
@@ -173,6 +185,16 @@ protected:
 	virtual void OnPostSwitchGun(class AGunBase* newGun) {};
 
 private:
+    void ClearDodge();
+    FVector DodgeDirection = FVector::ZeroVector;
+    float DodgeFacingYaw = 0.f;
+    double DodgeStartMeshZ = 0.;
+    float DodgeCollisionBlendElapsed = 0.f;
+    bool bDodgeLanded = false;
+    bool bDodgeSavedControllerYaw = false;
+    bool bDodgeSavedDesiredRotation = false;
+    bool bDodgeSavedOrientToMovement = false;
+
 	void ClearThrowSpline(); 
 	void DrawThrowSplineMeshes();
 	void UpdateRotationSettings();
@@ -251,7 +273,7 @@ protected:
 	class UStimPackComponent* _stimPackComponent;
 	
 
-	int32 _lastState = 0;
+	int32 _lastState = INDEX_NONE;
 
 	// 생성된 메쉬 저장용
 	UPROPERTY()
@@ -290,20 +312,50 @@ protected:
 	class UUnitAttackDataAsset* _twoHandedMelee;
 
 private:
+	UPROPERTY(EditDefaultsOnly, Category = "Audio|Movement")
+	TObjectPtr<class USoundBase> FootstepSound;
 
-	UPROPERTY(EditDefaultsOnly, Category = "Game/Animation/WeaponChange")
-	TSoftObjectPtr<UAnimSequenceBase> _rifleEquipAnimation = TSoftObjectPtr<UAnimSequenceBase>(FSoftObjectPath(TEXT("/Game/Blueprints/HellDiver/Animation/Retargeted_Anim/MM_Rifle_Equip_Retargeted.MM_Rifle_Equip_Retargeted")));
-	UPROPERTY(EditDefaultsOnly, Category = "Game/Animation/WeaponChange")
-	TSoftObjectPtr<UAnimSequenceBase> _rifleUnequipAnimation = TSoftObjectPtr<UAnimSequenceBase>(FSoftObjectPath(TEXT("/Game/Blueprints/HellDiver/Animation/Retargeted_Anim/MM_Rifle_Unequip_Retargeted.MM_Rifle_Unequip_Retargeted")));
-	UPROPERTY(EditDefaultsOnly, Category = "Game/Animation/WeaponChange")
-	TSoftObjectPtr<UAnimSequenceBase> _pistolEquipAnimation = TSoftObjectPtr<UAnimSequenceBase>(FSoftObjectPath(TEXT("/Game/Blueprints/HellDiver/Animation/Retargeted_Anim/MM_Pistol_Equip_Retargeted.MM_Pistol_Equip_Retargeted")));
-	UPROPERTY(EditDefaultsOnly, Category = "Game/Animation/WeaponChange")
-	TSoftObjectPtr<UAnimSequenceBase> _pistolUnequipAnimation = TSoftObjectPtr<UAnimSequenceBase>(FSoftObjectPath(TEXT("/Game/Blueprints/HellDiver/Animation/Retargeted_Anim/MM_Pistol_Unequip_Retargeted.MM_Pistol_Unequip_Retargeted")));
+	UPROPERTY(EditDefaultsOnly, Category = "Audio|Movement")
+	TObjectPtr<class USoundBase> LandingSound;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Audio|Movement")
+	TObjectPtr<class USoundAttenuation> MovementSoundAttenuation;
+
+	double LastFootstepNoiseTime = -1.0;
+	bool bAwaitingLandingNoise = false;
+	void ReportLandingNoise(float DownwardSpeed);
+
+	bool LoadGrenadeInHand();
+	void ConsumeGrenade();
+	void RestoreAfterThrow(EWeaponType ReleasedWeapon);
+	void OnThrowReleased();
+    void OnThrowMontageEnded(UAnimMontage* Montage, bool bInterrupted, int32 InstanceId);
+    void FinishThrow(bool bStopMontage, bool bRestoreEquipment = true);
+    void CleanupHeldThrow(bool bDropLitGrenade);
+    FVector GetThrowDirection() const;
+    TWeakObjectPtr<UAnimInstance> ThrowMontageHost;
+    TWeakObjectPtr<AThrowable> PendingThrowable;
+    int32 ThrowMontageInstanceId = INDEX_NONE;
+    int32 HeldStratagemSlot = INDEX_NONE;
+	EWeaponType ReleasedThrowable = EWeaponType::None;
+	EWeaponType StratagemReturnWeapon = EWeaponType::None;
+
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Animation/WeaponChange", meta = (AllowPrivateAccess = "true"))
+	TSoftObjectPtr<UAnimMontage> _rifleEquipMontage;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Animation/WeaponChange", meta = (AllowPrivateAccess = "true"))
+	TSoftObjectPtr<UAnimMontage> _rifleUnequipMontage; 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Animation/WeaponChange", meta = (AllowPrivateAccess = "true"))
+	TSoftObjectPtr<UAnimMontage> _pistolEquipMontage; 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly,  Category = "Game/Animation/WeaponChange", meta = (AllowPrivateAccess = "true"))
+	TSoftObjectPtr<UAnimMontage> _pistolUnequipMontage;  
+	
 	int32 _pendingSwitchIndex = INDEX_NONE;
 	uint32 _playingMotionChangeId = 0;
 	uint32 _playingWeaponChangeId = 0;
 
 	UPROPERTY(Transient) UAnimMontage* _weaponChangeMontage = nullptr;
+    int32 _weaponChangeMontageInstanceId = INDEX_NONE;
 	TWeakObjectPtr<UAnimInstance> _changeAnimationHost;
 	TWeakObjectPtr<AGunBase> _pendingSwitchGun;
 

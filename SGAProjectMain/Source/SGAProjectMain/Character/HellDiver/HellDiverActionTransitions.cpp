@@ -10,7 +10,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Engine/SkeletalMesh.h"
 
-UAnimMontage* AHellDiver::PlayChangeAnimation(UAnimSequenceBase* Sequence, FName Slot)
+UAnimMontage* AHellDiver::PlayChangeAnimation(UAnimMontage* Sequence, FName Slot)
 {
     UAnimInstance* Anim = GetMesh() ? GetMesh()->GetAnimInstance() : nullptr;
     USkeleton* Skeleton = GetMesh() && GetMesh()->GetSkeletalMeshAsset() ? GetMesh()->GetSkeletalMeshAsset()->GetSkeleton() : nullptr;
@@ -25,7 +25,7 @@ UAnimMontage* AHellDiver::PlayChangeAnimation(UAnimSequenceBase* Sequence, FName
     }
     _changeAnimationHost = Anim;
     // Existing sequence properties also accept authored montage assets.
-    if (UAnimMontage* Montage = Cast<UAnimMontage>(Sequence))
+    if (UAnimMontage* Montage =Sequence)
     {
         if (!Montage->IsValidSlot(Slot)) return nullptr;
         return Anim->Montage_Play(Montage) > 0.f ? Montage : nullptr;
@@ -42,24 +42,40 @@ void AHellDiver::PrepareMotionChange()
     if (!_changeAnimationHost.IsValid()) _stateComponent->FinishMotionChange(_playingMotionChangeId);
 }
 
-UAnimSequenceBase* AHellDiver::GetWeaponChangeAnimation(int32 Index, bool bEquipping) const
+UAnimMontage* AHellDiver::GetWeaponChangeAnimation(int32 Index, bool bEquipping) const
 {
-    return (Index == 1 ? (bEquipping ? _pistolEquipAnimation : _pistolUnequipAnimation)
-        : (bEquipping ? _rifleEquipAnimation : _rifleUnequipAnimation)).LoadSynchronous();
+    return (Index == 1 ? (bEquipping ? _pistolEquipMontage : _pistolUnequipMontage)
+        : (bEquipping ? _rifleEquipMontage : _rifleUnequipMontage)).LoadSynchronous();
 }
 
 void AHellDiver::SwitchGun(int32 Index)
 {
-    if (!_stateComponent->CanStartExclusiveAction() || !_invenComponent->CanSwitchGun(Index)) return;
+    if (IsThrowInProgress() || _stateComponent->IsCheckingMap() || _stateComponent->IsInputtingStratagem()
+        || _stateComponent->IsCookingGrenade() || !_stateComponent->CanStartExclusiveAction()
+        || !_invenComponent->CanSwitchGun(Index)) return;
+    AGunBase* const RequestedGun = _invenComponent->GetGunInSlot(Index);
     if (_stateComponent->GetWeaponState() == EWeaponType::Gun
-        && _invenComponent->GetEquippedGun() == _invenComponent->GetGunInSlot(Index)) return;
+        && _invenComponent->GetEquippedGun() == RequestedGun)
+    {
+        // 같은 총을 이미 들고 있어도 장비 인덱스나 연결된 레이어가 어긋나면 다시 맞춘다.
+        const TSubclassOf<UCharacterAnimLayerInstance> ExpectedLayer = Index == 1 ? _pistolAnimLayer : _rifleAnimLayer;
+        const bool bNeedsLayer = ExpectedLayer && GetMesh()
+            && !GetMesh()->GetLinkedAnimLayerInstanceByClass(ExpectedLayer);
+        if (_stateComponent->GetEquipIndex() != Index || bNeedsLayer)
+        {
+            _stateComponent->SetEquipIndex(Index);
+            EquipGun(Index);
+            SaveLastState(Index);
+        }
+        return;
+    }
     // Validate both phases before changing inventory or acquiring a lock.
     if (!GetWeaponChangeAnimation(Index, true)
         || (_stateComponent->GetWeaponState() == EWeaponType::Gun
             && !GetWeaponChangeAnimation(_stateComponent->GetEquipIndex(), false))) return;
     if (!_stateComponent->BeginWeaponChange()) return;
     _pendingSwitchIndex = Index;
-    _pendingSwitchGun = _invenComponent->GetGunInSlot(Index);
+    _pendingSwitchGun = RequestedGun;
     _playingWeaponChangeId = _stateComponent->GetWeaponChangeId();
     if (AGunBase* Gun = _invenComponent->GetEquippedGun(); IsValid(Gun))
     {
@@ -77,14 +93,24 @@ void AHellDiver::SwitchGun(int32 Index)
     _pendingSwitchGun.Reset();
 }
 
+// 무기 내리기와 들기 단계를 해당 재생 인스턴스에 묶어 블렌드아웃 중에도 정상 종료까지 기다린다.
 bool AHellDiver::PlayWeaponChangePhase(bool bEquipping, uint32 RequestId)
 {
     const int32 Index = bEquipping ? _pendingSwitchIndex : _stateComponent->GetEquipIndex();
     _weaponChangeMontage = PlayChangeAnimation(GetWeaponChangeAnimation(Index, bEquipping), TEXT("UpperBody"));
-    if (!_weaponChangeMontage) return false;
+    UAnimInstance* Anim = _changeAnimationHost.Get();
+    const FAnimMontageInstance* Instance = Anim && _weaponChangeMontage
+        ? Anim->GetActiveInstanceForMontage(_weaponChangeMontage) : nullptr;
+    if (!Instance)
+    {
+        _weaponChangeMontage = nullptr;
+        _weaponChangeMontageInstanceId = INDEX_NONE;
+        return false;
+    }
+    _weaponChangeMontageInstanceId = Instance->GetInstanceID();
     FOnMontageEnded End;
     End.BindUObject(this, &AHellDiver::OnWeaponChangeEnded, RequestId, bEquipping);
-    _changeAnimationHost->Montage_SetEndDelegate(End, _weaponChangeMontage);
+    Anim->Montage_SetEndDelegate(End, _weaponChangeMontage);
     return true;
 }
 
@@ -93,6 +119,7 @@ void AHellDiver::OnWeaponChangeEnded(UAnimMontage* Montage, bool bInterrupted, u
     if (RequestId != _playingWeaponChangeId || Montage != _weaponChangeMontage
         || RequestId != _stateComponent->GetWeaponChangeId() || !_stateComponent->IsWeaponChanging()) return;
     _weaponChangeMontage = nullptr;
+    _weaponChangeMontageInstanceId = INDEX_NONE;
     if (!bInterrupted && !bEquipping && _stateComponent->IsActionable()
         && CommitWeaponChange(_pendingSwitchIndex) && PlayWeaponChangePhase(true, RequestId)) return;
     _stateComponent->FinishWeaponChange(RequestId);
@@ -102,28 +129,40 @@ void AHellDiver::OnWeaponChangeEnded(UAnimMontage* Montage, bool bInterrupted, u
 
 void AHellDiver::UpdateAnimationChanges()
 {
+    if (IsThrowInProgress())
+    {
+        UAnimInstance* Host = ThrowMontageHost.Get();
+        if (!Host || Host != GetMesh()->GetAnimInstance() || !Host->GetMontageInstanceForID(ThrowMontageInstanceId))
+            FinishThrow(false);
+    }
     const bool StanceActive = _stateComponent->IsMotionChanging();
     if (!StanceActive && !_weaponChangeMontage) return;
     UAnimInstance* Current = GetMesh() ? GetMesh()->GetAnimInstance() : nullptr;
+    // UE removes a montage from the active map when blend-out starts. Its
+    // instance still exists until the end delegate decides whether to equip.
     if (!_stateComponent->IsActionable() || !Current || Current != _changeAnimationHost.Get()
         || (_weaponChangeMontage && (!_stateComponent->IsWeaponChanging()
-            || !Current->Montage_IsActive(_weaponChangeMontage))))
+            || !Current->GetMontageInstanceForID(_weaponChangeMontageInstanceId))))
         CancelAnimationChanges();
 }
 
 void AHellDiver::CancelAnimationChanges()
 {
     UAnimInstance* Anim = _changeAnimationHost.Get();
-    UAnimMontage* Weapon = _weaponChangeMontage;
+    const int32 InstanceId = _weaponChangeMontageInstanceId;
     _stateComponent->CancelAnimationChanges();
     _weaponChangeMontage = nullptr;
+    _weaponChangeMontageInstanceId = INDEX_NONE;
     _pendingSwitchIndex = INDEX_NONE;
     _pendingSwitchGun.Reset();
-    if (Anim && Weapon) Anim->Montage_Stop(.1f, Weapon);
+    if (FAnimMontageInstance* Instance = Anim && InstanceId != INDEX_NONE
+        ? Anim->GetMontageInstanceForID(InstanceId) : nullptr)
+        Instance->Stop(FAlphaBlend(.1f), true);
 }
 
 void AHellDiver::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+    CleanupHeldThrow(false);
     CancelAnimationChanges();
     Super::EndPlay(EndPlayReason);
 }

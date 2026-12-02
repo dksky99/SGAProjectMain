@@ -18,12 +18,12 @@ public:
 	ATimedGrenadeBase();
 
 	virtual void StartCookingGrenade();
-	virtual void UpdateCookingGrenade();
-	virtual void Throw(FVector direction) override;
+	virtual bool Throw(FVector Direction) override;
 	virtual void ExplodeGrenade();
 
-	bool IsFuseTimeRemaining();
-	float GetRemainingFuseTime();
+	bool IsFuseLit() const { return bFuseLit && !_isExploded; }
+	bool IsFuseTimeRemaining() const;
+	float GetRemainingFuseTime() const;
 
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Grenade")
@@ -35,6 +35,8 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Grenade/Explosion")
 	class UExplosionComponent* _explosionComponent;
 
+	float FuseEndTime = 0.f;
+	bool bFuseLit = false;
 	bool _isExploded = false;
 
 	FTimerHandle _explosionTimerHandle;

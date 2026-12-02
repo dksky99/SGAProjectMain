@@ -2,10 +2,10 @@
 
 #include "CoreMinimal.h"
 
-// Pure calculations shared by animation updates and deterministic tests.
-// These helpers do not read actors, components, bones, or animation state.
+// 애님 갱신과 자동화 테스트가 공유하는 순수 계산이다. 액터·컴포넌트·본 조회는 호출부에서 끝낸다.
 namespace CharacterAimMath
 {
+    // 엎드림과 닷지의 전 범위 Yaw를 보간한다. ±180도 경계에서는 회전 거리가 짧은 쪽으로 이어진다.
     inline float InterpolateFullAimYaw(float Current, float Target, float DeltaSeconds, float Speed = 5.f)
     {
         const float SafeCurrent = FMath::IsFinite(Current) ? FMath::UnwindDegrees(Current) : 0.f;
@@ -17,7 +17,28 @@ namespace CharacterAimMath
         return FMath::UnwindDegrees(SafeCurrent + Delta * FMath::Clamp(DeltaSeconds * Speed, 0.f, 1.f));
     }
 
-    // Clockwise sectors: forward, right, backward, left.
+    // 카메라가 입력을 먼저 따라가더라도 몸과 총구의 월드 조준 방향은 초당 허용 각도까지 따라간다.
+    // 인체공학성 50에서 기존 Yaw 300도/초와 Pitch 240도/초를 유지한다.
+    inline FRotator AdvanceAimDirection(const FRotator& Current, const FRotator& Target, float DeltaSeconds,
+        float Ergonomics = 50.f)
+    {
+        if (!FMath::IsFinite(DeltaSeconds) || DeltaSeconds <= 0.f || Target.ContainsNaN())
+        {
+            return Current;
+        }
+
+        constexpr double YawSpeed = 300.0;
+        constexpr double PitchSpeed = 240.0;
+        const float SafeErgonomics = FMath::IsFinite(Ergonomics) ? FMath::Clamp(Ergonomics, 0.f, 100.f) : 50.f;
+        const double ScaledDeltaSeconds = DeltaSeconds * (0.6 + 0.008 * SafeErgonomics);
+        return FRotator(
+            FMath::FixedTurn(Current.Pitch, Target.Pitch, PitchSpeed * ScaledDeltaSeconds),
+            FMath::FixedTurn(Current.Yaw, Target.Yaw, YawSpeed * ScaledDeltaSeconds),
+            0.0).GetNormalized();
+    }
+
+    // 시계 방향으로 전방·우측·후방·좌측을 고른다.
+    // 이전 구간 중심에서 45도에 여유각을 더한 범위까지 유지해 경계에서 방향이 반복 전환되는 것을 줄인다.
     inline int32 SelectProneSector(float Yaw, int32 PreviousSector, float Hysteresis = 8.f)
     {
         if (!FMath::IsFinite(Yaw))
@@ -35,6 +56,7 @@ namespace CharacterAimMath
         return (FMath::FloorToInt((NormalizedYaw + 45.f) / 90.f) + 4) % 4;
     }
 
+    // 선택한 구간의 중심에서 얼마나 벗어났는지 확인하는 값이다. 절대 Yaw용 Aim Offset에는 전 범위 값을 쓴다.
     inline float CalculateProneResidualYaw(float FullYaw, int32 Sector)
     {
         return FMath::IsFinite(FullYaw)
@@ -42,6 +64,7 @@ namespace CharacterAimMath
             : 0.f;
     }
 
+    // 제자리 회전 커브가 루트 오프셋과 같은 방향으로 진행할 때만 남은 각도를 줄이고, 0을 넘겨 반전시키지 않는다.
     inline float ConsumeTurnCurve(float RootYawOffset, float CurveDelta)
     {
         if (!FMath::IsFinite(RootYawOffset) || !FMath::IsFinite(CurveDelta))
@@ -54,6 +77,24 @@ namespace CharacterAimMath
         }
         const float Remaining = RootYawOffset - CurveDelta;
         return FMath::Sign(Remaining) == FMath::Sign(RootYawOffset) ? Remaining : 0.f;
+    }
+
+    constexpr float AimTurnRootYawRate = 240.f;
+
+    // 블렌딩된 턴 커브의 첫 표본은 기준만 잡는다. 다음 프레임부터 진행량을 소비한다.
+    inline float SampleAimTurnCurve(TOptional<float>& Previous, float Weight, float WeightedYaw, float DeltaSeconds)
+    {
+        if (!FMath::IsFinite(Weight) || Weight < .25f || !FMath::IsFinite(WeightedYaw))
+        {
+            Previous.Reset();
+            return 0.f;
+        }
+
+        const float Sample = FMath::UnwindDegrees(WeightedYaw / Weight);
+        const float Delta = Previous.IsSet() ? FMath::FindDeltaAngleDegrees(Previous.GetValue(), Sample) : 0.f;
+        Previous = Sample;
+        const float MaxStep = AimTurnRootYawRate * FMath::Max(0.f, DeltaSeconds);
+        return FMath::Clamp(Delta, -MaxStep, MaxStep);
     }
 
     struct FAimAngles
@@ -76,8 +117,8 @@ namespace CharacterAimMath
             return false;
         }
 
-        // Preserve the existing actor-relative Euler convention. This is not
-        // a pose-relative solution for a rolled or supine character.
+        // 기존 Aim Offset 입력 규약에 맞춰 액터 기준 오일러 각을 구한다.
+        // 옆누움이나 바로누움 포즈에서의 실제 본 방향은 뒤의 포즈 평가 단계가 다룬다.
         const FRotator RelativeRotation = (DirectionWorld.Rotation() - ActorWorldRotation).GetNormalized();
         if (RelativeRotation.ContainsNaN())
         {
@@ -101,6 +142,7 @@ namespace CharacterAimMath
             FMath::UnwindDegrees(CurrentWorldYaw));
     }
 
+    // 서기·앉기 등의 제한 각 입력이다. 현재 각과 목표를 ±90도로 제한한 뒤 FInterpTo를 사용한다.
     inline float InterpolateLimitedAimAngle(
         float CurrentAngle,
         float TargetAngle,

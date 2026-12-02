@@ -15,6 +15,7 @@ class SGAPROJECTMAIN_API UMissionTimerWidget : public UUserWidget
 	GENERATED_BODY()
 	
 	void NativeConstruct() override;
+    void NativeDestruct() override;
 
 protected:
 	void HandleTimerUpdated(float remainingTime);

@@ -75,6 +75,7 @@ bool AReinforcementSquad::CallReinforcement(FVector targetLoc, AActor* target)
 
 }
 
+// 증원 유닛 생성은 분대의 풀과 스포너 배치 경로를 통해 처리해 상태와 예산 집계가 어긋나지 않게 한다.
 void AReinforcementSquad::CallUnit()
 {
 
@@ -88,7 +89,7 @@ void AReinforcementSquad::CallUnit()
     _spawnPoint->SetWorldLocation(GetCallPoint(GetActorLocation()));
     //SpawnUnit(extra);
 
-    extra->GetCachedController()->RecieveTargetLoc(MakeRandomLocation());
+    extra->GetCachedController()->SetSearchOrder(MakeRandomLocation());
     extra->GetCachedController()->RecieveTarget(_target);
 
 
@@ -148,14 +149,7 @@ FVector AReinforcementSquad::GetCallPoint( FVector origin)
 
 void AReinforcementSquad::ReadyToCall()
 {
+    // The squad cooldown cannot make a living or recovering pawn reusable.
     _isReadyToCall = true;
-    for (auto unit : _unitPool)
-    {
-
-        unit->ReadyToSpawn();
-
-
-
-    }
 }
 

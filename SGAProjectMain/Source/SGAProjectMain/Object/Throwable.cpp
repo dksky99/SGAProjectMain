@@ -55,7 +55,8 @@ void AThrowable::Tick(float DeltaTime)
 
 void AThrowable::AttachToHand(FName socketName)
 {
-	if (_owner)
+	_owner = Cast<AHellDiver>(GetOwner());
+	if (IsValid(_owner))
 	{
 		if (USkeletalMeshComponent* characterMesh = _owner->GetMesh())
 		{
@@ -77,40 +78,40 @@ void AThrowable::AttachToHand(FName socketName)
 	}
 }
 
-void AThrowable::Throw(FVector direction)
+FVector AThrowable::GetThrowVelocity(const FVector& Direction) const
 {
-	if (!_owner || !_projectileMovement)
-		return;
+    if (!IsValid(_owner) || !_projectileMovement || Direction.ContainsNaN())
+        return FVector::ZeroVector;
 
-	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+    const FVector Velocity = Direction.GetSafeNormal() * _owner->GetStatComponent()->GetPower();
+    return _projectileMovement->MaxSpeed > 0.f ? Velocity.GetClampedToMaxSize(_projectileMovement->MaxSpeed) : Velocity;
+}
 
-	if (GetMesh())
-	{
-		//GetMesh()->SetSimulatePhysics(true);
-		GetMesh()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-		GetMesh()->IgnoreActorWhenMoving(_owner, true); // 소유자와 충돌무시 추가
+bool AThrowable::Throw(FVector Direction)
+{
+    if (!IsValid(_owner) || !IsValid(_mesh) || !_projectileMovement || !GetWorld() || Direction.ContainsNaN())
+        return false;
 
-		FTimerHandle collisionRecoveryTimer;
-		GetWorldTimerManager().SetTimer(collisionRecoveryTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
-			{
-				if (_owner && GetMesh())
-				{
-					GetMesh()->IgnoreActorWhenMoving(_owner, false);
-				}
-			}), 0.2f, false); // 0.2초후 소유자와 충돌 가능
-	}
+    const FVector LaunchVelocity = GetThrowVelocity(Direction);
+    if (!Direction.IsNearlyZero() && LaunchVelocity.IsNearlyZero())
+        return false;
 
-	if (_projectileMovement)
-	{
-		_projectileMovement->Activate();
-	}
+    DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+    _mesh->IgnoreActorWhenMoving(_owner, true);
+    _mesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 
-	float power = _owner->GetStatComponent()->GetPower();
+    FTimerHandle CollisionRecoveryTimer;
+    GetWorldTimerManager().SetTimer(CollisionRecoveryTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
+    {
+        if (IsValid(_owner) && IsValid(_mesh))
+            _mesh->IgnoreActorWhenMoving(_owner, false);
+    }), OwnerCollisionGraceTime, false);
 
-	_projectileMovement->Velocity = direction * power;
-
-	//GetWorldTimerManager().SetTimer(_destroyTimerHandle, this, &AThrowable::OnLifeTimeExpired, _lifeTime, false);
-
+    _projectileMovement->SetUpdatedComponent(_mesh);
+    _projectileMovement->Velocity = LaunchVelocity;
+    _projectileMovement->Activate(true);
+    _projectileMovement->UpdateComponentVelocity();
+    return true;
 }
 
 void AThrowable::OnLifeTimeExpired()

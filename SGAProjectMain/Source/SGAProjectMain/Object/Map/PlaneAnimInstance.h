@@ -16,7 +16,7 @@ class SGAPROJECTMAIN_API UPlaneAnimInstance : public UAnimInstance
 
 public:
 	UFUNCTION(BlueprintCallable)
-	void PlayMontageFromSection(UAnimMontage* montage, FName sectionName);
+	bool PlayMontageFromSection(UAnimMontage* montage, FName sectionName);
 
 	UFUNCTION()
 	void AnimNotify_OpenHatch();

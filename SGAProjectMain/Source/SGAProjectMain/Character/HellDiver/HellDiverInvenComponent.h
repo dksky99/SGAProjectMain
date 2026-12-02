@@ -30,6 +30,7 @@ public:
 
 	void SpawnGun(TSubclassOf<AGunBase> gunClass); // ÃÑ ¼ÒÈ¯
 	void SetGun(AGunBase* gun); // ½½·Ô¿¡ ÃÑ ÀåÂø
+	void ClearEquippedGun() { _equippedGun = nullptr; }
 	void EquipGun(int32 index); // ÇöÀç µé°íÀÖ´Â ÃÑ ¼³Á¤
 	void DropGun(int32 index);
 	bool CanSwitchGun(int32 index);

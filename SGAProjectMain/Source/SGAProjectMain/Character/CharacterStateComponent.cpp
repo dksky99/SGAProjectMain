@@ -15,8 +15,7 @@ UCharacterStateComponent::UCharacterStateComponent()
 	// Set this component to be initialized when the game starts, and to be ticked every frame.  You can turn these features
 	// off to improve performance if you don't need them.
 	PrimaryComponentTick.bCanEverTick = true;
-
-	SetComponentTickEnabled(false);
+	PrimaryComponentTick.bStartWithTickEnabled = false;
 
 	// ...
 }
@@ -33,16 +32,8 @@ void UCharacterStateComponent::BeginPlay()
 
 void UCharacterStateComponent::CheckTickOnOff()
 {
-	if (_activeAbnormalities != 0)
-		return;
-
-	if (_activeAbnormalitiesWeight != 0)
-		return;
-
-	SetComponentTickEnabled(false);
-
+    SetComponentTickEnabled(_activeAbnormalities != 0 || _activeAbnormalitiesWeight != 0);
 }
-
 
 // Called every frame
 void UCharacterStateComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
@@ -55,137 +46,114 @@ void UCharacterStateComponent::TickComponent(float DeltaTime, ELevelTick TickTyp
 	// ...
 }
 
-void UCharacterStateComponent::AddAbnormality(EAbnormality abnormality)
+void UCharacterStateComponent::AddAbnormality(EAbnormality Abnormality)
 {
+    UCGameInstance* Game = GetWorld() ? GetWorld()->GetGameInstance<UCGameInstance>() : nullptr;
+    if (!_owner || !Game || Abnormality >= EAbnormality::Max)
+    {
+        return;
+    }
+    const FProcessedAbnormalityDefinitionData* Data = Game->GetProcessedAbnormalityDefinitionData(Abnormality);
+    if (!Data || !FMath::IsFinite(Data->_stateWeight) || Data->_stateWeight <= 0.f)
+    {
+        return;
+    }
 
+    float Threshold = 0.5f;
+    float MaxWeight = 1.f;
+    switch (Data->_abnormalityType)
+    {
+    case EAbnormalityType::Fire:
+        Threshold = _resistData._minBurn;
+        MaxWeight = _resistData._maxBurn;
+        break;
+    case EAbnormalityType::Gas:
+        Threshold = _resistData._minGas;
+        MaxWeight = _resistData._maxGas;
+        break;
+    case EAbnormalityType::Shock:
+        Threshold = _resistData._minStun;
+        MaxWeight = _resistData._maxStun;
+        break;
+    default:
+        break;
+    }
 
-	uint32 temp = 1 << (uint8)abnormality;
-	int damage = 0;
-	float time = 0.f;
-	EAbnormalityState state = (EAbnormalityState)temp;
-	UCGameInstance* gm=GetWorld()->GetGameInstance<UCGameInstance>();
-	
-	const FProcessedAbnormalityDefinitionData* data= gm->GetProcessedAbnormalityDefinitionData(abnormality);
-	if (data == nullptr)
-		return;
+    const bool bWasSlow = IsSlow();
+    const bool bWasUnable = IsUnable();
+    const uint32 Bit = 1u << static_cast<uint8>(Abnormality);
+    const auto Status = static_cast<EAbnormalityState>(Bit);
+    float& Weight = _remainWeights.FindOrAdd(Status);
+    Weight = FMath::Clamp(Weight + Data->_stateWeight, 0.f, FMath::Max(MaxWeight, 0.f));
+    if (Weight > 0.f)
+    {
+        _activeAbnormalitiesWeight |= Bit;
+    }
 
-	float curWeight = _remainWeights.FindOrAdd(state, 0.f);
-	float minState = 0.5f;
-	float maxState = 1.f;
-	switch (data->_abnormalityType)
-	{
-	case EAbnormalityType::Fire:
-		minState = _resistData._minBurn;
-		maxState = _resistData._maxBurn;
-		break;
-	case EAbnormalityType::Gas:
-		minState = _resistData._minGas;
-		maxState = _resistData._maxGas;
-		break;
-	case EAbnormalityType::Shock:
-		minState = _resistData._minStun;
-		maxState = _resistData._maxStun;
-		break;
-	case EAbnormalityType::None:
-	case EAbnormalityType::Acid:
-	case EAbnormalityType::bleeding:
-	case EAbnormalityType::Max:
-	default:
-		break;
-	}
-	//가중치 추가
-	curWeight = FMath::Clamp(curWeight + data->_stateWeight, 0.f, maxState );
-	
-	_remainWeights[state] = curWeight;
+    // A capped meter can reach its exact threshold. Reapplication refreshes duration while preserving damage cadence.
+    if (Weight > 0.f && (CheckAbnormality(Bit) || Weight >= Threshold)
+        && FMath::IsFinite(Data->_stateDruration) && Data->_stateDruration > 0.f)
+    {
+        _remainTimes.Add(Status, Data->_stateDruration);
+        _activeAbnormalities |= Bit;
+    }
 
-		//GetStatComponent()->ReceiveDirectDamage(damage);
-	//틱이 꺼져있으면 활성화.
-	if (!IsComponentTickEnabled()==false)
-	{
-		SetComponentTickEnabled(true);
-	}
-		
-
-	_activeAbnormalitiesWeight |= temp;
-	
-	//임계치가 최소임계치를 넘어 상태이상이 생김.
-	if (curWeight > minState)
-	{
-
-		_remainTimes.FindOrAdd(state, data->_stateDruration) ;
-		_activeAbnormalities |= temp;
-
-	}
-	bool prevSlow = IsSlow();
-	bool prevUnable = IsUnable();
-	bool curSlow = IsSlow();
-	bool curUnable = IsUnable();
-	if (prevSlow != curSlow || curSlow == true)
-	{
-		ActiveSlow();
-
-	}
-	if (prevUnable != curUnable || curUnable == true)
-	{
-		ActiveUnable();
-
-	}
-
+    CheckTickOnOff();
+    UpdateAbnormalityEffects(bWasSlow, bWasUnable);
 }
 
-void UCharacterStateComponent::SubAbnormality(EAbnormality abnormality)
+void UCharacterStateComponent::SubAbnormality(EAbnormality Abnormality)
 {
-	if (CheckAbnormality(abnormality) == false)
-		return;
-	uint32 temp = 1 << (uint8)abnormality;
-
-	bool prevSlow = IsSlow();
-	bool prevUnable = IsUnable();
-	_activeAbnormalities &= ~temp;
-	bool curSlow = IsSlow();
-	bool curUnable = IsUnable();
-
-	if (prevSlow != curSlow || curSlow == false)
-	{
-		DeactiveSlow();
-
-	}
-	if (prevUnable != curUnable || curUnable == false)
-	{
-		DeactiveUnable();
-
-	}
+    if (Abnormality < EAbnormality::Max)
+    {
+        SubAbnormality(static_cast<EAbnormalityState>(1u << static_cast<uint8>(Abnormality)));
+    }
 }
 
-void UCharacterStateComponent::SubAbnormality(EAbnormalityState abnormality)
+void UCharacterStateComponent::SubAbnormality(EAbnormalityState Status)
 {
-	uint32 temp = (uint32)abnormality;
-	if (CheckAbnormality(temp) == false)
-		return;
+    const uint32 Bit = static_cast<uint32>(Status);
+    if (!CheckAbnormality(Bit))
+    {
+        return;
+    }
+    const bool bWasSlow = IsSlow();
+    const bool bWasUnable = IsUnable();
+    _activeAbnormalities &= ~Bit;
+    _remainTimes.Remove(Status);
+    DamageTickRemainders.Remove(Status);
+    CheckTickOnOff();
+    UpdateAbnormalityEffects(bWasSlow, bWasUnable);
+}
 
-	bool prevSlow = IsSlow();
-	bool prevUnable = IsUnable();
-	_activeAbnormalities &= ~temp;
-	bool curSlow = IsSlow();
-	bool curUnable = IsUnable();
-
-
-	if (prevSlow != curSlow || curSlow == false)
-	{
-		DeactiveSlow();
-
-	}
-	if (prevUnable != curUnable || curUnable == false)
-	{
-		DeactiveUnable();
-
-	}
+void UCharacterStateComponent::UpdateAbnormalityEffects(bool bWasSlow, bool bWasUnable)
+{
+    _isUnable = IsUnable();
+    if (!_owner)
+    {
+        return;
+    }
+    const bool bSlow = IsSlow();
+    if (bSlow != bWasSlow)
+    {
+        _owner->GetStatComponent()->SetMovementSlowed(bSlow);
+    }
+    if (_isUnable != bWasUnable)
+    {
+        if (_isUnable)
+        {
+            ActiveUnable();
+        }
+        else
+        {
+            DeactiveUnable();
+        }
+    }
 }
 
 bool UCharacterStateComponent::CheckAbnormality(EAbnormality abnormality)
 {
-	uint32 temp = 1 << (uint8)abnormality;
-	return _activeAbnormalities & temp;
+	return abnormality < EAbnormality::Max && CheckAbnormality(1u << static_cast<uint8>(abnormality));
 
 }
 
@@ -232,21 +200,6 @@ bool UCharacterStateComponent::IsSlow()
 	return CheckAbnormality(temp);
 }
 
-void UCharacterStateComponent::ActiveSlow()
-{
-	float temp = _owner->GetCharacterMovement()->MaxWalkSpeed;
-	//지금 속도에 25퍼센트가 감소될 예정.
-	_owner->GetStatComponent()->ChangeSpeed(temp);
-}
-
-void UCharacterStateComponent::DeactiveSlow()
-{
-	float temp = _owner->GetCharacterMovement()->MaxWalkSpeed;
-	temp = temp*4.f/ 3.f;
-	//원상복구. 속도는 ChangeSpeed에서 슬로우상태면 자동으로 75퍼를 깎지만 지금은 슬로우가 아닐테니 현상태에서 원상복구로 들어감
-	_owner->GetStatComponent()->ChangeSpeed(temp);
-}
-
 void UCharacterStateComponent::ActiveUnable()
 {
 	_owner->UnitUnable();
@@ -269,11 +222,6 @@ void UCharacterStateComponent::CalcAbnormalityTime(float deltaTime)
 	}
 
 	//_owner->GetStatComponent()->ReceiveDirectDamage(damage);
-	if (_activeAbnormalities == 0)
-	{
-		PrimaryComponentTick.bCanEverTick = false; // (옵션, 명시적 설정)
-		SetComponentTickEnabled(false);
-	}
 }
 
 void UCharacterStateComponent::CalcAbnormalityWeight(float deltaTime)
@@ -291,76 +239,78 @@ void UCharacterStateComponent::CalcAbnormalityWeight(float deltaTime)
 
 }
 
-void UCharacterStateComponent::CalcActivatesWeight(uint32 type, float deltaTime)
+void UCharacterStateComponent::CalcActivatesWeight(uint32 Bit, float DeltaTime)
 {
-	EAbnormalityState temp = (EAbnormalityState)type;
-	float* foundWeight = _remainWeights.Find(temp);
-	if (foundWeight == nullptr)
-		return ;
-	float prev = *foundWeight;
-	float cur = FMath::Max(prev - deltaTime, 0.f);
-	*foundWeight = cur;
-	if (cur <= 0.f)
-	{
-		//시간이 종료되면 목록에서 제거
-
-		_activeAbnormalitiesWeight &= ~type;
-	}
+    const auto Status = static_cast<EAbnormalityState>(Bit);
+    float* Weight = _remainWeights.Find(Status);
+    if (Weight && *Weight > DeltaTime)
+    {
+        *Weight -= DeltaTime;
+        return;
+    }
+    _remainWeights.Remove(Status);
+    _activeAbnormalitiesWeight &= ~Bit;
 }
 
-int UCharacterStateComponent::CalcActivates(uint32 type,float deltaTime)
+int UCharacterStateComponent::CalcActivates(uint32 Bit, float DeltaTime)
 {
-	EAbnormalityState temp = (EAbnormalityState)type;
-	float* foundRemain = _remainTimes.Find(temp);
-	if (foundRemain == nullptr)
-		return 0;
-	float prev = *foundRemain;
-	float cur = FMath::Max(prev - deltaTime, 0.f);
-	*foundRemain = cur;
-	if (cur <= 0.f)
-	{
-		//시간이 종료되면 목록에서 제거
-		SubAbnormality(temp);
-	}
-	//0.25초에 1번 피해 
-	if ((int)(prev * 4.f) == (int)(cur * 4.f))
-	{
-		return 0;
-	}
+    if (!CheckAbnormality(Bit))
+    {
+        return 0;
+    }
+    const auto Status = static_cast<EAbnormalityState>(Bit);
+    float* Remaining = _remainTimes.Find(Status);
+    if (!Remaining)
+    {
+        SubAbnormality(Status);
+        return 0;
+    }
 
+    constexpr float DamageInterval = 0.25f;
+    const float Elapsed = FMath::Min(*Remaining, DeltaTime);
+    *Remaining -= Elapsed;
+    const bool bExpired = *Remaining <= KINDA_SMALL_NUMBER;
+    float& Remainder = DamageTickRemainders.FindOrAdd(Status);
+    const float TotalElapsed = Remainder + Elapsed;
+    const int32 Pulses = FMath::FloorToInt((TotalElapsed + KINDA_SMALL_NUMBER) / DamageInterval);
+    Remainder = FMath::Max(0.f, TotalElapsed - Pulses * DamageInterval);
 
-	int32 abnormalityIndex = FMath::FloorLog2(type);
-	CalcDamage((EAbnormality)abnormalityIndex);
-	return 1;
+    // Damage callbacks may kill or recycle the owner and clear the status storage.
+    int32 Applied = 0;
+    for (; Applied < Pulses && CheckAbnormality(Bit); ++Applied)
+    {
+        CalcDamage(static_cast<EAbnormality>(FMath::FloorLog2(Bit)));
+    }
+    if (bExpired)
+    {
+        SubAbnormality(Status);
+    }
+    return Applied;
 }
 
-void UCharacterStateComponent::CalcDamage(EAbnormality state)
+void UCharacterStateComponent::CalcDamage(EAbnormality Status)
 {
-	UCGameInstance* gm = GetWorld()->GetGameInstance<UCGameInstance>();
-	const FCDamageEvent* de = gm->GetAbnormalDamageEventData(state);
-	if (de == nullptr)
-		return;
-
-	float actualDamage = _owner->TakeDamage(
-		0.f,
-		*de, // FCDamageEvent를 FDamageEvent const&로 전달
-		nullptr,
-		nullptr
-	);
+    UCGameInstance* Game = GetWorld() ? GetWorld()->GetGameInstance<UCGameInstance>() : nullptr;
+    if (_owner && Game)
+    {
+        if (const FCDamageEvent* Damage = Game->GetAbnormalDamageEventData(Status))
+        {
+            _owner->TakeDamage(0.f, *Damage, nullptr, nullptr);
+        }
+    }
 }
 
 void UCharacterStateComponent::Reset()
 {
-	for (auto& temp : _remainTimes)
-	{
-		temp.Value = 0.f;
-	}
-	for (auto& temp : _remainWeights)
-	{
-		temp.Value = 0.f;
-	}
-	_activeAbnormalities = 0;
-	_activeAbnormalitiesWeight = 0;
+    const bool bWasSlow = IsSlow();
+    const bool bWasUnable = IsUnable();
+    _remainTimes.Reset();
+    _remainWeights.Reset();
+    DamageTickRemainders.Reset();
+    _activeAbnormalities = 0;
+    _activeAbnormalitiesWeight = 0;
+    CheckTickOnOff();
+    UpdateAbnormalityEffects(bWasSlow, bWasUnable);
 }
 
 void UCharacterStateComponent::CheckStagger( const struct FCDamageEvent* damageEvent )

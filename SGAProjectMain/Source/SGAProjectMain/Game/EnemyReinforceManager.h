@@ -16,6 +16,7 @@
 */
 
 UCLASS()
+// 증원 호출의 횟수 정책과 임무 직접 호출을 나누고 결과를 배치 스포너에서 받는다.
 class SGAPROJECTMAIN_API AEnemyReinforceManager : public AActor
 {
 	GENERATED_BODY()
@@ -41,7 +42,7 @@ protected:
 	//초기에 증원부대를 풀링.
 	virtual void Init();
 
-	class ASquadSpawner* GetExtraSpawner();
+	class AReinforceSquadSpawner* GetExtraSpawner();
 
 	
 public:	
@@ -51,7 +52,11 @@ public:
 	//여분의 스쿼드를 증원받은곳에 호출
 	class AEnemySquad* GetExtraCallableSquad();
 
-	void SetSpawner(FVector callPoint, class AEnemySquad* squad, class ASquadSpawner* spawner);
+private:
+    bool TryDeploy(FVector CallPoint, FVector TargetPoint, AActor* Target, bool bSpendCharge);
+    void OnPaidDeploymentFinished(int32 SpawnedCount);
+
+public:
 
 	void SetNextCallableTimer();
 	void SetCallCountTimer();

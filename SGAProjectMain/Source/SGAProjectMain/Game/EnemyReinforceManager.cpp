@@ -5,7 +5,7 @@
 #include "../Character/Enemy/Enemy.h"
 #include "../Character/Enemy/EnemySquad.h"
 #include "../Character/Enemy/Squad/ReinforceSquadSpawner.h"
-#include "EnemyPatrolManager.h"
+#include "TimerManager.h"
 
 // Sets default values
 AEnemyReinforceManager::AEnemyReinforceManager()
@@ -15,60 +15,75 @@ AEnemyReinforceManager::AEnemyReinforceManager()
 
 }
 
-bool AEnemyReinforceManager::TryReinforceCall(FVector callPoint, FVector targetPoint, AActor* target)
+bool AEnemyReinforceManager::TryReinforceCall(FVector CallPoint, FVector TargetPoint, AActor* Target)
 {
-	UE_LOG(LogTemp, Display, TEXT("CallReinforcement : %f %f %f"), callPoint.X, callPoint.Y, callPoint.Z);
-
-	if(IsCallable()==false)
-		return false;
-	auto spawner = GetExtraSpawner();
-	if (spawner == nullptr)
-		return false;
-	auto squad = GetExtraCallableSquad();
-	if (squad == nullptr)
-		return false;
-
-	_callAbleCount -= 1;
-	_isCallable = false;
-	//¸ñÇ¥À§Ä¡¸¦ ÁöÁ¤ÇØÁÖ°í ¸íÈ®ÇÑ Å¸°ÙÀÌÀÖ´Ù¸é ¸ñÇ¥¸¦ Á¤ÇØÁÜ.
-	squad->Command_Search(targetPoint);
-	if (target)
-		squad->Command_Attack(target);
-	SetSpawner(callPoint, squad, spawner);
-	
-	SetNextCallableTimer();
-	SetCallCountTimer();
-
-	return true;
-
+    return IsCallable() && TryDeploy(CallPoint, TargetPoint, Target, true);
 }
 
-bool AEnemyReinforceManager::TryMissionCall(FVector callPoint, FVector targetPoint, AActor* target)
+bool AEnemyReinforceManager::TryMissionCall(FVector CallPoint, FVector TargetPoint, AActor* Target)
 {
-	UE_LOG(LogTemp, Display, TEXT("TryMissionCall : %f %f %f"), callPoint.X, callPoint.Y, callPoint.Z);
+    return TryDeploy(CallPoint, TargetPoint, Target, false);
+}
 
-	//¾Æ¹«¸® ±×·¡µµ ³²´Â ½ºÆ÷³Ê¿Í ³²´Â ½ºÄõµå°¡ ¾øÀ¸¸é Áõ¿øÀÌ ºÒ°¡ÇÏ´Ù.
-	auto spawner = GetExtraSpawner();
-	if (spawner == nullptr)
-		return false;
-	auto squad = GetExtraCallableSquad();
-	if (squad == nullptr)
-		return false;
+bool AEnemyReinforceManager::TryDeploy(FVector CallPoint, FVector TargetPoint, AActor* Target, bool bSpendCharge)
+{
+    auto* Spawner = GetExtraSpawner();
+    auto* Squad = GetExtraCallableSquad();
+    if (!Spawner || !Squad)
+    {
+        return false;
+    }
 
-	//¸ñÇ¥À§Ä¡¸¦ ÁöÁ¤ÇØÁÖ°í ¸íÈ®ÇÑ Å¸°ÙÀÌÀÖ´Ù¸é ¸ñÇ¥¸¦ Á¤ÇØÁÜ.
-	squad->Command_Search(targetPoint);
-	if (target)
-		squad->Command_Attack(target);
-	SetSpawner(callPoint, squad, spawner);
+    FOnSquadDeploymentFinished Finished;
+    if (bSpendCharge)
+    {
+        Finished.BindUObject(this, &AEnemyReinforceManager::OnPaidDeploymentFinished);
+    }
+    if (!Spawner->TryActivateDeployment(Squad, CallPoint, MoveTemp(Finished)))
+    {
+        return false;
+    }
 
+    // The warm-up reserves the pool before commands are applied or a charge is spent.
+    if (IsValid(Target))
+    {
+        Squad->Command_Attack(Target);
+    }
+    else
+    {
+        Squad->Command_Search(TargetPoint);
+    }
 
-	return true;
+    if (bSpendCharge)
+    {
+        _callAbleCount = FMath::Min(_callAbleCount, _maxCallAbleCount) - 1;
+        _isCallable = false;
+        SetNextCallableTimer();
+        SetCallCountTimer();
+    }
+    return true;
+}
+
+// ìœ ë£Œ í˜¸ì¶œì€ ì‹¤ì œë¡œ ë°°ì¹˜ëœ ìœ ë‹›ì´ ì—†ì„ ë•Œë§Œ íšŸìˆ˜ë¥¼ í™˜ë¶ˆí•œë‹¤.
+void AEnemyReinforceManager::OnPaidDeploymentFinished(int32 SpawnedCount)
+{
+    if (SpawnedCount == 0)
+    {
+        // A refund preserves the current recharge schedule when another charge is still missing.
+        const int32 Capacity = FMath::Max(0, _maxCallAbleCount);
+        _callAbleCount = FMath::Clamp(_callAbleCount + 1, 0, Capacity);
+        if (_callAbleCount == Capacity)
+        {
+            GetWorldTimerManager().ClearTimer(_callCountTimer);
+        }
+    }
 }
 
 // Called when the game starts or when spawned
 void AEnemyReinforceManager::BeginPlay()
 {
 	Super::BeginPlay();
+	_callAbleCount = FMath::Max(0, _maxCallAbleCount);
 	Init();
 	
 }
@@ -96,11 +111,11 @@ void AEnemyReinforceManager::Init()
 
 }
 
-ASquadSpawner* AEnemyReinforceManager::GetExtraSpawner()
+AReinforceSquadSpawner* AEnemyReinforceManager::GetExtraSpawner()
 {
 	for (auto squad : _spawnerPool)
 	{
-		if (squad->IsActivatedSpawner()==false)
+		if (IsValid(squad) && !squad->IsActivatedSpawner())
 			return squad;
 	}
 
@@ -116,56 +131,60 @@ void AEnemyReinforceManager::Tick(float DeltaTime)
 
 AEnemySquad* AEnemyReinforceManager::GetExtraCallableSquad()
 {
-	
-	for (auto& squad : _squadPool)
-	{
-		FVector recivePoint;
-		if(squad->IsCallableSquad())
-		{
-			UE_LOG(LogTemp, Display, TEXT("Call Success"));
-			//È£ÃâÇÏ°í ¹ÝÈ¯. ¼ÒÈ¯½ÃµµÇß´Âµ¥ true¸é ÀÌ´ë·Î ³¡ ¾Æ´Ï¶ó¸é continue·Î ´Ù¸¥ ½ºÄõµå È®ÀÎ.
-			
-			return squad;
+    for (AEnemySquad* Squad : _squadPool)
+    {
+        if (IsValid(Squad) && Squad->IsCallableSquad() && Squad->GetReadyUnitCount() > 0)
+        {
+            return Squad;
+        }
+    }
 
-
-		}
-	}
-
-	UE_LOG(LogTemp, Error, TEXT("Call Fail"));
-	return nullptr;
+    return nullptr;
 }
 
-void AEnemyReinforceManager::SetSpawner(FVector callPoint, AEnemySquad* squad, ASquadSpawner* spawner)
-{
-	//Áõ¿ø½ºÆ÷³Ê´Â ÀÏ´Ü À¯´ÖÀÌ ÀÖ´Â À§Ä¡, È¤Àº ¹Ì¼ÇÁö ÁÖº¯¿¡ »ý¼ºµÈ´Ù. ¹Ì¼ÇÁöÀÇ ÇÙ½ÉÀûÀÎ ¿ÀºêÁ§Æ®¿¡ ±¤¹üÀ§ÇÑ ³×ºñ ÀÎº¸Ä¿¸¦ ´Þ¾Æ³õÀ» ¿¹Á¤ÀÌ´Ù.
-	//±×·¯´Ï ³×ºñ°¡ ±ò·ÁÀÖ´ÂÀ§Ä¡ÀÎÁö È®ÀÎÇÏÁö ¾Ê°Ú´Ù.
-	spawner->ActivateSpawner(squad, callPoint);
 
-
-
-}
 
 void AEnemyReinforceManager::SetNextCallableTimer()
 {
-	GetWorld()->GetTimerManager().SetTimer(_nextReinforceTimer, this, &AEnemyReinforceManager::SetReinforceCallable, _nextReinforceCallTime, false);
-
+    if (_nextReinforceCallTime > 0.f)
+    {
+        GetWorldTimerManager().SetTimer(_nextReinforceTimer, this, &AEnemyReinforceManager::SetReinforceCallable, _nextReinforceCallTime, false);
+    }
+    else
+    {
+        SetReinforceCallable();
+    }
 }
 
 void AEnemyReinforceManager::SetCallCountTimer()
 {
-	GetWorld()->GetTimerManager().SetTimer(_callCountTimer, this, &AEnemyReinforceManager::AddCallableCount, _countAddTime, false);
+    const int32 Capacity = FMath::Max(0, _maxCallAbleCount);
+    if (_callAbleCount >= Capacity || GetWorldTimerManager().TimerExists(_callCountTimer))
+    {
+        return;
+    }
+
+    // Spending a second charge must not restart the first charge's recharge.
+    if (_countAddTime > 0.f)
+    {
+        GetWorldTimerManager().SetTimer(_callCountTimer, this, &AEnemyReinforceManager::AddCallableCount, _countAddTime, false);
+    }
+    else
+    {
+        _callAbleCount = Capacity;
+    }
 }
 
 void AEnemyReinforceManager::AddCallableCount()
 {
-	_callAbleCount = FMath::Max(_callAbleCount+1, _maxCallAbleCount);
-	if (_callAbleCount == _maxCallAbleCount)
-		return;
-
-	SetCallCountTimer();
-
-		
-	
+    GetWorldTimerManager().ClearTimer(_callCountTimer);
+    const int32 Capacity = FMath::Max(0, _maxCallAbleCount);
+    _callAbleCount = FMath::Clamp(_callAbleCount, 0, Capacity);
+    if (_callAbleCount < Capacity)
+    {
+        ++_callAbleCount;
+    }
+    SetCallCountTimer();
 }
 
 void AEnemyReinforceManager::SetReinforceCallable()
@@ -175,8 +194,5 @@ void AEnemyReinforceManager::SetReinforceCallable()
 
 bool AEnemyReinforceManager::IsCallable()
 {
-	//ÄÝÄ«¿îÆ®°¡ 0ÀÌ¸é Áõ¿øÀÌ ºÒ°¡.
-	if (_callAbleCount <= 0)
-		return false;
-	return _isCallable;
+    return _maxCallAbleCount > 0 && _callAbleCount > 0 && _isCallable;
 }

@@ -9,6 +9,7 @@
 #include "../../CharacterAnimInstance.h"
 #include "../../../Data/UnitAttackDataAsset.h"
 #include "NavigationSystem.h"
+#include "TimerManager.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "../../../Helper/AIActingHelperLibrary.h"
 #include "../../../MainGameMode.h"
@@ -45,9 +46,14 @@ bool AEnemy_Standard::CheckAbleTryMiddle(AActor* target)
 
 bool AEnemy_Standard::CheckAbleTryFar(AActor* target)
 {
-	if (target == nullptr)
-		return false;
-	return true;
+	return CanStartBurrow(target);
+}
+
+bool AEnemy_Standard::CanStartBurrow(AActor* Target) const
+{
+	// The timer owns readiness, including pending or paused cooldowns.
+	return IsValid(Target) && !bInEnemyPool && _burrowState.ActionId == 0
+		&& !GetWorldTimerManager().TimerExists(_burrowCooldownTimer);
 }
 
 bool AEnemy_Standard::TryNear(AActor* target)
@@ -75,30 +81,16 @@ bool AEnemy_Standard::TryFar(AActor* target)
 {
 	if (CheckAbleTryFar(target) == false)
 		return false;
-	if (TryBurrow(target))
-		return true;
-
-	return false;
+	return TryBurrow(target);
 }
 
 bool AEnemy_Standard::TryCalling(AActor* target)
 {
-	if (target == nullptr)
+	if (!IsValid(target))
 		return false;
 
-	UCharacterAnimInstance* anim = Cast<UCharacterAnimInstance>(GetMesh()->GetAnimInstance());
-	if (_callReinforce_Animation == nullptr)
-		return false;
-	if (anim == nullptr)
-		return false;
-
-	if (_stateComp->ActionBegin() == false)
-		return false;
-	if (_reservedFunction.IsBound())
-		_reservedFunction.Unbind();
-	_reservedFunction.BindUObject(this, &AEnemy_Standard::CallingReinforce);
-	const float Duration = anim->PlayAnimMontage(_callReinforce_Animation);
-	return true;
+	return StartMontageAction(_callReinforce_Animation,
+		FReservedFunctionDelegate::CreateUObject(this, &AEnemy_Standard::CallingReinforce));
 }
 
 void AEnemy_Standard::CallingReinforce()
@@ -133,86 +125,127 @@ void AEnemy_Standard::CallingReinforce()
 }
 
 
+// 굴파기는 입장과 지하 대기 및 출현을 하나의 행동으로 추적하며 취소 시 저장해 둔 이동과 표시 상태를 복구한다.
 bool AEnemy_Standard::TryBurrow(AActor* target)
 {
-
-	FVector pos = target->GetActorLocation();
-
-	//NavMesh 찾기
-	auto naviSystem = UNavigationSystemV1::GetNavigationSystem(GetWorld());
-
-	if (naviSystem->IsValidLowLevel() == false)
+	// Direct callers must pass the same gate before doing a navigation query.
+	if (!CanStartBurrow(target))
 		return false;
 
+	UNavigationSystemV1* Navigation = UNavigationSystemV1::GetNavigationSystem(GetWorld());
+	FNavLocation BurrowOutLocation;
+	if (!IsValid(Navigation) || !Navigation->GetRandomPointInNavigableRadius(target->GetActorLocation(), 300.f, BurrowOutLocation))
+		return false;
 
+	if (!StartMontageAction(_burrowIn_Animation,
+		FReservedFunctionDelegate::CreateUObject(this, &AEnemy_Standard::BurrowIn)))
+		return false;
 
-	//반환받을 랜덤한 위치.
-	FNavLocation randLocation;
-	//일정 반경안의 랜덤한 지점을 가져오는 함수
-	if (naviSystem->GetRandomPointInNavigableRadius(pos, 300, randLocation))
-	{
-
-		_burrowOutLoc = randLocation;
-		UCharacterAnimInstance* anim = Cast<UCharacterAnimInstance>(GetMesh()->GetAnimInstance());
-		if (_burrowIn_Animation == nullptr)
-			return false;
-		if (anim == nullptr)
-			return false;
-
-		if (_stateComp->ActionBegin() == false)
-			return false;
-		if (_reservedFunction.IsBound())
-			_reservedFunction.Unbind();
-		_reservedFunction.BindUObject(this, &AEnemy_Standard::BurrowIn);
-		const float Duration = anim->PlayAnimMontage(_burrowIn_Animation);
-		UE_LOG(LogTemp, Display, TEXT("Try Burrow"));
-		return(true);
-			
-	}
-	return false;
+	_burrowOutLoc = BurrowOutLocation;
+	UE_LOG(LogTemp, Display, TEXT("Try Burrow"));
+	return true;
 }
 
-void  AEnemy_Standard::BurrowIn()
+void AEnemy_Standard::BurrowIn()
 {
-	//애님 몽타주 이후 사라진 후 타겟 위치로 이동,특정 시간 후 애님몽타주를 실행하면서 모습을 드러냄.
+	UCharacterMovementComponent* Move = GetCharacterMovement();
+	if (!Move || !WaitForMontageContinuation())
+		return;
+
+	// The same action owns the underground wait and the exit montage.
+	const uint32 ActionId = GetActiveMontageActionId();
+	_burrowState.ActionId = ActionId;
+	_burrowState.GravityScale = Move->GravityScale;
+	_burrowState.MovementMode = Move->MovementMode;
+	_burrowState.CustomMovementMode = Move->CustomMovementMode;
+	_burrowState.bHidden = IsHidden();
+	_burrowState.bCollisionEnabled = GetActorEnableCollision();
+	_burrowState.bTickEnabled = IsActorTickEnabled();
 
 	UE_LOG(LogTemp, Display, TEXT("Burrow In"));
+	Move->StopMovementImmediately();
+	Move->GravityScale = 0.f;
+	Move->DisableMovement();
+	if (ActionId != _burrowState.ActionId)
+		return;
 
-	// 3. 중력/물리 끄기
-	GetCharacterMovement()->StopMovementImmediately();
-	GetCharacterMovement()->DisableMovement();
-	GetCharacterMovement()->GravityScale = 0.0f;
-
+	SetActorTickEnabled(false);
 	SetActorHiddenInGame(true);
 	SetActorEnableCollision(false);
-	SetActorTickEnabled(false);
-	_burrowReady = false;
-	GetWorld()->GetTimerManager().SetTimer(_burrowTimer,this,&AEnemy_Standard::BurrowOut, _burrowOutDelay, false);
+	if (ActionId != _burrowState.ActionId)
+		return;
 
+	if (!FMath::IsFinite(_burrowOutDelay) || _burrowOutDelay <= 0.f)
+	{
+		FinishBurrowWait(ActionId);
+		return;
+	}
+	const FTimerDelegate Exit = FTimerDelegate::CreateUObject(this, &AEnemy_Standard::FinishBurrowWait, ActionId);
+	GetWorldTimerManager().SetTimer(_burrowExitTimer, Exit, _burrowOutDelay, false);
 }
 
 void AEnemy_Standard::BurrowOut()
 {
+	FinishBurrowWait(_burrowState.ActionId);
+}
 
-		UE_LOG(LogTemp, Display, TEXT("Burrow Out"));
-	SetActorLocation(_burrowOutLoc);
+void AEnemy_Standard::FinishBurrowWait(uint32 ActionId)
+{
+	// A delayed exit from a previous action must never move a reused pawn.
+	if (ActionId == 0 || ActionId != _burrowState.ActionId || ActionId != GetActiveMontageActionId())
+		return;
 
-	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
-	GetCharacterMovement()->GravityScale = 1.0f;
+	GetWorldTimerManager().ClearTimer(_burrowExitTimer);
+	if (!ResumeMontageAction(_burrowOut_Animation))
+		return; // The common cancel path restores the underground state.
 
-	SetActorHiddenInGame(false);
-	SetActorEnableCollision(true);
-	SetActorTickEnabled(true);
+	// Commit the cooldown only after the exit montage starts. A zero duration leaves the ability ready.
+	if (FMath::IsFinite(_burrowCoolDown) && _burrowCoolDown > 0.f)
+		GetWorldTimerManager().SetTimer(_burrowCooldownTimer, _burrowCoolDown, false);
 
-	UCharacterAnimInstance* anim = Cast<UCharacterAnimInstance>(GetMesh()->GetAnimInstance());
-	if (_burrowOut_Animation == nullptr)
-		return ;
-	if (anim == nullptr)
-		return ;
-	//이 버로우 들어가는 몽타주에는 액션앤드가 없다 
-	const float Duration = anim->PlayAnimMontage(_burrowOut_Animation);
+	UE_LOG(LogTemp, Display, TEXT("Burrow Out"));
+	const FVector ExitLocation = _burrowOutLoc;
+	SetActorLocation(ExitLocation);
+	RestoreBurrowState();
+}
 
-	GetWorld()->GetTimerManager().SetTimer(_burrowTimer, this, &AEnemy_Standard::BurrowReady, _burrowCoolDown, false);
+void AEnemy_Standard::OnMontageActionCancelled()
+{
+	Super::OnMontageActionCancelled();
+	if (_burrowState.ActionId == 0)
+		return;
+
+	GetWorldTimerManager().ClearTimer(_burrowExitTimer);
+	RestoreBurrowState();
+}
+
+void AEnemy_Standard::ResetPooledUnitState()
+{
+	// Even a completed burrow can still have an active cooldown when the pawn returns to the pool.
+	FTimerManager& Timers = GetWorldTimerManager();
+	Timers.ClearTimer(_burrowExitTimer);
+	Timers.ClearTimer(_burrowCooldownTimer);
+	RestoreBurrowState();
+	_burrowOutLoc = FVector::ZeroVector;
+	Super::ResetPooledUnitState();
+}
+
+void AEnemy_Standard::RestoreBurrowState()
+{
+	if (_burrowState.ActionId == 0)
+		return;
+
+	const FBurrowState SavedState = _burrowState;
+	_burrowState = {};
+	_burrowOutLoc = FVector::ZeroVector;
+	if (UCharacterMovementComponent* Move = GetCharacterMovement())
+	{
+		Move->GravityScale = SavedState.GravityScale;
+		Move->SetMovementMode(SavedState.MovementMode, SavedState.CustomMovementMode);
+	}
+	SetActorHiddenInGame(SavedState.bHidden);
+	SetActorTickEnabled(SavedState.bTickEnabled);
+	SetActorEnableCollision(SavedState.bCollisionEnabled);
 }
 
 void AEnemy_Standard::PartInit()

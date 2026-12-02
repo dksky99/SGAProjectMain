@@ -58,14 +58,12 @@ public:
  * 
  */
 UCLASS()
+// 공통 레이어는 포즈 선택과 재생을 맡고 헬다이버 전용 조준 입력은 자식 레이어에서 읽는다.
 class SGAPROJECTMAIN_API UCharacterAnimLayerInstance : public UAnimInstance
 {
 	GENERATED_BODY()
 
 public:
-
-    UPROPERTY(BlueprintReadOnly, Category="Game/Animation/Actions")
-    float _actionAimAlpha = 1.f;
 
     UAnimSequenceBase* SelectStanceTransitionAnimation(ECharacterState Source, ECharacterState Target) const;
 
@@ -273,6 +271,8 @@ protected:
 	UBlendSpace* _aoStandUp = nullptr;
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Game/Animation/AO", meta = (AllowPrivateAccess = "true"))
 	UBlendSpace* _aoCrouch = nullptr;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Game/Animation/AO", meta = (AllowPrivateAccess = "true"))
+	UBlendSpace* _aoHip = nullptr;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Game/Animation/AO", meta = (AllowPrivateAccess = "true"))
 	UBlendSpace* _aoProneFwd = nullptr;
@@ -300,6 +300,8 @@ protected:
 	UAnimSequenceBase* _proneToCrouchAnim = nullptr;
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Game/Animation/Transition", meta = (AllowPrivateAccess = "true"))
 	UAnimSequenceBase* _crouchToProneAnim = nullptr;
+
+
 
 
 

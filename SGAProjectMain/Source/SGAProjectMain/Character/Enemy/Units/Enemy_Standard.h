@@ -35,11 +35,13 @@ public:
 	bool TryBurrow(AActor* target);
 	void BurrowIn();
 	void BurrowOut();
-	void BurrowReady() { _burrowReady = true; }
+
 
 protected:
 
 	virtual void PartInit() override;
+	virtual void OnMontageActionCancelled() override;
+	virtual void ResetPooledUnitState() override;
 
 
 protected:
@@ -53,17 +55,34 @@ protected:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Ability/Calling", meta = (AllowPrivateAccess = "true"))
 	class UAnimMontage* _callReinforce_Animation;
-	FVector _burrowOutLoc;
-	FTimerHandle _burrowTimer;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Ability/Burrow", meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Ability/Burrow", meta = (AllowPrivateAccess = "true", ClampMin = "0.0"))
 	float _burrowOutDelay = 2.0f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Ability/Burrow", meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Ability/Burrow", meta = (AllowPrivateAccess = "true", ClampMin = "0.0"))
 	float _burrowCoolDown = 10.0f;
 
-	bool _burrowReady = true;
+private:
+	// 행동 진입과 선택 조건에 같은 쿨다운 및 풀 상태를 적용해 재사용할 때도 중복 굴파기를 막는다.
+	bool CanStartBurrow(AActor* Target) const;
+	void FinishBurrowWait(uint32 ActionId);
+	void RestoreBurrowState();
 
-	AActor* _enemyTarget=nullptr;
+	FVector _burrowOutLoc = FVector::ZeroVector;
+	FTimerHandle _burrowExitTimer;
+	FTimerHandle _burrowCooldownTimer;
+
+	struct FBurrowState
+	{
+		uint32 ActionId = 0;
+		float GravityScale = 1.f;
+		EMovementMode MovementMode = MOVE_Walking;
+		uint8 CustomMovementMode = 0;
+		bool bHidden = false;
+		bool bCollisionEnabled = true;
+		bool bTickEnabled = true;
+	};
+
+	FBurrowState _burrowState;
 
 
 };

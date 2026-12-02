@@ -2,14 +2,28 @@
 
 #include "Stratagem.h"
 #include "GameFramework/ProjectileMovementComponent.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/Character.h"
 #include "../../Character/HellDiver/HellDiver.h"
 #include "Offensive/BombardmentController.h"
 #include "Offensive/EagleStrikeController.h"
 #include "../../UI/StratagemEtaWidget.h"
+#include "../../MainGameMode.h"
 
 AStratagem::AStratagem()
 {
 	PrimaryActorTick.bCanEverTick = true;
+}
+
+bool AStratagem::Throw(FVector Direction)
+{
+    if (BeaconState != EBeaconState::Held || !_objectToSpawn || !Super::Throw(Direction))
+        return false;
+
+    BeaconState = EBeaconState::InFlight;
+    GetWorldTimerManager().SetTimer(_destroyTimerHandle, this, &AStratagem::OnLifeTimeExpired,
+        FMath::Max(.1f, _lifeTime), false);
+    return true;
 }
 
 void AStratagem::Tick(float DeltaTime)
@@ -17,7 +31,7 @@ void AStratagem::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 
 	// 1) ¾ÆÁ÷ ETA°¡ ÁØºñ ¾È µÆÀ¸¸é, ¸ùÅ¸ÁÖÀÇ ÇöÀç ¼½¼ÇÀÌ LoopÀÎÁö È®ÀÎ
-	if (!_isEtaReady)
+	if (!_isEtaReady && BeaconState >= EBeaconState::Anchored)
 	{
 		if (_animMontage && _mesh)
 		{
@@ -50,7 +64,7 @@ void AStratagem::Tick(float DeltaTime)
 		}
 
 		// ³²Àº ½Ã°£ÀÌ ¿ÏÀüÈ÷ 0ÀÌ µÇ¸é Á¦°Å
-		if (_impactRemain <= 0.0f)
+		if (_impactRemain <= 0.0f && BeaconState == EBeaconState::Deployed)
 		{
 			DestroySelf();
 		}
@@ -59,79 +73,86 @@ void AStratagem::Tick(float DeltaTime)
 
 void AStratagem::DeployStratagem()
 {
-	if (!_objectToSpawn)
-	{
-		DestroySelf();
-		return;
-	}
+    if (BeaconState != EBeaconState::Anchored)
+        return;
 
-	FActorSpawnParameters sp;
-	sp.Owner = this;
-	sp.Instigator = Cast<APawn>(_owner);
+    BeaconState = EBeaconState::Deployed;
+    if (bAttachedToCharacter)
+    {
+        // í¬ë“œê°€ ìƒì„±ë˜ëŠ” ì‹œì ì— ë¹„ì»¨ì˜ ì›”ë“œ ìœ„ì¹˜ë¥¼ ê³ ì •í•œë‹¤. ì´í›„ ë‚™í•˜ëŠ” ìˆ˜ì§ìœ¼ë¡œ ì§„í–‰í•œë‹¤.
+        LandingPoint = GetActorLocation();
+        DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+        bAttachedToCharacter = false;
+    }
 
-	const FVector targetLocation = GetActorLocation();
+    if (!_objectToSpawn)
+    {
+        DestroySelf();
+        return;
+    }
 
-	if (_type == EStratagemType::Offensive)
-	{
-		// °ø°İÇü: Æø°İ ÄÁÆ®·Ñ·¯ Ã³¸® Àü¿ë ÇïÆÛ
-		SetupOffensiveStratagem(targetLocation, sp);
-	}
-	else
-	{
-		// ºñ°ø°İÇü: µå¶øÆ÷µå ½ÇÁ¦ ½ºÆù + ³«ÇÏ ½ÃÀÛ¸¸ ´ã´ç
-		SpawnNonAttackDropPod(targetLocation, sp);
-	}
+    FActorSpawnParameters SpawnParams;
+    SpawnParams.Owner = this;
+    SpawnParams.Instigator = GetInstigator();
+
+    if (_type == EStratagemType::Offensive)
+    {
+        SetupOffensiveStratagem(LandingPoint, SpawnParams);
+        if (_impactRemain <= 0.f && _bombardRemain <= 0.f)
+            DestroySelf();
+    }
+    else if (!SpawnNonAttackDropPod(LandingPoint, SpawnParams) || _impactRemain <= 0.f)
+    {
+        DestroySelf();
+    }
 }
 
-void AStratagem::OnHit(UPrimitiveComponent* HitComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit)
+void AStratagem::OnHit(UPrimitiveComponent* HitComp, AActor* OtherActor, UPrimitiveComponent* OtherComp,
+    FVector NormalImpulse, const FHitResult& Hit)
 {
-	Super::OnHit(HitComp, OtherActor, OtherComp, NormalImpulse, Hit);
+    if (BeaconState != EBeaconState::InFlight || !Hit.bBlockingHit || Hit.ImpactPoint.ContainsNaN())
+        return;
 
-	if (IsSurfaceAttachable(Hit))
-	{
-		// ºÎÂø Ã³¸® (È¸ÀüÀº À§¿¡¼­ Á÷Á¢ ¼¼ÆÃÇßÀ¸¹Ç·Î À¯ÁöµÊ)
-		AttachToComponent(Hit.Component.Get(), FAttachmentTransformRules::KeepWorldTransform);
+    UPrimitiveComponent* Surface = Hit.GetComponent();
+    AActor* HitActor = Hit.GetActor();
+    if (!IsValid(Surface) || !IsValid(HitActor) || HitActor == this || HitActor == GetOwner())
+        return;
 
-		// ÀÌµ¿ ¸ØÃã
-		_projectileMovement->StopMovementImmediately();
+    const bool bCharacterHit = _type != EStratagemType::Offensive && HitActor->IsA<ACharacter>();
+    if (!bCharacterHit && !IsSurfaceAttachable(Hit))
+        return;
 
-		// ½ºÆ®¶óÅ¸Áª ¹æÇâÀÌ À§¸¦ ÇâÇÏ°Ô ¼³Á¤
-		SetActorRotation(FRotationMatrix::MakeFromX(FVector::ZeroVector).Rotator());
+    // ë¶€ì°© ì „ì— ìƒíƒœë¥¼ ë°”ê¿” ê°™ì€ í”„ë ˆì„ì˜ ì¶”ê°€ ì¶©ëŒì´ ë°°ì¹˜ë¥¼ ì¤‘ë³µ í˜¸ì¶œí•˜ì§€ ì•Šê²Œ í•œë‹¤.
+    BeaconState = EBeaconState::Anchored;
+    LandingPoint = Hit.ImpactPoint;
+    GetWorldTimerManager().ClearTimer(_destroyTimerHandle);
+    _projectileMovement->StopSimulating(Hit);
+    SetActorRotation(FRotator::ZeroRotator);
 
-		// ¾Ö´Ï¸ŞÀÌ¼Ç Àç»ı
-		if (_animMontage)
-		{
-			if (UAnimInstance* animInst = _mesh->GetAnimInstance())
-			{
-				animInst->Montage_Play(_animMontage);
-			}
-		}
+    if (bCharacterHit)
+    {
+        // ë©”ì‹œ ì¶©ëŒì— ë³¸ ì´ë¦„ì´ ìˆìœ¼ë©´ ë³¸ì„, ìº¡ìŠì´ë‚˜ íˆíŠ¸ë°•ìŠ¤ ì¶©ëŒì€ ë§ì€ ì»´í¬ë„ŒíŠ¸ë¥¼ ë”°ë¼ê°„ë‹¤.
+        const FName Bone = !Hit.BoneName.IsNone() && Surface->DoesSocketExist(Hit.BoneName) ? Hit.BoneName : NAME_None;
+        bAttachedToCharacter = AttachToComponent(Surface, FAttachmentTransformRules::KeepWorldTransform, Bone);
+    }
 
-		const FVector targetLocation = GetActorLocation();
+    if (_animMontage)
+    {
+        if (UAnimInstance* Anim = _mesh->GetAnimInstance())
+            Anim->Montage_Play(_animMontage);
+    }
 
-		if (_type == EStratagemType::Offensive)
-		{
-			// °ø°İÇü: ¹Ù·Î ¹èÄ¡(ÄÁÆ®·Ñ·¯ ½ºÆù + Å¸ÀÌ¹Ö °è»ê)
-			DeployStratagem();
-		}
-		else
-		{
-			// ºñ°ø°İÇü ÀüÃ¼ ¼ö¸í °è»ê (ºÎÂø ¡æ ÅõÇÏ µô·¹ÀÌ ¡æ ³«ÇÏ)
-			const float totalLifetime = ComputeNonAttackTotalLifetime(targetLocation);
+    if (_type == EStratagemType::Offensive)
+    {
+        DeployStratagem();
+        return;
+    }
 
-			// ETA Ç¥½Ã¿ë
-			_impactRemain = totalLifetime;
-			
-			// _deployDelay ÈÄ¿¡ µå¶øÆ÷µå¸¦ ½ÇÁ¦·Î ¼ÒÈ¯
-			GetWorldTimerManager().SetTimer(
-				_deployTimerHandle,
-				this,
-				&AStratagem::DeployStratagem,
-				_deployDelay,
-				false
-			);
-		}
-	}
+    _impactRemain = ComputeNonAttackTotalLifetime(LandingPoint);
+    if (_deployDelay <= 0.f)
+        DeployStratagem();
+    else
+        GetWorldTimerManager().SetTimer(_deployTimerHandle, this, &AStratagem::DeployStratagem, _deployDelay, false);
 }
 
 void AStratagem::ShowEtaAtScreenPosition(const FVector2D& screenPosition, int32 etaSec, APlayerController* ownerPC)
@@ -177,11 +198,12 @@ void AStratagem::HideEta()
 	}
 }
 
-bool AStratagem::IsSurfaceAttachable(const FHitResult& Hit)
+bool AStratagem::IsSurfaceAttachable(const FHitResult& Hit) const
 {
-	// ¼öÁ÷ À§ÂÊ (0,0,1)°ú ¾ó¸¶³ª À¯»çÇÑ°¡
-	const float dot = FVector::DotProduct(Hit.ImpactNormal, FVector::UpVector);
-	return dot > 0.5f; // 0.7 ÀÌ»óÀÌ¸é °ÅÀÇ ¶¥¿¡ °¡±î¿î °æ»ç
+    const UPrimitiveComponent* Surface = Hit.GetComponent();
+    const AActor* HitActor = Hit.GetActor();
+    return !HitActor->IsA<APawn>() && Surface->GetCollisionObjectType() == ECC_WorldStatic
+        && FVector::DotProduct(Hit.ImpactNormal, FVector::UpVector) > 0.5f;
 }
 
 float AStratagem::ComputeNonAttackTotalLifetime(const FVector& targetLocation) const
@@ -194,10 +216,10 @@ float AStratagem::ComputeNonAttackTotalLifetime(const FVector& targetLocation) c
 	const float travelTime = distance / speed;
 
 	// ºÎÂø ½ÃÁ¡ ±âÁØ: _deployDelay ´ë±â + travelTime ³«ÇÏ
-	return _deployDelay + travelTime;
+	return FMath::Max(0.f, _deployDelay) + travelTime;
 }
 
-void AStratagem::SpawnNonAttackDropPod(const FVector& targetLocation, const FActorSpawnParameters& sp)
+bool AStratagem::SpawnNonAttackDropPod(const FVector& targetLocation, const FActorSpawnParameters& sp)
 {
 	// ºñ°ø°İÇü: ½ÅÈ£±â ¹Ù·Î À§¿¡¼­ ¶³¾î¶ß¸²
 	const FVector spawnLocation = targetLocation + FVector(0.0f, 0.0f, _dropHeight);
@@ -213,7 +235,9 @@ void AStratagem::SpawnNonAttackDropPod(const FVector& targetLocation, const FAct
 		{
 			projectile->Velocity = direction * speed;
 		}
+		return true;
 	}
+	return false;
 }
 
 void AStratagem::SetupOffensiveStratagem(const FVector& targetLocation, const FActorSpawnParameters& sp)
@@ -232,7 +256,8 @@ void AStratagem::SetupOffensiveStratagem(const FVector& targetLocation, const FA
 	if (ABombardmentController* bc = Cast<ABombardmentController>(spawned))
 	{
 		// _deployDelay ÈÄ Æø°İ ½ÃÀÛ
-		bc->InitializeBombardment(_deployDelay);
+        const auto* GameMode = GetWorld()->GetAuthGameMode<AMainGameMode>();
+        bc->InitializeBombardment(_deployDelay, GameMode ? GameMode->GetSuperDestroyer() : nullptr);
 
 		const float firstImpactDelay = bc->GetEstimatedFirstImpactDelay();
 		const float bombardDuration = bc->GetEstimatedBombardDuration();
@@ -264,6 +289,14 @@ void AStratagem::SetupOffensiveStratagem(const FVector& targetLocation, const FA
 
 void AStratagem::DestroySelf()
 {
-	HideEta();
-	Super::DestroySelf();
+    GetWorldTimerManager().ClearTimer(_deployTimerHandle);
+    Super::DestroySelf();
+}
+
+void AStratagem::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+    if (IsValid(_etaWidget))
+        _etaWidget->RemoveFromParent();
+
+    Super::EndPlay(EndPlayReason);
 }

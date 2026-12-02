@@ -11,6 +11,8 @@ UCLASS()
 class SGAPROJECTMAIN_API ADropPod : public AActor
 {
 	GENERATED_BODY()
+
+	friend class UDropPodMovementComponent;
 	
 public:	
 	// Sets default values for this actor's properties
@@ -22,15 +24,11 @@ protected:
 
 public:	
 	UFUNCTION()
-	void OnHit(UPrimitiveComponent* HitComp, AActor* OtherActor, UPrimitiveComponent* OtherComp,
-		FVector NormalImpulse, const FHitResult& Hit);
-
-	UFUNCTION()
 	void OnBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp,
 		int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
 
 	// 착지 가능한 표면인가?
-	bool IsLandableSurface(AActor* OtherActor, UPrimitiveComponent* OtherComp);
+	bool IsLandableSurface(const AActor* OtherActor, const UPrimitiveComponent* OtherComp) const;
 
 	// 주변 캐릭터 날리기
 	void LaunchOverlappedActors(const FVector& hitPoint);
@@ -54,14 +52,17 @@ protected:
 	class UProjectileMovementComponent* _projectile;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Game/Stratagem/Droppod")
-	float _damage = 2500.0f;
+	float _damage = 3500.0f;
 
-	// 중복 실행 방지
-	bool _isAlreadySpawned = false;
+    UPROPERTY(EditDefaultsOnly, Category = "Game/Stratagem/Droppod", meta = (ClampMin = "0"))
+    int32 LandingDemolitionDamage = 50;
 
 	// 바닥 충돌 여부
 	bool _isGrounded = false;
 
 	// 충돌한 캐릭터 저장 (중복 데미지 방지)
-	TSet<AActor*> _damagedCharacters;
+    TSet<TWeakObjectPtr<AActor>> DamagedActors;
+
+private:
+    void ApplyDescentImpact(AActor* Actor, UPrimitiveComponent* Component, const FHitResult& Hit);
 };

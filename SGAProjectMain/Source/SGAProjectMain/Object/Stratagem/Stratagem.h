@@ -24,6 +24,7 @@ public:
 	AStratagem();
 
 	virtual void Tick(float DeltaTime) override;
+	virtual bool Throw(FVector Direction) override;
 
 	// 스트라타젬 배치 후 실제 기능 수행 (폭격, 드랍포드 등)
 	void DeployStratagem();
@@ -52,18 +53,19 @@ public:
 
 protected:
 	// 특정 표면에 부착 가능한지 확인
-	bool IsSurfaceAttachable(const FHitResult& Hit);
+	bool IsSurfaceAttachable(const FHitResult& Hit) const;
 
 	// 비공격형: 전체 수명 계산 (부착 → 투하 딜레이 → 낙하)
 	float ComputeNonAttackTotalLifetime(const FVector& targetLocation) const;
 
 	// 비공격형: 드랍포드 실제 스폰 + 낙하 시작
-	void SpawnNonAttackDropPod(const FVector& targetLocation, const FActorSpawnParameters& sp);
+	bool SpawnNonAttackDropPod(const FVector& targetLocation, const FActorSpawnParameters& sp);
 
 	// 공격형: 폭격 컨트롤러 스폰 + 타이밍 설정
 	void SetupOffensiveStratagem(const FVector& targetLocation, const FActorSpawnParameters& sp);
 	
 	virtual void DestroySelf() override;
+    virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 protected:
 	// 실제 폭격/센트리/드랍포드 등
@@ -124,4 +126,10 @@ protected:
 	// ETA 계산이 완료되어 UI를 띄울 수 있는지 여부
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Stratagem")
 	bool _isEtaReady = false;
+
+private:
+    enum class EBeaconState : uint8 { Held, InFlight, Anchored, Deployed };
+    EBeaconState BeaconState = EBeaconState::Held;
+    FVector LandingPoint = FVector::ZeroVector;
+    bool bAttachedToCharacter = false;
 };

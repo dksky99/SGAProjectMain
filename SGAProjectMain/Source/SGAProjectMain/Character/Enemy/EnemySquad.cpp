@@ -2,18 +2,22 @@
 
 
 #include "EnemySquad.h"
+#include "Algo/Count.h"
 #include "Enemy.h"
 #include "PatrolComponent.h"
 #include "NavigationSystem.h"
+#include "Components/CapsuleComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "NavFilters/NavigationQueryFilter.h"
 #include "../../Controller/EnemyController.h"
 #include "../StatComponent.h"
-#include "BehaviorControlComponent.h"
 
 // Sets default values
 AEnemySquad::AEnemySquad()
 {
  	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
-	PrimaryActorTick.bCanEverTick = false;
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = false;
 	//부대가 호출되고 10초단위로 부대를 복귀시킬지 확인한다. 탐색 혹은 공격 임무를받은 부대만 틱이 켜진다.
 	PrimaryActorTick.TickInterval = 10.f;
 	_rootComponent = CreateDefaultSubobject<USceneComponent>("RootComp");
@@ -35,154 +39,197 @@ void AEnemySquad::BeginPlay()
 // Called every frame
 void AEnemySquad::Tick(float DeltaTime)
 {
-	Super::Tick(DeltaTime);
-	if (CheckSquadReturn())
-	{
-
-		PrimaryActorTick.bCanEverTick = false;
-	}
-
+    Super::Tick(DeltaTime);
+    CheckSquadReturn();
 }
 
 void AEnemySquad::Init()
 {
-	
-	FActorSpawnParameters param;
-	param.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	for (const TPair<TSubclassOf<AEnemy>, int>& unitPair : _unitList)
-	{
-		TSubclassOf<AEnemy> enemyClass = unitPair.Key;
-		int32 count = unitPair.Value;
-		
+    if (bPoolInitialized)
+    {
+        return;
+    }
+    bPoolInitialized = true;
 
-		for (int i = 0; i < count; ++i)
-		{
-			AEnemy* enemy = GetWorld()->SpawnActor<AEnemy>(enemyClass, FVector::ZeroVector, FRotator::ZeroRotator,param);
-			if (enemy)
-			{
-				enemy->SpawnDefaultController();
-				
-				if (enemy->AddToSquad(this))
-				{
-					
-					_unitPool.Add(enemy);
-
-				}
-			}
-		}
-	}
-	UE_LOG(LogTemp, Display, TEXT("%s Spawn %d Unit"),*(GetName()),_unitPool.Num());
-	DeactivateAllUnits();
+    FActorSpawnParameters Spawn;
+    Spawn.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    for (const auto& Entry : _unitList)
+    {
+        if (!Entry.Key)
+        {
+            continue;
+        }
+        for (int32 Index = 0; Index < Entry.Value; ++Index)
+        {
+            AEnemy* Unit = GetWorld()->SpawnActor<AEnemy>(Entry.Key, FVector::ZeroVector, FRotator::ZeroRotator, Spawn);
+            if (Unit)
+            {
+                Unit->SpawnDefaultController();
+                Unit->AddToSquad(this);
+                _unitPool.Add(Unit);
+                ReturnUnitToPool(Unit);
+            }
+        }
+    }
 }
 
 
 
 
-void AEnemySquad::UnitSpawnAct(class AEnemy* unit)
+void AEnemySquad::UnitSpawnAct(AEnemy* Unit)
 {
-	switch (_squadState)
-	{
-	case ESquadState::Stationed:
-	case ESquadState::Search:
-		unit->GetCachedController()->RecieveTargetLoc(_targetLoc);
-		//소환 후 자신의 소환 위치 에서 일정 범위 내의 랜덤 위치로 이동.경계치를 5부여
-		break;
-	case ESquadState::Patrol:
-		unit->GetPatrol()->SetPatrolPath(_patrolPath);
-		//패트롤 패스를 부여.
-		break;
-	case ESquadState::Attack:
-		unit->GetCachedController()->RecieveTarget(_target);
-		//타겟을 부여
-		break;
-	case ESquadState::Deactivate:
-	case ESquadState::MAX:
-	default:
-		break;
-	}
+    auto* Controller = Cast<AEnemyController>(Unit->GetController());
+    if (!Controller)
+    {
+        return;
+    }
+
+    switch (_squadState)
+    {
+    case ESquadState::Stationed:
+    case ESquadState::Search:
+        Controller->SetSearchOrder(_targetLoc);
+        break;
+    case ESquadState::Patrol:
+        AssignPatrolRoute(*Unit);
+        Controller->ClearSearchOrder();
+        break;
+    case ESquadState::Attack:
+        Controller->RecieveTarget(_target);
+        break;
+    default:
+        break;
+    }
 }
 
 
-void AEnemySquad::Command_Search(FVector targetLoc)
+void AEnemySquad::Command_Search(FVector TargetLocation)
 {
-	_targetLoc = targetLoc;
-	
-	_squadState = ESquadState::Search;
-
-	PrimaryActorTick.bCanEverTick = true;
-	for (auto unit : _unitPool)
-	{
-
-		
-		unit->GetCachedController()->RecieveTargetLoc(_targetLoc);
-
-		
-	}
-	
+    ClearPatrolOrder();
+    _target = nullptr;
+    _targetLoc = TargetLocation;
+    _squadState = ESquadState::Search;
+    SetActorTickEnabled(true);
+    for (AEnemy* Unit : _unitPool)
+    {
+        if (auto* Controller = IsValid(Unit) ? Cast<AEnemyController>(Unit->GetController()) : nullptr)
+        {
+            Controller->SetSearchOrder(_targetLoc);
+        }
+    }
 }
 
-void AEnemySquad::Command_Stationed(FVector targetLoc)
+void AEnemySquad::Command_Stationed(FVector TargetLocation)
 {
-	if (targetLoc != FVector::ZeroVector)
-		_targetLoc = targetLoc;
-	_squadState = ESquadState::Stationed;
-	for (auto unit : _unitPool)
-	{
-		
-		unit->GetPatrol()->SetPatrolPath(nullptr);
-		//기지에서 소환된 유닛이 어찌해야할지 고민해야할듯하다. 
-		//기지에서 소환된 유닛은 패트롤패스를 지워 아무일없을때 그자리에서 대기한다. 
-		//소환된 유닛은 집결지로 지정된 장소에 모이며 미리 경계치를 부여받아 인근에서 소리가 들리면 바로 확인하러간다.
-		unit->GetCachedController()->RecieveTargetLoc(_targetLoc);
-
-		
-	}
+    if (TargetLocation != FVector::ZeroVector)
+    {
+        _targetLoc = TargetLocation;
+    }
+    ClearPatrolOrder();
+    _target = nullptr;
+    _squadState = ESquadState::Stationed;
+    SetActorTickEnabled(false);
+    for (AEnemy* Unit : _unitPool)
+    {
+        if (IsValid(Unit))
+        {
+            if (auto* Controller = Cast<AEnemyController>(Unit->GetController()))
+            {
+                Controller->SetSearchOrder(_targetLoc);
+            }
+        }
+    }
 }
 
-void AEnemySquad::Command_Patrol(class ACPatrolPath* path)
+// 순찰 명령이 이미 깨어난 유닛과 이후 풀에서 꺼낼 유닛에 모두 적용되게 분대에 경로를 남긴다.
+void AEnemySquad::Command_Patrol(ACPatrolPath* Path)
 {
-	_patrolPath = path;
-	//가진 패트롤 패스를 넘김.
-	if (_patrolPath == nullptr)
-	{
-		Command_Stationed();
-		return;
-	}
-	_squadState = ESquadState::Patrol;
-	for (auto unit : _unitPool)
-	{
+    _patrolPath = Path;
+    if (!_patrolPath)
+    {
+        Command_Stationed();
+        return;
+    }
 
-		unit->GetPatrol()->SetPatrolPath(_patrolPath);
-		
-	}
+    _target = nullptr;
+    _squadState = ESquadState::Patrol;
+    SetActorTickEnabled(false);
 
-	
+    // 가장 큰 유닛의 캡슐을 기준으로 분대 전체에 같은 좌우 간격을 적용한다.
+    ActivePatrolLaneSpacing = PatrolLaneSpacing;
+    for (const AEnemy* Unit : _unitPool)
+    {
+        if (IsValid(Unit))
+        {
+            const float Diameter = 2.f * Unit->GetCapsuleComponent()->GetScaledCapsuleRadius();
+            ActivePatrolLaneSpacing = FMath::Max(ActivePatrolLaneSpacing, Diameter + 100.f);
+        }
+    }
+    for (AEnemy* Unit : _unitPool)
+    {
+        if (IsValid(Unit))
+        {
+            AssignPatrolRoute(*Unit);
+            if (auto* Controller = Cast<AEnemyController>(Unit->GetController()))
+            {
+                Controller->ClearSearchOrder();
+            }
+        }
+    }
 }
 
-void AEnemySquad::Command_Attack(AActor* target)
+void AEnemySquad::AssignPatrolRoute(AEnemy& Unit)
 {
-	_target = target;
-	if(_target==nullptr)
-	{
-		Command_Stationed();
-		return;
-	}
-	_squadState = ESquadState::Attack;
+    // 풀의 순서를 사용해 복귀하거나 다시 스폰된 유닛도 같은 쪽을 사용한다.
+    const int32 Index = _unitPool.IndexOfByKey(&Unit);
+    const int32 Lane = (Index + 1) / 2 * (Index % 2 == 0 ? -1 : 1);
+    Unit.GetPatrol()->SetPatrolPath(_patrolPath, Lane * ActivePatrolLaneSpacing);
+}
 
-	PrimaryActorTick.bCanEverTick = true;
-	for (auto unit : _unitPool)
-	{
+void AEnemySquad::Command_Attack(AActor* Target)
+{
+    _target = Target;
+    if (!IsValid(_target))
+    {
+        Command_Stationed();
+        return;
+    }
 
-		unit->GetCachedController()->RecieveTarget(_target);
+    ClearPatrolOrder();
+    _squadState = ESquadState::Attack;
+    SetActorTickEnabled(true);
+    for (AEnemy* Unit : _unitPool)
+    {
+        if (auto* Controller = IsValid(Unit) ? Cast<AEnemyController>(Unit->GetController()) : nullptr)
+        {
+            Controller->RecieveTarget(_target);
+        }
+    }
+}
 
-
-	}
-
+void AEnemySquad::ClearPatrolOrder()
+{
+    // Individual perception leaves the patrol route intact. A new squad order replaces it.
+    if (_squadState != ESquadState::Patrol && !_patrolPath)
+    {
+        return;
+    }
+    _patrolPath = nullptr;
+    for (AEnemy* Unit : _unitPool)
+    {
+        if (IsValid(Unit))
+        {
+            Unit->GetPatrol()->SetPatrolPath(nullptr);
+        }
+    }
 }
 
 void AEnemySquad::Command_Deactivate()
 {
-	_squadState = ESquadState::Deactivate;
+    ClearPatrolOrder();
+    _target = nullptr;
+    _squadState = ESquadState::Deactivate;
+    SetActorTickEnabled(false);
 }
 
 //병력 복귀. 살아있는 병력은 다시 땅속으로 들어가 재호출을 기다린다. 이렇게되면 이미 죽은 병력만 다시 되살아나면 소환이 가능.
@@ -192,167 +239,239 @@ void AEnemySquad::ReturnToSquad()
 
 AEnemy* AEnemySquad::GetUnitFromPool(TSubclassOf<AEnemy> EnemyClass)
 {
-
-	for (auto Enemy : _unitPool)
-	{
-		if (Enemy->GetClass() != EnemyClass)
-			continue;
-		if (!IsActivatedUnit(Enemy)) // 비활성화 상태인 경우
-		{
-			//SpawnUnit(Enemy);
-
-
-			return Enemy;
-		}
-	}
-	return nullptr; // 사용 가능한 유닛 없음
+    for (AEnemy* Unit : _unitPool)
+    {
+        if (IsValid(Unit) && Unit->GetClass() == EnemyClass && Unit->CanSpawnFromPool())
+        {
+            return Unit;
+        }
+    }
+    return nullptr;
 }
 
-void AEnemySquad::ReturnUnitToPool(AEnemy* enemy)
+void AEnemySquad::ReturnUnitToPool(AEnemy* Unit)
 {
-
-	if (!enemy) return;
-	
-
-	enemy->SetActorHiddenInGame(true);
-	enemy->SetActorEnableCollision(false);
-	enemy->SetActorTickEnabled(false);
-
-	// 위치 초기화는 필요에 따라
-	enemy->SetActorLocation(FVector::ZeroVector);
-
-	AEnemyController* controller = Cast<AEnemyController>(enemy->GetController());
-	if (controller)
-	{
-		controller->UnPossess();
-	}
-
-
+    if (IsValid(Unit))
+    {
+        Unit->UnitDeactivate();
+    }
 }
 
 void AEnemySquad::DeactivateAllUnits()
 {
-	for (auto unit : _unitPool)
-	{
-		
-		ReturnUnitToPool(unit);
-
-	}
+    for (AEnemy* Unit : _unitPool)
+    {
+        ReturnUnitToPool(Unit);
+    }
 }
 
-class AEnemy* AEnemySquad::CheckExtraUnit()
+AEnemy* AEnemySquad::CheckExtraUnit()
 {
+    for (AEnemy* Unit : _unitPool)
+    {
+        if (IsValid(Unit) && Unit->CanSpawnFromPool())
+        {
+            return Unit;
+        }
+    }
+    return nullptr;
+}
 
-	for (auto unit  : _unitPool)
-	{
-		if (unit->IsReadyToSpawn())
-		{
-			
-			return unit;
+int32 AEnemySquad::GetReadyUnitCount() const
+{
+    return static_cast<int32>(Algo::CountIf(_unitPool, [](const AEnemy* Unit)
+    {
+        return IsValid(Unit) && Unit->CanSpawnFromPool();
+    }));
+}
 
-		}
-		
-	}
+// 배치가 성립하기 전까지 유닛을 풀 상태로 관리해 실패한 요청이 활성 인원을 늘리지 않게 한다.
+bool AEnemySquad::TrySpawnPooledUnit(const FVector& Location)
+{
+    if (!FAISystem::IsValidLocation(Location))
+    {
+        return false;
+    }
 
-	return nullptr;
+    for (AEnemy* Unit : _unitPool)
+    {
+        if (IsValid(Unit) && Unit->CanSpawnFromPool() && SpawnPooledUnit(*Unit, Location))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+EPatrolSpawnResult AEnemySquad::TrySpawnNavigationUnit(const FVector& Origin, float PlacementRadius)
+{
+    auto* Navigation = UNavigationSystemV1::GetCurrent(GetWorld());
+    bool bWaitingForNavigation = false;
+    for (AEnemy* Unit : _unitPool)
+    {
+        if (!IsValid(Unit) || !Unit->CanSpawnFromPool())
+        {
+            continue;
+        }
+
+        const FNavAgentProperties& Agent = Unit->GetNavAgentPropertiesRef();
+        ANavigationData* NavData = Navigation ? Navigation->GetNavDataForProps(Agent, Origin) : nullptr;
+        if (!NavData)
+        {
+            bWaitingForNavigation = true;
+            continue;
+        }
+
+        const auto Filter = UNavigationQueryFilter::GetQueryFilter(
+            *NavData, Unit->GetCachedController(), Unit->GetCachedController()->GetDefaultNavigationFilterClass());
+        FNavLocation StartOnNav;
+        if (!Navigation->ProjectPointToNavigation(Origin, StartOnNav, FVector(350., 350., 1200.), NavData, Filter))
+        {
+            UE_LOG(LogTemp, Verbose, TEXT("Squad deployment origin %s has no navigation for %s"), *Origin.ToString(), *Unit->GetName());
+            bWaitingForNavigation = true;
+            continue;
+        }
+
+        const UCapsuleComponent* Capsule = Unit->GetCapsuleComponent();
+        const ECollisionChannel Channel = Capsule->GetCollisionObjectType();
+        const float Radius = Capsule->GetScaledCapsuleRadius();
+        const float HalfHeight = Capsule->GetScaledCapsuleHalfHeight();
+        const FCollisionResponseParams CapsuleResponses(Capsule->GetCollisionResponseToChannels());
+        FCollisionResponseParams FloorResponses = CapsuleResponses;
+        FloorResponses.CollisionResponse.SetResponse(ECC_Pawn, ECR_Ignore);
+        FCollisionQueryParams CollisionQuery(SCENE_QUERY_STAT(PatrolSpawn), false, Unit);
+
+        const FCollisionShape CapsuleShape = FCollisionShape::MakeCapsule(Radius, HalfHeight);
+        bool bFoundPlacement = false;
+        for (int32 Attempt = 0; Attempt < 10; ++Attempt)
+        {
+            FNavLocation Candidate = StartOnNav;
+            // Place the first unit near the origin, then spread out if the spot is occupied.
+            if (Attempt > 0 && (PlacementRadius <= 0.f
+                || !Navigation->GetRandomReachablePointInRadius(StartOnNav.Location, PlacementRadius, Candidate, NavData, Filter)))
+            {
+                break;
+            }
+
+            // Sweep the full capsule to place its center above slopes and steps near the nav point.
+            const FVector NominalCenter = Candidate.Location + FVector(0, 0, HalfHeight);
+            FHitResult Floor;
+            if (!GetWorld()->SweepSingleByChannel(Floor, NominalCenter + FVector(0, 0, 100),
+                NominalCenter - FVector(0, 0, 100), FQuat::Identity, Channel, CapsuleShape, CollisionQuery, FloorResponses)
+                || !Unit->GetCharacterMovement()->IsWalkable(Floor))
+            {
+                continue;
+            }
+
+            const FVector Center = Floor.Location + FVector(0, 0, 2.f);
+            if (GetWorld()->OverlapBlockingTestByChannel(Center, FQuat::Identity, Channel,
+                CapsuleShape, CollisionQuery, CapsuleResponses))
+            {
+                continue;
+            }
+
+            bFoundPlacement = true;
+            if (SpawnPooledUnit(*Unit, Center))
+            {
+                return EPatrolSpawnResult::Spawned;
+            }
+            break;
+        }
+        if (!bFoundPlacement)
+        {
+            UE_LOG(LogTemp, Verbose, TEXT("Squad deployment origin %s has no walkable capsule placement for %s"), *StartOnNav.Location.ToString(), *Unit->GetName());
+            bWaitingForNavigation = true;
+        }
+    }
+    return bWaitingForNavigation ? EPatrolSpawnResult::WaitingForNavigation : EPatrolSpawnResult::NoReadyUnit;
+}
+
+bool AEnemySquad::SpawnPooledUnit(AEnemy& Unit, const FVector& Location)
+{
+    // The listener and behavior tree initialize at possession. Set the spawn location first.
+    Unit.SetActorLocation(Location, false, nullptr, ETeleportType::TeleportPhysics);
+    if (!Unit.CombineController())
+    {
+        Unit.SetActorLocation(FVector::ZeroVector, false, nullptr, ETeleportType::TeleportPhysics);
+        return false;
+    }
+
+    UnitSpawnAct(&Unit);
+    Unit.Spawn();
+    return Unit.GetController() && !Unit.IsInEnemyPool();
+}
+
+void AEnemySquad::BeginSpawnBatch()
+{
+    ++ActiveSpawnBatches;
+}
+
+void AEnemySquad::EndSpawnBatch()
+{
+    ActiveSpawnBatches = FMath::Max(0, ActiveSpawnBatches - 1);
 }
 
 bool AEnemySquad::IsCallableSquad()
 {
-	if(IsActivatedSquad())
-		return false;
-	
-	return true;
+    return !IsActivatedSquad();
 }
 
 bool AEnemySquad::IsActivatedSquad()
 {
-	//유닛중 하나만이라도 활성화상태거나 죽어있는사태라면 소환이 불가하다.
-	//증원부대만 사용. 
-
-	if (_unitPool.IsEmpty())
-		return true;
-	for (auto unit : _unitPool)
-	{
-		if(unit->IsReadyToSpawn()==false)
-			return true;
-	}
-	return false;
+    // A reserved batch and corpses awaiting recovery both occupy their squad.
+    return ActiveSpawnBatches > 0 || _unitPool.IsEmpty() || GetReadyUnitCount() < _unitPool.Num();
 }
 
 bool AEnemySquad::CheckSquadReturn()
 {
-	//이부대는 증원부대로 
-	if (_squadState != ESquadState::Attack && _squadState != ESquadState::Search)
-	{
-		return false;
-	}
+    // A reinforcement may be reserved for several seconds before its first pawn appears.
+    if (ActiveSpawnBatches > 0 || (_squadState != ESquadState::Attack && _squadState != ESquadState::Search))
+    {
+        return false;
+    }
 
-	for (auto unit : _unitPool)
-	{
-		//사망했거나 호출되지않은유닛은 확인대상에서 제외한다.
-		if (unit->GetController() == nullptr)
-			continue;
+    for (AEnemy* Unit : _unitPool)
+    {
+        if (!IsActivatedUnit(Unit))
+        {
+            continue;
+        }
 
-		if (unit->GetBehaviorControl()->GetCurUnitType() != EUnitState::Stay)
-			return false;
-	}
-	//모든유닛이 타겟을 잃고 평화상태에 들어갔다. 
-	SquadReturn();
+        AEnemyController* Controller = Unit->GetCachedController();
+        if (Unit->GetUnitState() != EUnitState::Stay
+            || (Controller && (Controller->GetCurTargetActor() || Controller->GetAlertStack() >= 1.f)))
+        {
+            return false;
+        }
+    }
 
-	return true;
+    SquadReturn();
+    return true;
 }
 
 void AEnemySquad::SquadReturn()
 {
-	for (auto unit : _unitPool)
-	{
-		//죽었으면 시체가유지되어야하니 복귀하지 아니한다.
-		if (unit->GetStatComponent()->IsDead())
-			continue;
-		//죽지않았지만 컨트롤러가 떨어져나간 유닛도 다시 부르지 않는다. 소환이 안된유닛일 가능성이있음.
-		if (unit->GetController() != nullptr)
-			continue;
-		unit->TurningBack();
-	}
-	//유닛들에게 전부 복귀 명령을 내렸으니 비활성화상태로 넘어간다.
-	Command_Deactivate();
+    for (AEnemy* Unit : _unitPool)
+    {
+        if (IsActivatedUnit(Unit) && !Unit->GetStatComponent()->IsDead())
+        {
+            ReturnUnitToPool(Unit);
+        }
+    }
+    Command_Deactivate();
 }
 
 int32 AEnemySquad::CheckActivateUnitCount()
 {
-	int32 count = 0;
-	for (auto unit : _unitPool)
-	{
-		if (IsActivatedUnit(unit))
-		{
-
-			count++;
-
-		}
-		
-		
-	}
-
-
-	return count;
+    return static_cast<int32>(Algo::CountIf(_unitPool, [this](AEnemy* Unit) { return IsActivatedUnit(Unit); }));
 }
 
-bool AEnemySquad::IsActivatedUnit(class AEnemy* unit)
+bool AEnemySquad::IsActivatedUnit(AEnemy* Unit)
 {
-	//유닛의 폰이 컨트롤러가 있거나 IsDead상태라면 활성화된 유닛.
-	
-
-	return unit->IsReadyToSpawn();
+    return IsValid(Unit) && IsValid(Unit->GetController());
 }
 
-bool AEnemySquad::IsAliveUnit(AEnemy* unit)
-{
-	//살아있는 유닛은 컨트롤러가 붙어있으면 살아있는 유닛. 
-	if (unit->GetController() == nullptr)
-		return false;
-	return true;
-}
+
 
 FVector AEnemySquad::MakeRandomLocation()
 {
@@ -361,7 +480,7 @@ FVector AEnemySquad::MakeRandomLocation()
 	//NavMesh 찾기 : 이 지점을 기준으로 특정범위내에 소환가능위치가 있는지 확인. 
 	auto naviSystem = UNavigationSystemV1::GetNavigationSystem(GetWorld());
 
-	if (naviSystem->IsValidLowLevel() == false)
+	if (!naviSystem)
 		return _targetLoc;
 
 

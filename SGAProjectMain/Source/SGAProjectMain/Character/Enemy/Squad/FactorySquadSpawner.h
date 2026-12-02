@@ -20,9 +20,10 @@
  */
 
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnFactoryDestroyed, const class AEnemySquad*, squad);
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnFactoryDestroyed, class AFactorySquadSpawner*);
 
 UCLASS()
+// 공장별 파괴 상태와 생성 배치를 연결해 주둔 임무의 완료 조건을 개별 공장 기준으로 확인한다.
 class SGAPROJECTMAIN_API AFactorySquadSpawner : public ASquadSpawner
 {
 	GENERATED_BODY()
@@ -30,12 +31,10 @@ public:
 	AFactorySquadSpawner();
 	virtual void ActivateSpawner(class AEnemySquad* squad, FVector loc = FVector::ZeroVector) override;
 
-	virtual void SpawnUnits() override;
-
-
 	virtual void DeactivateSpawner() override;
 
 	FOnFactoryDestroyed _onFactoryDestroyed;
+    bool IsFactoryDestroyed() const { return bFactoryDestroyed; }
 protected:
 
 	virtual void BeginPlay() override;
@@ -61,6 +60,9 @@ protected:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Spawn", meta = (AllowPrivateAccess = "true"))
 	float _alertRange = 3000.f;
+
+private:
+    bool bFactoryDestroyed = false;
 
 
 

@@ -7,25 +7,29 @@
 #include "../../MainGameMode.h"
 #include "Kismet/GameplayStatics.h"
 
-void UPlaneAnimInstance::PlayMontageFromSection(UAnimMontage* montage, FName sectionName)
+bool UPlaneAnimInstance::PlayMontageFromSection(UAnimMontage* Montage, FName Section)
 {
-	if (!montage) return;
+    if (!Montage || Montage->GetSectionIndex(Section) == INDEX_NONE || Montage_Play(Montage) <= 0.f)
+    {
+        return false;
+    }
 
-	Montage_Play(montage);	// 몽타주 재생
-	Montage_JumpToSection(sectionName, montage); // 특정 섹션으로 점프
+    Montage_JumpToSection(Section, Montage);
+    return true;
 }
 
 void UPlaneAnimInstance::AnimNotify_OpenHatch()
 {
-	if (auto actor = GetOwningActor())
-	{
-		auto plane = Cast<AEscapePlane>(actor);
-		plane->EnableTriggerBox(); // 착륙 후 트리거 박스 활성화
-	}
+    if (auto* Plane = Cast<AEscapePlane>(GetOwningActor()))
+    {
+        Plane->EnableTriggerBox();
+    }
 }
 
 void UPlaneAnimInstance::AnimNotify_Exit()
 {
-	AMainGameMode* GM = Cast<AMainGameMode>(UGameplayStatics::GetGameMode(this));
-	GM->EndBattle();
+    if (auto* GameMode = Cast<AMainGameMode>(UGameplayStatics::GetGameMode(this)))
+    {
+        GameMode->EndBattle();
+    }
 }

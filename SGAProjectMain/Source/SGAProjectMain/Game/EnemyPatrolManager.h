@@ -15,7 +15,20 @@
 */
 
 
+USTRUCT(BlueprintType)
+struct FPatrolDeployment
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Patrol")
+    TObjectPtr<class ACPatrolPath> Path = nullptr;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Patrol")
+    TSubclassOf<class AEnemySquad> SquadClass;
+};
+
 UCLASS()
+// 분대와 스플라인의 배치를 레벨에 명시해 검색 순서에 따라 짝이 바뀌는 문제를 줄인다.
 class SGAPROJECTMAIN_API AEnemyPatrolManager : public AActor
 {
 	GENERATED_BODY()
@@ -41,6 +54,15 @@ public:
 	bool CheckRestoredSquad(class AEnemySquad* squad, class AReinforceSquadSpawner* spawner );
 
 protected:
+
+    // Each row assigns one squad to one path. Older maps can still use their saved arrays.
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Patrol", meta = (TitleProperty = "Path"))
+    TArray<FPatrolDeployment> PatrolDeployments;
+
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<class ACPatrolPath>> DeploymentPaths;
+
+    TMap<TWeakObjectPtr<class ACPatrolPath>, double> NextDeploymentAttempt;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Units", meta = (AllowPrivateAccess = "true"))
 	TMap< TSubclassOf<class AEnemySquad>, int32 >_squadList;

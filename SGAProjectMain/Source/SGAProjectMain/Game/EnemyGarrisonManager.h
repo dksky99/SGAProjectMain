@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Mission/MapMissionObjectiveSource.h"
 #include "EnemyGarrisonManager.generated.h"
 
 
@@ -35,29 +36,27 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Squad")
 	AActor* RellyPoint=nullptr;
 
-	void AddDestroyedCount() { _destroyedCount++; }
+    UPROPERTY(EditAnywhere)
+    FName _objectiveID;
 
-	int32 GetDestroyedCount() { return _destroyedCount; }
-	
-	//전부 파괴시 임무가있다면 보상.
-	UPROPERTY(EditAnywhere)
-	FName _objectiveID;
+    UPROPERTY(EditAnywhere, Category = "Mission")
+    FText ObjectiveTitle;
 
-protected: 
-	int32 _destroyedCount = 0;
-
-
-
+    UPROPERTY(EditAnywhere, Category = "Mission")
+    TObjectPtr<class UTexture2D> ObjectiveIcon = nullptr;
 };
 
 UCLASS()
-class SGAPROJECTMAIN_API AEnemyGarrisonManager : public AActor
+// 주둔 임무 집계는 등록된 실제 공장 목록에 근거한다.
+class SGAPROJECTMAIN_API AEnemyGarrisonManager : public AActor, public IMapMissionObjectiveSource
 {
 	GENERATED_BODY()
-	
+    friend class FEnemyGarrisonFactoriesTest;
+
 public:	
 	// Sets default values for this actor's properties
 	AEnemyGarrisonManager();
+    virtual void RegisterMapMissionObjectives(AMainGameMode& Mode) const override;
 
 protected:
 	// Called when the game starts or when spawned
@@ -65,15 +64,13 @@ protected:
 
 	void InitGarrison();
 
-	UFUNCTION()
-	void CheckFactoryDestroyed(const class AEnemySquad* squad);
-	
-	void CheckMissionComplete(const FGarrisonData* const data);
+    void CheckFactoryDestroyed(class AFactorySquadSpawner* Factory);
+    void CheckMissionComplete(const FGarrisonData& Data);
 
-public:	
-	// Called every frame
-	virtual void Tick(float DeltaTime) override;
+    TMap<TWeakObjectPtr<class AFactorySquadSpawner>, int32> RegisteredFactories;
+    TArray<int32> RemainingFactories;
 protected:
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Squad", meta = (AllowPrivateAccess = "true"))
 	TArray<FGarrisonData> _garrisonDatas;
 	
