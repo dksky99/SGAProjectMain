@@ -85,20 +85,42 @@ bool FParkourTraversalTest::RunTest(const FString& Parameters)
         Pawn->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
     };
 
-    for (const auto Type : {EVaultType_C::Vault, EVaultType_C::LowMantle, EVaultType_C::HighMantle})
+    struct FTraversalCase
+    {
+        EVaultType_C Type;
+        double Height;
+        double Depth;
+    };
+    const FTraversalCase TraversableCases[] = {
+        {EVaultType_C::Vault, 90., 25.},
+        {EVaultType_C::Vault, 110., 25.},
+        {EVaultType_C::LowMantle, 100., 150.},
+        {EVaultType_C::LowMantle, 135., 90.3}, // 가까운 Proto3 배리어와 비슷한 높이 및 깊이.
+        {EVaultType_C::LowMantle, 140., 90.3},
+        {EVaultType_C::HighMantle, 155., 150.},
+        {EVaultType_C::HighMantle, 200., 150.},
+    };
+    for (const auto& [Type, Height, Depth] : TraversableCases)
     {
         ResetPawn();
-        const double Depth = Type == EVaultType_C::Vault ? 25. : 150.;
-        const double Height = Type == EVaultType_C::HighMantle ? 200. : 90.;
         auto* Wall = AddBox(FVector(80. + Depth / 2., 0, Height / 2.), FVector(Depth / 2., 130, Height / 2.));
         // An obstacle that blocks locomotion may use Ignore for visibility traces.
         Wall->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore);
         UPakourComponent::FTraversal Found;
         if (!TestTrue(TEXT("The real collision queries find a traversable surface"), Parkour->FindTraversal(Found)))
             return false;
-        TestTrue(TEXT("Thin, low and high obstacles choose the intended motion"), Found.Type == Type);
+        TestTrue(FString::Printf(TEXT("A %.0f cm high, %.0f cm deep obstacle uses %s"), Height, Depth,
+            *UEnum::GetValueAsString(Type)), Found.Type == Type);
         TestTrue(TEXT("Warp target Z is the surface, not capsule center"),
             FMath::IsNearlyEqual(Found.LandingFeet.Z, Type == EVaultType_C::Vault ? 0. : Height, 0.1));
+
+        // Space should still work when movement has already brought the capsule up to the obstacle.
+        const double Radius = Pawn->GetCapsuleComponent()->GetScaledCapsuleRadius();
+        Pawn->SetActorLocation(FVector(80. - Radius - 1., 0., Start.Z), false, nullptr, ETeleportType::TeleportPhysics);
+        UPakourComponent::FTraversal CloseUp;
+        TestTrue(TEXT("The same obstacle is traversable from close to its face"),
+            Parkour->FindTraversal(CloseUp) && CloseUp.Type == Type);
+        ResetPawn();
         auto* Roof = AddBox(FVector(100,0,Height + 100.), FVector(25,180,12));
         UPakourComponent::FTraversal Blocked;
         TestFalse(TEXT("A ceiling blocks traversal"), Parkour->FindTraversal(Blocked));
@@ -162,6 +184,31 @@ bool FParkourTraversalTest::RunTest(const FString& Parameters)
     ResetPawn();
     UPakourComponent::FTraversal Found;
     TestFalse(TEXT("Removing the previous obstacle clears the result"), Parkour->FindTraversal(Found));
+
+    // Each obstacle is otherwise in reach. These cases isolate the height rules and the landing surface.
+    const FVector2D RejectedCases[] = {
+        {45., 150.},   // Ordinary walking step.
+        {111., 25.},   // Too high for a vault and too narrow to stand on.
+        {201., 150.},
+    };
+    for (const FVector2D& Dimensions : RejectedCases)
+    {
+        const double Height = Dimensions.X;
+        const double Depth = Dimensions.Y;
+        auto* Wall = AddBox(FVector(80. + Depth / 2., 0, Height / 2.), FVector(Depth / 2., 130, Height / 2.));
+        TestFalse(FString::Printf(TEXT("Rejects a %.0f cm high, %.0f cm deep obstacle"), Height, Depth),
+            Parkour->FindTraversal(Found));
+        Wall->DestroyComponent();
+    }
+
+    // The same 140 cm boundary must be measured from the ground even if the capsule floats 2 cm above it.
+    auto* RaisedGround = AddBox(FVector(-95., 0., 20.), FVector(145., 180., 20.));
+    auto* RaisedLedge = AddBox(FVector(155., 0., 90.5), FVector(75., 130., 90.5));
+    Pawn->SetActorLocation(Start + FVector(0, 0, 40.), false, nullptr, ETeleportType::TeleportPhysics);
+    TestTrue(TEXT("A 141 cm ledge above raised ground selects the high mantle despite the capsule gap"),
+        Parkour->FindTraversal(Found) && Found.Type == EVaultType_C::HighMantle);
+    RaisedLedge->DestroyComponent();
+    RaisedGround->DestroyComponent();
     return true;
 }
 #endif

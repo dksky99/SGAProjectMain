@@ -60,7 +60,7 @@ private:
 
     void Initialize();
     bool FindTraversal(FTraversal& Out) const;
-    bool FindTraversalLanding(const FHitResult& Wall, const FVector& IntoWall, FTraversal& Out) const;
+    bool FindTraversalLanding(const FHitResult& Wall, const FVector& IntoWall, double GroundZ, FTraversal& Out) const;
     bool FindWalkableFloor(const FVector& XY, double TopZ, double BottomZ, FHitResult& Floor,
         class UPrimitiveComponent* Surface = nullptr) const;
     bool IsCapsuleClear(const FVector& Center) const;
@@ -69,6 +69,16 @@ private:
     void StartTraversal(const FTraversal& Traversal);
     void OnTraversalEnded(UAnimMontage* Montage, bool bInterrupted, uint32 Request);
     void FinishTraversal(bool bInterrupted);
+
+    // 발밑 지면과 장애물 상단의 높이 차이(cm). 일반 보행 단차 이하는 이동 컴포넌트가 처리한다.
+    UPROPERTY(EditAnywhere, Category = "Parkour|Height", meta = (ClampMin = "0.0", Units = "cm"))
+    float MaxVaultHeight = 110.f;
+
+    UPROPERTY(EditAnywhere, Category = "Parkour|Height", meta = (ClampMin = "0.0", Units = "cm"))
+    float MaxLowMantleHeight = 140.f;
+
+    UPROPERTY(EditAnywhere, Category = "Parkour|Height", meta = (ClampMin = "0.0", Units = "cm"))
+    float MaxHighMantleHeight = 200.f;
 
     FRotator _wallRotation = FRotator::ZeroRotator;
     FTraversal ActiveTraversal;

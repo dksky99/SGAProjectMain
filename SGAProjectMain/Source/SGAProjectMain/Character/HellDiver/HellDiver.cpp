@@ -267,7 +267,7 @@ void AHellDiver::OnThrowReleased()
             return;
     }
 
-    // 퓨즈가 이미 만료되면 Throw에서 손 폭발을 처리한다. 실제 발사에 성공한 경우만 여기서 차감한다.
+    // ?�즈가 ?��? 만료?�면 Throw?�서 ????��??처리?�다. ?�제 발사???�공??경우�??�기??차감?�다.
     if (!Throwable->Throw(GetThrowDirection()))
         return;
 
@@ -320,7 +320,7 @@ void AHellDiver::UpdateThrowSpline()
     if (!Movement || !ThrowableMesh)
         return;
 
-    // 실제 투척물의 위치와 속도에서 시작하고 물체 채널과 충돌 응답도 공유한다.
+    // ?�제 ?�척물의 ?�치?� ?�도?�서 ?�작?�고 물체 채널�?충돌 ?�답??공유?�다.
     FVector Position = _heldThrowable->GetActorLocation();
     FVector Velocity = _heldThrowable->GetThrowVelocity(GetThrowDirection());
     const FVector Gravity(0., 0., Movement->GetGravityZ());
@@ -937,6 +937,8 @@ void AHellDiver::RefillAllItem()
     RefillSpare();
     RefillGrenade();
     RefillStimPack();
+    if (auto reloadBackpack = Cast<AReloadBackpack>(_invenComponent->GetBackpack()))
+        reloadBackpack->RefillSpare();
 }
 
 void AHellDiver::RefillSpare()
@@ -1244,7 +1246,7 @@ bool AHellDiver::HandleThrowNotify(USkeletalMeshComponent* SkelMesh, UAnimSequen
     const FAnimNotifyEventReference& EventReference, bool bRelease)
 {
     if (Animation != _throwingMontage)
-        return IsThrowInProgress(); // 다른 동작의 지연 노티파이가 현재 투척을 종료하지 않게 한다.
+        return IsThrowInProgress(); // ?�른 ?�작??지???�티?�이가 ?�재 ?�척??종료?��? ?�게 ?�다.
 
     UAnimInstance* Anim = ThrowMontageHost.Get();
     const auto* Context = EventReference.GetContextData<UE::Anim::FAnimNotifyMontageInstanceContext>();

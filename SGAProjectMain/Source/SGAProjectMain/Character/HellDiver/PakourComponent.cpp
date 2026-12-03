@@ -22,10 +22,9 @@ namespace
     const FName ParkourSlot(TEXT("FullBodyAdditivePreAim"));
     const FName VaultStartTarget(TEXT("VaultStart"));
     const FName VaultEndTarget(TEXT("VaultEnd"));
-    constexpr double MaxHeight = 240.;
-    constexpr double HighMantleHeight = 180.;
     constexpr double VaultDepth = 40.;
     constexpr double FloorClearance = 3.;
+    constexpr double TopProbeTolerance = 14.;
 }
 
 UPakourComponent::UPakourComponent()
@@ -131,6 +130,10 @@ bool UPakourComponent::FindTraversal(FTraversal& Out) const
     const double HalfHeight = _capsule->GetScaledCapsuleHalfHeight();
     const double Radius = _capsule->GetScaledCapsuleRadius();
     const FVector Feet = Center - FVector(0, 0, HalfHeight);
+    FHitResult Ground;
+    // CharacterMovement leaves a small gap under the capsule even on flat ground.
+    const double GroundZ = FindWalkableFloor(Feet, Feet.Z + 8., Feet.Z - 12., Ground)
+        ? Ground.ImpactPoint.Z : Feet.Z;
     // Space is aimed with the view. The capsule can still be turning toward that heading.
     const AController* Controller = _ownerCharacter->GetController();
     const double SearchYaw = Controller && Controller->IsPlayerController()
@@ -139,9 +142,9 @@ bool UPakourComponent::FindTraversal(FTraversal& Out) const
     const FCollisionQueryParams Params(SCENE_QUERY_STAT(ParkourFront), false, GetOwner());
     const FCollisionResponseParams Response(_capsule->GetCollisionResponseToChannels());
 
-    for (const double Height : {25., 55., 85.})
+    for (const double Height : {25., 55., 85., 115.})
     {
-        const FVector Origin = Feet + FVector(0, 0, Height);
+        const FVector Origin(Feet.X, Feet.Y, GroundZ + Height);
         FHitResult Wall;
         if (!GetWorld()->LineTraceSingleByChannel(Wall, Origin, Origin + Forward * (Radius + 100.),
                 _capsule->GetCollisionObjectType(), Params, Response)
@@ -152,18 +155,21 @@ bool UPakourComponent::FindTraversal(FTraversal& Out) const
         if (FMath::Abs(Wall.ImpactNormal.Z) > .35 || FVector::DotProduct(IntoWall, Forward) < .65)
             continue;
 
-        if (FindTraversalLanding(Wall, IntoWall, Out))
+        if (FindTraversalLanding(Wall, IntoWall, GroundZ, Out))
             return true;
     }
     return false;
 }
 
-bool UPakourComponent::FindTraversalLanding(const FHitResult& Wall, const FVector& IntoWall, FTraversal& Out) const
+bool UPakourComponent::FindTraversalLanding(const FHitResult& Wall, const FVector& IntoWall,
+    double GroundZ, FTraversal& Out) const
 {
     const FVector Center = _capsule->GetComponentLocation();
     const double HalfHeight = _capsule->GetScaledCapsuleHalfHeight();
     const double Radius = _capsule->GetScaledCapsuleRadius();
-    const double FeetZ = Center.Z - HalfHeight;
+    const double HeightLimit = MaxHighMantleHeight;
+    const double LowLimit = FMath::Min<double>(MaxLowMantleHeight, HeightLimit);
+    const double VaultLimit = FMath::Min<double>(MaxVaultHeight, LowLimit);
     const FVector Front = Wall.ImpactPoint;
     UPrimitiveComponent* Obstacle = Wall.GetComponent();
 
@@ -171,17 +177,16 @@ bool UPakourComponent::FindTraversalLanding(const FHitResult& Wall, const FVecto
     FHitResult Top;
     for (const double Inset : {3., 12., 24., 36.})
     {
-        if (FindWalkableFloor(Front + IntoWall * Inset, FeetZ + MaxHeight + 20., Front.Z, Top, Obstacle))
+        if (FindWalkableFloor(Front + IntoWall * Inset, GroundZ + HeightLimit + 20., Front.Z, Top, Obstacle))
             break;
     }
-    const double Height = Top.ImpactPoint.Z - FeetZ;
-    if (!Top.bBlockingHit || Height <= _movement->MaxStepHeight || Height > MaxHeight)
+    const double TopZ = Top.ImpactPoint.Z;
+    const double Height = TopZ - GroundZ;
+    if (!Top.bBlockingHit || Height <= _movement->MaxStepHeight + KINDA_SMALL_NUMBER
+        || Height > HeightLimit + KINDA_SMALL_NUMBER)
         return false;
 
-    const double TopZ = Top.ImpactPoint.Z;
     FHitResult Floor;
-    const bool bHighMantle = Height > HighMantleHeight;
-    const bool bTopContinues = FindWalkableFloor(Front + IntoWall * (VaultDepth + 2.), TopZ + 8., TopZ - 8., Floor, Obstacle);
     const FVector Entry = Front - IntoWall * 8.;
 
     const auto TryLanding = [&](EVaultType_C Type, const FHitResult& Landing)
@@ -194,23 +199,37 @@ bool UPakourComponent::FindTraversalLanding(const FHitResult& Wall, const FVecto
             || !IsPathClear(RaisedStart, RaisedEnd) || !IsPathClear(RaisedEnd, Destination))
             return false;
 
-        Out = {Type, FVector(Entry.X, Entry.Y, Type == EVaultType_C::Vault ? FeetZ : TopZ), Landing.ImpactPoint, IntoWall};
+        Out = {Type, FVector(Entry.X, Entry.Y, Type == EVaultType_C::Vault ? GroundZ : TopZ), Landing.ImpactPoint, IntoWall};
         return true;
     };
 
-    if (bTopContinues || bHighMantle)
+    const bool bTopContinues = FindWalkableFloor(Front + IntoWall * (VaultDepth + 2.),
+        TopZ + TopProbeTolerance, TopZ - TopProbeTolerance, Floor, Obstacle);
+    if (Height <= VaultLimit + KINDA_SMALL_NUMBER && !bTopContinues)
     {
-        const double StandInset = FMath::Max(VaultDepth + 5., Radius + 8.);
-        return FindWalkableFloor(Front + IntoWall * StandInset, TopZ + 8., TopZ - 8., Floor, Obstacle)
-            && TryLanding(bHighMantle ? EVaultType_C::HighMantle : EVaultType_C::LowMantle, Floor);
+        // A narrow top can have a wider base. Test the nearest possible landing first.
+        for (const double ExtraDepth : {0., 20., 40., 60.})
+        {
+            if (FindWalkableFloor(Front + IntoWall * (VaultDepth + Radius + 12. + ExtraDepth),
+                    GroundZ + _movement->MaxStepHeight, GroundZ - 60., Floor)
+                && TryLanding(EVaultType_C::Vault, Floor))
+                return true;
+        }
     }
 
-    // A narrow top can have a wider base. Test the nearest possible landing first.
-    for (const double ExtraDepth : {0., 20., 40., 60.})
+    // A bevel or a bump can hide the first stand point. Look farther onto the same obstacle.
+    const double StandInset = FMath::Max(VaultDepth + 5., Radius + 8.);
+    for (const double ExtraInset : {0., 15., 30.})
     {
-        if (FindWalkableFloor(Front + IntoWall * (VaultDepth + Radius + 12. + ExtraDepth),
-                FeetZ + _movement->MaxStepHeight, FeetZ - 60., Floor)
-            && TryLanding(EVaultType_C::Vault, Floor))
+        if (!FindWalkableFloor(Front + IntoWall * (StandInset + ExtraInset),
+                TopZ + TopProbeTolerance, TopZ - TopProbeTolerance, Floor, Obstacle))
+            continue;
+        const double LandingHeight = Floor.ImpactPoint.Z - GroundZ;
+        if (LandingHeight > HeightLimit + KINDA_SMALL_NUMBER
+            || LandingHeight <= _movement->MaxStepHeight + KINDA_SMALL_NUMBER)
+            continue;
+        const bool bHighMantle = FMath::Max(Height, LandingHeight) > LowLimit + KINDA_SMALL_NUMBER;
+        if (TryLanding(bHighMantle ? EVaultType_C::HighMantle : EVaultType_C::LowMantle, Floor))
             return true;
     }
     return false;

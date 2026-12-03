@@ -32,6 +32,8 @@ public:
 	void ConsumeSpare(int32 amount);
 
 	int32 GetCurSpareCount() { return _curSpare; }
+
+	void RefillSpare();
 	
 private:
 	UPROPERTY(EditAnywhere, Category = "Game/GunData")
