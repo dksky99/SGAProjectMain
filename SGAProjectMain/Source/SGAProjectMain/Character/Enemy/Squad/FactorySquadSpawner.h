@@ -6,6 +6,9 @@
 #include "SquadSpawner.h"
 #include "FactorySquadSpawner.generated.h"
 
+class UStaticMesh;
+class UStaticMeshComponent;
+
 /**
  * ÆÑÅä¸®½ºÆ÷³Ê´Â ½ºÆ÷³ÊÀÎ µ¿½Ã¿¡ ÆÄ±«°¡´ÉÇÑ °Ç¹°ÀÌ´Ù.
  * º¸Åë Äİ¸®ÀüÀº 2°¡Áö¸¦ °®°í ÅÂ±×¸¦ 2°¡Áö °®°íÀÖ´Â´Ù. 
@@ -62,6 +65,19 @@ protected:
 	float _alertRange = 3000.f;
 
 private:
+    void ApplyBugHoleCollapse();
+    void ClearBugHoleRimDebris();
+
+    // ê° ë²„ê·¸êµ´ ë¸”ë£¨í”„ë¦°íŠ¸ì— ì›ë³¸ì—ì„œ ë¶„ë¦¬í•œ í•˜ë¶€ì™€ ìƒë¶€ ë©”ì‹œë¥¼ ì§€ì •í•œë‹¤.
+    UPROPERTY(EditDefaultsOnly, Category = "Game|Bug Hole")
+    TObjectPtr<UStaticMesh> CollapsedBaseMesh;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Game|Bug Hole")
+    TArray<TObjectPtr<UStaticMesh>> RimFragmentMeshes;
+
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<UStaticMeshComponent>> ActiveRimDebris;
+
     bool bFactoryDestroyed = false;
 
 

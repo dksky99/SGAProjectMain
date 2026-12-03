@@ -3,6 +3,11 @@
 
 #include "FactorySquadSpawner.h"
 #include "../EnemySquad.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#if WITH_EDITOR
+#include "StaticMeshCompiler.h"
+#endif
 #include "TimerManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "../../../Object/CDamageType.h"
@@ -108,8 +113,112 @@ void AFactorySquadSpawner::DestroyFactory()
     {
         bFactoryDestroyed = true;
         DeactivateSpawner();
+        ApplyBugHoleCollapse();
         _onFactoryDestroyed.Broadcast(this);
     }
+}
+
+void AFactorySquadSpawner::ApplyBugHoleCollapse()
+{
+    if (!CollapsedBaseMesh)
+        return;
+
+    UStaticMeshComponent* Entrance = nullptr;
+    UStaticMeshComponent* Glow = nullptr;
+    for (UStaticMeshComponent* Mesh : TInlineComponentArray<UStaticMeshComponent*>(this))
+    {
+        if (Mesh->GetFName() == TEXT("Mesh"))
+            Entrance = Mesh;
+        else if (Mesh->GetFName() == TEXT("Plane"))
+            Glow = Mesh;
+    }
+    if (!IsValid(Entrance))
+        return;
+
+#if WITH_EDITOR
+    // 편집기에서 새 메시를 처음 열 때 빌드 중이면 물리 바디 없이 등록될 수 있다.
+    TArray<UStaticMesh*> PendingMeshes;
+    if (CollapsedBaseMesh->IsCompiling())
+        PendingMeshes.Add(CollapsedBaseMesh);
+    for (UStaticMesh* Rim : RimFragmentMeshes)
+        if (IsValid(Rim) && Rim->IsCompiling())
+            PendingMeshes.Add(Rim);
+    if (!PendingMeshes.IsEmpty())
+        FStaticMeshCompilingManager::Get().FinishCompilation(PendingMeshes);
+#endif
+
+    if (Glow)
+    {
+        Glow->SetHiddenInGame(true);
+        Glow->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    }
+
+    const FTransform EntranceTransform = Entrance->GetComponentTransform();
+    const FVector Opening = Glow ? Glow->GetComponentLocation() : EntranceTransform.GetLocation();
+
+    // 원본이 Static이면 플레이 중 메시를 교체할 수 없어, 같은 위치에 하부 메시를 등록한다.
+    auto* Base = NewObject<UStaticMeshComponent>(this, TEXT("CollapsedBugHoleBase"));
+    Base->SetupAttachment(GetRootComponent());
+    Base->SetMobility(EComponentMobility::Movable);
+    Base->SetRelativeTransform(EntranceTransform.GetRelativeTransform(GetRootComponent()->GetComponentTransform()));
+    Base->SetStaticMesh(CollapsedBaseMesh);
+    Base->SetCollisionProfileName(Entrance->GetCollisionProfileName());
+    Base->SetCollisionObjectType(Entrance->GetCollisionObjectType());
+    Base->SetCollisionResponseToChannels(Entrance->GetCollisionResponseToChannels());
+    Base->SetCollisionEnabled(Entrance->GetCollisionEnabled());
+    Base->SetGenerateOverlapEvents(false);
+    Base->RegisterComponent();
+
+    Entrance->SetHiddenInGame(true);
+    Entrance->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    for (UPrimitiveComponent* Collider : TInlineComponentArray<UPrimitiveComponent*>(this))
+    {
+        if (Collider->ComponentHasTag(TEXT("Core")) || Collider->GetFName() == TEXT("Outer"))
+            Collider->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    }
+
+    // 잔해는 지형과만 물리 충돌을 하고, 캐릭터 이동이나 내비메시에 영향을 주지 않는다.
+    for (UStaticMesh* Rim : RimFragmentMeshes)
+    {
+        if (!IsValid(Rim))
+            continue;
+        auto* Piece = NewObject<UStaticMeshComponent>(this,
+            MakeUniqueObjectName(this, UStaticMeshComponent::StaticClass(), TEXT("BugHoleRimDebris")));
+        Piece->SetMobility(EComponentMobility::Movable);
+        Piece->SetStaticMesh(Rim);
+        Piece->SetWorldTransform(EntranceTransform);
+        Piece->SetGenerateOverlapEvents(false);
+        Piece->SetCanEverAffectNavigation(false);
+        Piece->SetCollisionEnabled(ECollisionEnabled::PhysicsOnly);
+        Piece->SetCollisionObjectType(ECC_PhysicsBody);
+        Piece->SetCollisionResponseToAllChannels(ECR_Ignore);
+        Piece->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
+        Piece->SetLinearDamping(.4f);
+        Piece->SetAngularDamping(1.f);
+        Piece->SetSimulatePhysics(true);
+        Piece->RegisterComponent();
+
+        const FVector PieceCenter = EntranceTransform.TransformPosition(Rim->GetBoundingBox().GetCenter());
+        const FVector Inward = (Opening - PieceCenter).GetSafeNormal2D();
+        const FVector TumbleAxis = FVector::CrossProduct(FVector::UpVector, Inward);
+        Piece->AddImpulse(Inward * 85.f - FVector::UpVector * 55.f, NAME_None, true);
+        Piece->AddAngularImpulseInDegrees(TumbleAxis * 100.f, NAME_None, true);
+        ActiveRimDebris.Add(Piece);
+    }
+
+    if (!ActiveRimDebris.IsEmpty())
+    {
+        FTimerHandle DebrisTimer;
+        GetWorldTimerManager().SetTimer(DebrisTimer, this, &AFactorySquadSpawner::ClearBugHoleRimDebris, 7.f, false);
+    }
+}
+
+void AFactorySquadSpawner::ClearBugHoleRimDebris()
+{
+    for (UStaticMeshComponent* Piece : ActiveRimDebris)
+        if (IsValid(Piece))
+            Piece->DestroyComponent();
+    ActiveRimDebris.Reset();
 }
 
 void AFactorySquadSpawner::CallFinishAction()
