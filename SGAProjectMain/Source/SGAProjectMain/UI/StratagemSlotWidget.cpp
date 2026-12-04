@@ -77,7 +77,7 @@ void UStratagemSlotWidget::SetSlotCooldownState(float remainingTime)
     GetWorld()->GetTimerManager().ClearTimer(_preEndCooldownHandle);
     GetWorld()->GetTimerManager().ClearTimer(_endCooldownHandle);
 
-    // Ä«¿îÆ®´Ù¿î ½ÃÀÛ 3ÃÊ ÈÄ ÀÚµ¿ ´ÝÈû
+    // ì¹´ìš´íŠ¸ë‹¤ìš´ ì‹œìž‘ 3ì´ˆ í›„ ìžë™ ë‹«íž˜
     GetWorld()->GetTimerManager().SetTimer(_startCooldownHandle, 
         FTimerDelegate::CreateWeakLambda(this, [this]()
         {

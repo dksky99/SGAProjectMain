@@ -17,17 +17,17 @@ void AReinforcementSquad::Init()
 
 bool AReinforcementSquad::CheckAbleToCall(FVector origin, FVector& target)
 {
-    // È£Ãâ°¡´É»óÅÂÀÎÁö È®ÀÎ
+    // í˜¸ì¶œê°€ëŠ¥ìƒíƒœì¸ì§€ í™•ì¸
     if (_isReadyToCall == false)
         return false;
-    //ÀÌ¹Ì ¾î¶²½ÄÀ¸·Îµç È°¼ºÈ­µÈ »óÅÂÀÎÁö
+    //ì´ë¯¸ ì–´ë–¤ì‹ìœ¼ë¡œë“  í™œì„±í™”ëœ ìƒíƒœì¸ì§€
     if (_squadState != ESquadState::Deactivate)
         return false;
 
 
     FVector pos = origin;
 
-    //NavMesh Ã£±â : ÀÌ ÁöÁ¡À» ±âÁØÀ¸·Î Æ¯Á¤¹üÀ§³»¿¡ ¼ÒÈ¯°¡´ÉÀ§Ä¡°¡ ÀÖ´ÂÁö È®ÀÎ. 
+    //NavMesh ì°¾ê¸° : ì´ ì§€ì ì„ ê¸°ì¤€ìœ¼ë¡œ íŠ¹ì •ë²”ìœ„ë‚´ì— ì†Œí™˜ê°€ëŠ¥ìœ„ì¹˜ê°€ ìžˆëŠ”ì§€ í™•ì¸. 
     auto naviSystem = UNavigationSystemV1::GetNavigationSystem(GetWorld());
 
     if (naviSystem->IsValidLowLevel() == false)
@@ -35,9 +35,9 @@ bool AReinforcementSquad::CheckAbleToCall(FVector origin, FVector& target)
 
 
 
-    //¹ÝÈ¯¹ÞÀ» ·£´ýÇÑ À§Ä¡.
+    //ë°˜í™˜ë°›ì„ ëžœë¤í•œ ìœ„ì¹˜.
     FNavLocation randLocation;
-    //ÀÏÁ¤ ¹Ý°æ¾ÈÀÇ ·£´ýÇÑ ÁöÁ¡À» °¡Á®¿À´Â ÇÔ¼ö ¿©±â¼­ °¡´ÉÇÑ À§Ä¡°¡ ¾øÀ¸¸é false¸¦ ¹ÝÈ¯.
+    //ì¼ì • ë°˜ê²½ì•ˆì˜ ëžœë¤í•œ ì§€ì ì„ ê°€ì ¸ì˜¤ëŠ” í•¨ìˆ˜ ì—¬ê¸°ì„œ ê°€ëŠ¥í•œ ìœ„ì¹˜ê°€ ì—†ìœ¼ë©´ falseë¥¼ ë°˜í™˜.
     if (naviSystem->GetRandomPointInNavigableRadius(pos, _callRadius, randLocation))
     {
         target = randLocation;
@@ -56,7 +56,7 @@ bool AReinforcementSquad::CallReinforcement(FVector targetLoc, AActor* target)
 
     UE_LOG(LogTemp, Display, TEXT("CallReinforce"));
     //
-    //³²¾ÆÀÖ´Â À¯´ÖÀÌ ÀÖ´ÂÁö È®ÀÎ.
+    //ë‚¨ì•„ìžˆëŠ” ìœ ë‹›ì´ ìžˆëŠ”ì§€ í™•ì¸.
 
     auto extra = CheckExtraUnit();
     if (extra == nullptr)
@@ -75,14 +75,14 @@ bool AReinforcementSquad::CallReinforcement(FVector targetLoc, AActor* target)
 
 }
 
-// Áõ¿ø À¯´Ö »ý¼ºÀº ºÐ´ëÀÇ Ç®°ú ½ºÆ÷³Ê ¹èÄ¡ °æ·Î¸¦ ÅëÇØ Ã³¸®ÇØ »óÅÂ¿Í ¿¹»ê Áý°è°¡ ¾î±ß³ªÁö ¾Ê°Ô ÇÑ´Ù.
+// ì¦ì› ìœ ë‹› ìƒì„±ì€ ë¶„ëŒ€ì˜ í’€ê³¼ ìŠ¤í¬ë„ˆ ë°°ì¹˜ ê²½ë¡œë¥¼ í†µí•´ ì²˜ë¦¬í•´ ìƒíƒœì™€ ì˜ˆì‚° ì§‘ê³„ê°€ ì–´ê¸‹ë‚˜ì§€ ì•Šê²Œ í•œë‹¤.
 void AReinforcementSquad::CallUnit()
 {
 
     auto extra = CheckExtraUnit();
     if (extra == nullptr)
     {
-        //¿©·¯Â÷·ÊÀÇ µô·¹ÀÌ Àç±Í È£Ãâ ÈÄ ÀÌ ½ºÄõµåÀÇ ¸ðµç º´·ÂÀÌ ¼ÒÈ¯µÇ¾úÀ» °æ¿ì. Áõ¿ø ½ºÄõµå´Â 
+        //ì—¬ëŸ¬ì°¨ë¡€ì˜ ë”œë ˆì´ ìž¬ê·€ í˜¸ì¶œ í›„ ì´ ìŠ¤ì¿¼ë“œì˜ ëª¨ë“  ë³‘ë ¥ì´ ì†Œí™˜ë˜ì—ˆì„ ê²½ìš°. ì¦ì› ìŠ¤ì¿¼ë“œëŠ” 
         GetWorld()->GetTimerManager().SetTimer(_callUnitTimer, this, &AReinforcementSquad::ReadyToCall, _coolDown, false);
         return;
     }
@@ -103,15 +103,15 @@ bool AReinforcementSquad::SetTargetLoc(FVector target)
 
     FVector pos = target;
 
-    //NavMesh Ã£±â
+    //NavMesh ì°¾ê¸°
     auto naviSystem = UNavigationSystemV1::GetNavigationSystem(GetWorld());
 
 
 
 
-    //¹ÝÈ¯¹ÞÀ» ·£´ýÇÑ À§Ä¡.
+    //ë°˜í™˜ë°›ì„ ëžœë¤í•œ ìœ„ì¹˜.
     FNavLocation randLocation;
-    //ÀÏÁ¤ ¹Ý°æ¾ÈÀÇ ·£´ýÇÑ ÁöÁ¡À» °¡Á®¿À´Â ÇÔ¼ö
+    //ì¼ì • ë°˜ê²½ì•ˆì˜ ëžœë¤í•œ ì§€ì ì„ ê°€ì ¸ì˜¤ëŠ” í•¨ìˆ˜
     if (naviSystem->GetRandomPointInNavigableRadius(pos, _callRadius, randLocation))
     {
         _targetLoc=randLocation;
@@ -120,24 +120,24 @@ bool AReinforcementSquad::SetTargetLoc(FVector target)
     return false;
 }
 
-//Áß½ÉÀ» ±âÁØÀ¸·Î ¿øÇüÀ¸·Î ³ª¼±ÇüÀ¸·Î ¹èÄ¡ÇÏ¸é Àû´çÇÏÁö ¾ÊÀ»±î
-//Áß½ÉÀ¸·ÎºÎÅÍ sinÀ¸·Î zÃàÀ» ±âÁØÀ¸·Î ³ª¼±
-// 4ºÐ¿¡1 ÆÄÀÌ¸¶´Ù ÇÏ³ª¾¿
-//Àû´çÈ÷ ³ôÀºÀ§Ä¡¿¡¼­ 
+//ì¤‘ì‹¬ì„ ê¸°ì¤€ìœ¼ë¡œ ì›í˜•ìœ¼ë¡œ ë‚˜ì„ í˜•ìœ¼ë¡œ ë°°ì¹˜í•˜ë©´ ì ë‹¹í•˜ì§€ ì•Šì„ê¹Œ
+//ì¤‘ì‹¬ìœ¼ë¡œë¶€í„° sinìœ¼ë¡œ zì¶•ì„ ê¸°ì¤€ìœ¼ë¡œ ë‚˜ì„ 
+// 4ë¶„ì—1 íŒŒì´ë§ˆë‹¤ í•˜ë‚˜ì”©
+//ì ë‹¹ížˆ ë†’ì€ìœ„ì¹˜ì—ì„œ 
 FVector AReinforcementSquad::GetCallPoint( FVector origin)
 {
 
     FVector pos = origin;
 
-    //NavMesh Ã£±â
+    //NavMesh ì°¾ê¸°
     auto naviSystem = UNavigationSystemV1::GetNavigationSystem(GetWorld());
 
 
 
 
-    //¹ÝÈ¯¹ÞÀ» ·£´ýÇÑ À§Ä¡.
+    //ë°˜í™˜ë°›ì„ ëžœë¤í•œ ìœ„ì¹˜.
     FNavLocation randLocation;
-    //ÀÏÁ¤ ¹Ý°æ¾ÈÀÇ ·£´ýÇÑ ÁöÁ¡À» °¡Á®¿À´Â ÇÔ¼ö
+    //ì¼ì • ë°˜ê²½ì•ˆì˜ ëžœë¤í•œ ì§€ì ì„ ê°€ì ¸ì˜¤ëŠ” í•¨ìˆ˜
     if (naviSystem->GetRandomPointInNavigableRadius(pos, _callRadius, randLocation))
     {
         return randLocation;

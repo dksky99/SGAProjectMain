@@ -17,7 +17,7 @@ void AShopActor::Interact(AHellDiver* player)
 		if (shopWidget)
 		{
 			if (auto* subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))
-			{ // IMC ±³Ã¼
+			{ // IMC êµì²´
 				subsystem->RemoveMappingContext(_gameIMC);
 				subsystem->AddMappingContext(_widgetIMC, 10);
 			}

@@ -20,6 +20,6 @@ public:
 protected:
 	virtual void DoFireShot(FVector fireLocation, FVector fireDirection) override;
 
-	// ¼¦°Ç °ü·Ã µ¥ÀÌÅÍ
+	// ìƒ·ê±´ ê´€ë ¨ ë°ì´í„°
 	FShotgunData _shotgunData;
 };

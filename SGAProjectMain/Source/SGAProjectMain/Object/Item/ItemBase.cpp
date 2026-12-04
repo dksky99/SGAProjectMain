@@ -12,7 +12,7 @@ AItemBase::AItemBase()
  	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
 	PrimaryActorTick.bCanEverTick = false;
 
-	// mesh´Â Interactable¿¡¼­ »ı¼º
+	// meshëŠ” Interactableì—ì„œ ìƒì„±
 }
 
 // Called when the game starts or when spawned
@@ -29,7 +29,7 @@ void AItemBase::Interact(AHellDiver* player)
 
 void AItemBase::PickupItem(AHellDiver* player)
 {
-	// ¾îÅÂÄ¡ ´ë»ó¿¡°Ô ¸ÕÀú ¾Ë¸²
+	// ì–´íƒœì¹˜ ëŒ€ìƒì—ê²Œ ë¨¼ì € ì•Œë¦¼
 	if (_onPreDespawn.IsBound())
 	{
 		_onPreDespawn.Broadcast(this);

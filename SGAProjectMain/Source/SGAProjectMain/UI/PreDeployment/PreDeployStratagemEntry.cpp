@@ -15,7 +15,7 @@ void UPreDeployStratagemEntry::InitializeEntry(int32 id)
 	TSubclassOf<AStratagem> stgClass = GI->GetStratagemClassFromTable(id);
 	if (stgClass)
 	{
-		// Å¬·¡½º¸¦ ÀÌ¿ëÇÏ¿© ¾ÆÀÌÄÜ °¡Á®¿À±â
+		// í´ëž˜ìŠ¤ë¥¼ ì´ìš©í•˜ì—¬ ì•„ì´ì½˜ ê°€ì ¸ì˜¤ê¸°
 		const AStratagem* stg = stgClass->GetDefaultObject<AStratagem>();
 		UTexture2D* image = stg->GetStgIcon();
 		if (image)

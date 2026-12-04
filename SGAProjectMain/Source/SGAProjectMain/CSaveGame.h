@@ -39,19 +39,19 @@ public:
 
 protected:
 	UPROPERTY(VisibleAnywhere, Category = "Game/SaveGame")
-	int32 _playerLevel; // ÇÃ·¹ÀÌ¾î ·¹º§
+	int32 _playerLevel; // í”Œë ˆì´ì–´ ë ˆë²¨
 	UPROPERTY(VisibleAnywhere, Category = "Game/SaveGame")
-	int32 _playerExp; // ÇÃ·¹ÀÌ¾î °æÇèÄ¡
+	int32 _playerExp; // í”Œë ˆì´ì–´ ê²½í—˜ì¹˜
 
 	UPROPERTY(VisibleAnywhere, Category = "Game/SaveGame")
-	FPlayerCurrency _playerCurrency; // ÇÃ·¹ÀÌ¾î°¡ º¸À¯ÇÑ È­Æó Á¤º¸
+	FPlayerCurrency _playerCurrency; // í”Œë ˆì´ì–´ê°€ ë³´ìœ í•œ í™”í ì •ë³´
 
 	UPROPERTY(VisibleAnywhere, Category = "Game/SaveGame")
-	FName _curOperationID; // ÇöÀç ÁøÇà ÁßÀÎ ÀÓ¹« ID
+	FName _curOperationID; // í˜„ì¬ ì§„í–‰ ì¤‘ì¸ ì„ë¬´ ID
 
 	UPROPERTY(VisibleAnywhere, Category = "Game/SaveGame")
-	TSet<FName> _completedMissionIDs; // _curOperation¿¡ ¼ÓÇÑ ¹Ì¼Ç Áß ¿Ï·áÇÑ ¹Ì¼Ç ¸ñ·Ï
+	TSet<FName> _completedMissionIDs; // _curOperationì— ì†í•œ ë¯¸ì…˜ ì¤‘ ì™„ë£Œí•œ ë¯¸ì…˜ ëª©ë¡
 
 	UPROPERTY(VisibleAnywhere, Category = "Game/SaveGame")
-	TArray<struct FOwnedItem> _purchasedShopItems; // ±¸¸ÅÇÑ »óÁ¡ ¾ÆÀÌÅÛ ID ¸ñ·Ï
+	TArray<struct FOwnedItem> _purchasedShopItems; // êµ¬ë§¤í•œ ìƒì  ì•„ì´í…œ ID ëª©ë¡
 };

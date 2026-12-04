@@ -28,10 +28,10 @@ public:
 	// Called every frame
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
-	void SpawnGun(TSubclassOf<AGunBase> gunClass); // ÃÑ ¼ÒÈ¯
-	void SetGun(AGunBase* gun); // ½½·Ô¿¡ ÃÑ ÀåÂø
+	void SpawnGun(TSubclassOf<AGunBase> gunClass); // ì´ ì†Œí™˜
+	void SetGun(AGunBase* gun); // ìŠ¬ë¡¯ì— ì´ ì¥ì°©
 	void ClearEquippedGun() { _equippedGun = nullptr; }
-	void EquipGun(int32 index); // ÇöÀç µé°íÀÖ´Â ÃÑ ¼³Á¤
+	void EquipGun(int32 index); // í˜„ì¬ ë“¤ê³ ìˆëŠ” ì´ ì„¤ì •
 	void DropGun(int32 index);
 	bool CanSwitchGun(int32 index);
 
@@ -46,17 +46,19 @@ public:
 	void PutBackSubWeapon();
 	void PutBackSupportWeapon();
 	void BringWeapon(AGunBase* gun);
-	TArray<AGunBase*> GetAllGun() { return _gunSlot; } // µé°íÀÖ´Â ÃÑ ¸ñ·Ï Àü´Ş
-	AGunBase* GetGunInSlot(int32 index) { return _gunSlot[index]; } // ½½·Ô¿¡ ÀÖ´Â ÃÑ Àü´Ş
-	AGunBase* GetEquippedGun() { return _equippedGun; } // ÇöÀç ÀåÂø ÁßÀÎ ÃÑ Àü´Ş
+	TArray<AGunBase*> GetAllGun() { return _gunSlot; } // ë“¤ê³ ìˆëŠ” ì´ ëª©ë¡ ì „ë‹¬
+	AGunBase* GetGunInSlot(int32 index) { return _gunSlot[index]; } // ìŠ¬ë¡¯ì— ìˆëŠ” ì´ ì „ë‹¬
+	AGunBase* GetEquippedGun() { return _equippedGun; } // í˜„ì¬ ì¥ì°© ì¤‘ì¸ ì´ ì „ë‹¬
 	ABackpack* GetBackpack() { return _backpack; }
 	FSampleBundle GetSampleBundle() { return _sampleBundle; }
 
 private:
+    FVector GetDropLocation() const;
+
 	UPROPERTY(Transient)
 	class AHellDiver* _hellDiver;
 
-	// ÃÑ±â Å¬·¡½º
+	// ì´ê¸° í´ë˜ìŠ¤
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Gun", meta = (AllowPrivateAccess = "true"))
 	TSubclassOf<class AGunBase> _gunClass1;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Gun", meta = (AllowPrivateAccess = "true"))

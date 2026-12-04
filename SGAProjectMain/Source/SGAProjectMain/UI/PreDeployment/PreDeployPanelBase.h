@@ -61,9 +61,9 @@ protected:
 	TArray<UPreDeployCategorySection*> _sections;
 
 	UPROPERTY()
-	UPreDeployEntryBase* _curSelectedEntry; // ÇöÀç ¼±ÅÃÇÑ ¿£Æ®¸®(µğÅ×ÀÏ Ç¥½Ã)
+	UPreDeployEntryBase* _curSelectedEntry; // í˜„ì¬ ì„ íƒí•œ ì—”íŠ¸ë¦¬(ë””í…Œì¼ í‘œì‹œ)
 	UPROPERTY()
-	UPreDeployEntryBase* _lastEquippedEntry; // ÇöÀç ÀåÂøµÈ ¿£Æ®¸® Áß ¸¶Áö¸·À¸·Î ÀåÂøµÈ ¿£Æ®¸®
+	UPreDeployEntryBase* _lastEquippedEntry; // í˜„ì¬ ì¥ì°©ëœ ì—”íŠ¸ë¦¬ ì¤‘ ë§ˆì§€ë§‰ìœ¼ë¡œ ì¥ì°©ëœ ì—”íŠ¸ë¦¬
 
 	int32 _curSectionIndex = 0;
 	int32 _curRow = 0;

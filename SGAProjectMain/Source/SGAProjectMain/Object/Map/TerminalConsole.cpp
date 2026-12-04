@@ -40,7 +40,7 @@ void ATerminalConsole::BeginPlay()
 	_terminalWidgetComponent->InitWidget();
 	_terminalWidget = _terminalWidgetComponent->GetUserWidgetObject();
 
-	_curTask->InitializeTask(_terminalWidget); // ÀÓ½Ã
+	_curTask->InitializeTask(_terminalWidget); // ì„ì‹œ
 	_curTask->_taskCompletedEvent.AddUObject(this, &ATerminalConsole::OnTaskCompleted);
 	
 	_interactionMark->SetVisibility(false);
@@ -50,23 +50,23 @@ void ATerminalConsole::Interact(AHellDiver* hellDiver)
 {
 	if (!_isInteractable) return;
 
-	// ÅÍ¹Ì³ÎÀÌ ´©±º°¡¿Í ÀÌ¹Ì »óÈ£ÀÛ¿ë ÁßÀÏ ¶§
+	// í„°ë¯¸ë„ì´ ëˆ„êµ°ê°€ì™€ ì´ë¯¸ ìƒí˜¸ì‘ìš© ì¤‘ì¼ ë•Œ
 	if (_player)
 	{
-		// »óÈ£ÀÛ¿ëÀ» ½ÃµµÇÑ »ç¶÷ÀÌ ÇöÀç ½ÃµµÇÑ »ç¶÷°ú °°À» °æ¿ì
+		// ìƒí˜¸ì‘ìš©ì„ ì‹œë„í•œ ì‚¬ëŒì´ í˜„ì¬ ì‹œë„í•œ ì‚¬ëŒê³¼ ê°™ì„ ê²½ìš°
 		if (_player == hellDiver)
 		{
-			// »óÈ£ÀÛ¿ë ÇØÁ¦
+			// ìƒí˜¸ì‘ìš© í•´ì œ
 			ResetTerminalConsole();
 			_terminalWidget->SetVisibility(ESlateVisibility::Hidden);
 			return;
 		}
 
-		else // ´Ù¸¥ »ç¶÷ÀÌ »óÈ£ÀÛ¿ëÀ» ½ÃµµÇÒ °æ¿ì ÀÛµ¿ x
+		else // ë‹¤ë¥¸ ì‚¬ëŒì´ ìƒí˜¸ì‘ìš©ì„ ì‹œë„í•  ê²½ìš° ì‘ë™ x
 			return;
 	}
 
-	// ¾Æ¹«µµ »óÈ£ÀÛ¿ëÇÏ°í ÀÖÁö ¾ÊÀ» ¶§
+	// ì•„ë¬´ë„ ìƒí˜¸ì‘ìš©í•˜ê³  ìˆì§€ ì•Šì„ ë•Œ
 	if (auto player = Cast<APlayerCharacter>(hellDiver))
 	{
 		_player = player;
@@ -103,14 +103,14 @@ void ATerminalConsole::ActivateTerminalConsole()
 {
 	_player->BeginTerminalInputMode(this);
 	
-	// Ä³¸¯ÅÍ Æ¯Á¤ À§Ä¡¿¡ °íÁ¤
+	// ìºë¦­í„° íŠ¹ì • ìœ„ì¹˜ì— ê³ ì •
 	H_CharacterLoc::SetCharacterToGround(_player, _playerAnchor, GetWorld());
 	ChangeCameraView(true);
 	
-	// ÇöÀç ÀÛ¾÷ ½ÃÀÛ
+	// í˜„ì¬ ì‘ì—… ì‹œì‘
 	_curTask->StartTask(); 
 
-	// À§Á¬ visibility °ü¸®
+	// ìœ„ì ¯ visibility ê´€ë¦¬
 	_interactionMark->SetVisibility(false);
 	_terminalWidget->SetVisibility(ESlateVisibility::Visible);
 }
@@ -131,7 +131,7 @@ void ATerminalConsole::SetPlayerLocation()
 	UCapsuleComponent* capsule = _player->GetCapsuleComponent();
 	float halfHeight = capsule->GetScaledCapsuleHalfHeight();
 
-	// ¾ŞÄ¿ À§¡æ¾Æ·¡·Î ·¹ÀÌ ½÷¼­ ¹Ù´Ú Ã£±â
+	// ì•µì»¤ ìœ„â†’ì•„ë˜ë¡œ ë ˆì´ ì´ì„œ ë°”ë‹¥ ì°¾ê¸°
 	FVector anchor = _playerAnchor->GetComponentLocation();
 	FVector start = anchor + FVector(0, 0, 200.f);
 	FVector end = anchor - FVector(0, 0, 5000.f);
@@ -142,7 +142,7 @@ void ATerminalConsole::SetPlayerLocation()
 
 	bool bHit = GetWorld()->LineTraceSingleByChannel(hit, start, end, ECC_Visibility, param);
 
-	// ¸ÂÀ¸¸é ±× ÁöÁ¡À¸·Î ÀÌµ¿
+	// ë§ìœ¼ë©´ ê·¸ ì§€ì ìœ¼ë¡œ ì´ë™
 	FVector newLoc = anchor;
 	if (bHit) newLoc.Z = hit.ImpactPoint.Z + halfHeight;
 	_player->SetActorLocation(newLoc);
@@ -155,17 +155,17 @@ void ATerminalConsole::ChangeCameraView(bool isInteracting)
 
 	if (isInteracting)
 	{
-		// Ä«¸Ş¶ó »ı¼º
+		// ì¹´ë©”ë¼ ìƒì„±
 		_cutInCam = GetWorld()->SpawnActor<ACameraActor>();
 		_cutInCam->GetCameraComponent()->bConstrainAspectRatio = false;
 
 		FVector camLoc = _camAnchor->GetComponentLocation();
-		FRotator camRot = UKismetMathLibrary::FindLookAtRotation(camLoc, _lookAt->GetComponentLocation()); // È­¸éÀ» ¹Ù¶óº¸°Ô
+		FRotator camRot = UKismetMathLibrary::FindLookAtRotation(camLoc, _lookAt->GetComponentLocation()); // í™”ë©´ì„ ë°”ë¼ë³´ê²Œ
 
 		_cutInCam->SetActorLocation(camLoc);
 		_cutInCam->SetActorRotation(camRot);
 
-		// ºä ÀüÈ¯
+		// ë·° ì „í™˜
 		_playerViewTarget = PC->GetViewTarget();
 		PC->SetViewTargetWithBlend(_cutInCam, 0.85f, VTBlend_Cubic);
 	}
@@ -181,6 +181,6 @@ void ATerminalConsole::OnTaskCompleted()
 	if (_missionCompletedEvent.IsBound())
 		_missionCompletedEvent.Broadcast();
 
-	SetInteractable(false); // »óÈ£ÀÛ¿ë ºÒ°¡ »óÅÂ·Î º¯°æ
+	SetInteractable(false); // ìƒí˜¸ì‘ìš© ë¶ˆê°€ ìƒíƒœë¡œ ë³€ê²½
 	ResetTerminalConsole();
 }

@@ -36,9 +36,9 @@ void UStratagemComponent::ApplyLoadOut(UPreDeploymentState* preDeployState)
 	if (!GI) return;
 
 	TArray<int32> stratagemIDs = preDeployState->GetStratagemIDs();
-	TArray<int32> defaultIDs = { -1, -1, -1, -1 }; // ¼¼ÆÃÀÌ µÇ¾îÀÖÁö ¾ÊÀ» °æ¿ì ±âº»°ª
-	if (stratagemIDs != defaultIDs) // state¿¡ ¼¼ÆÃÀÌ µÇ¾îÀÖÀ» °æ¿ì 
-		StratagemSlots.Empty(); // ¹Ì¸® ¼¼ÆÃÇØ µĞ ±âº»°ª »èÁ¦
+	TArray<int32> defaultIDs = { -1, -1, -1, -1 }; // ì„¸íŒ…ì´ ë˜ì–´ìˆì§€ ì•Šì„ ê²½ìš° ê¸°ë³¸ê°’
+	if (stratagemIDs != defaultIDs) // stateì— ì„¸íŒ…ì´ ë˜ì–´ìˆì„ ê²½ìš° 
+		StratagemSlots.Empty(); // ë¯¸ë¦¬ ì„¸íŒ…í•´ ë‘” ê¸°ë³¸ê°’ ì‚­ì œ
 
 	for (int32 id : stratagemIDs)
 	{
@@ -49,10 +49,10 @@ void UStratagemComponent::ApplyLoadOut(UPreDeploymentState* preDeployState)
 
 	for (auto& stratagemSlot : StratagemSlots)
 	{
-		// °ÔÀÓ ½ÃÀÛ ½ÃÁ¡¿¡´Â "¾ÆÁ÷ ÇÑ ¹øµµ »ç¿ëÇÑ Àû ¾øÀ½" »óÅÂ·Î ÃÊ±âÈ­
+		// ê²Œì„ ì‹œì‘ ì‹œì ì—ëŠ” "ì•„ì§ í•œ ë²ˆë„ ì‚¬ìš©í•œ ì  ì—†ìŒ" ìƒíƒœë¡œ ì´ˆê¸°í™”
 		stratagemSlot.LastUsedTime = -9999.0f;
 
-		// Åº¼ö ½Ã½ºÅÛÀ» ¾²´Â ½½·ÔÀÌ¸é, ·Îµå ½Ã ³²Àº Åº¼ö¸¦ °¡µæ Ã¤¿öÁİ´Ï´Ù.
+		// íƒ„ìˆ˜ ì‹œìŠ¤í…œì„ ì“°ëŠ” ìŠ¬ë¡¯ì´ë©´, ë¡œë“œ ì‹œ ë‚¨ì€ íƒ„ìˆ˜ë¥¼ ê°€ë“ ì±„ì›Œì¤ë‹ˆë‹¤.
 		if (stratagemSlot.MaxCharges > 0)
 		{
 			stratagemSlot.CurrentCharges = stratagemSlot.MaxCharges;
@@ -79,7 +79,7 @@ void UStratagemComponent::TryUseCurrentStratagem()
 	if (IsStratagemOnCooldown(CurrentSlotIndex))
 		return;
 
-	// ½ÇÁ¦ »ç¿ë È®Á¤
+	// ì‹¤ì œ ì‚¬ìš© í™•ì •
 	CommitStratagemUse(CurrentSlotIndex);
 }
 
@@ -120,14 +120,14 @@ bool UStratagemComponent::IsStratagemOnCooldown(int32 SlotIndex) const
 	if (rearmRemain > 0.0f)
 		return true;
 
-	// Åº¼ö ¸ÕÀú Ã¼Å© (MaxCharges > 0ÀÌ¸é Åº¼ö ½Ã½ºÅÛ »ç¿ë Áß)
+	// íƒ„ìˆ˜ ë¨¼ì € ì²´í¬ (MaxCharges > 0ì´ë©´ íƒ„ìˆ˜ ì‹œìŠ¤í…œ ì‚¬ìš© ì¤‘)
 	if (slot.MaxCharges > 0 && slot.CurrentCharges <= 0)
 	{
-		// ÅºÀ» ÀüºÎ ½èÀ¸¸é, Àçº¸±Ş Àü±îÁö´Â Ç×»ó »ç¿ë ºÒ°¡
+		// íƒ„ì„ ì „ë¶€ ì¼ìœ¼ë©´, ì¬ë³´ê¸‰ ì „ê¹Œì§€ëŠ” í•­ìƒ ì‚¬ìš© ë¶ˆê°€
 		return true;
 	}
 
-	// °³º° ÄğÅ¸ÀÓ
+	// ê°œë³„ ì¿¨íƒ€ì„
 	if (slot.Cooldown > 0.0f)
 	{
 		const float elapsed = currentTime - slot.LastUsedTime;
@@ -137,7 +137,7 @@ bool UStratagemComponent::IsStratagemOnCooldown(int32 SlotIndex) const
 		}
 	}
 
-	// ±×·ì ÄğÅ¸ÀÓ (ÀÌ±Û µî °øÀ¯ Äğ)
+	// ê·¸ë£¹ ì¿¨íƒ€ì„ (ì´ê¸€ ë“± ê³µìœ  ì¿¨)
 	if (!slot.CooldownGroup.IsNone() && slot.GroupCooldown > 0.0f)
 	{
 		if (const float* lastGroupTime = _groupLastUsedTime.Find(slot.CooldownGroup))
@@ -170,7 +170,7 @@ float UStratagemComponent::GetRemainingCooldown(int32 SlotIndex) const
 	const float currentTime = GetWorld()->GetTimeSeconds();
 	const FStratagemSlot& slot = StratagemSlots[SlotIndex];
 
-	// Àç¹«Àå ÄğÀÌ µ¹°í ÀÖ´Ù¸é ¡æ ÀÌ ±×·ìÀº ¸ğµÎ °°Àº Àç¹«Àå ³²Àº ½Ã°£À» Ç¥½Ã
+	// ì¬ë¬´ì¥ ì¿¨ì´ ëŒê³  ìˆë‹¤ë©´ â†’ ì´ ê·¸ë£¹ì€ ëª¨ë‘ ê°™ì€ ì¬ë¬´ì¥ ë‚¨ì€ ì‹œê°„ì„ í‘œì‹œ
 	const float rearmRemain = GetRemainingRearmCooldownForGroup(slot.CooldownGroup);
 	if (rearmRemain > 0.0f)
 		return rearmRemain;
@@ -192,7 +192,7 @@ float UStratagemComponent::GetRemainingCooldown(int32 SlotIndex) const
 		}
 	}
 
-	// ½ÇÁ¦·Î´Â °³ÀÎ Äğ°ú ±×·ì Äğ Áß ´õ ¿À·¡ ³²Àº ÂÊ¿¡ ¸·Çô ÀÖÀ¸¹Ç·Î Max »ç¿ë
+	// ì‹¤ì œë¡œëŠ” ê°œì¸ ì¿¨ê³¼ ê·¸ë£¹ ì¿¨ ì¤‘ ë” ì˜¤ë˜ ë‚¨ì€ ìª½ì— ë§‰í˜€ ìˆìœ¼ë¯€ë¡œ Max ì‚¬ìš©
 	return FMath::Max(remainPersonal, remainGroup);
 }
 
@@ -237,15 +237,15 @@ int32 UStratagemComponent::FindStratagemByInputSequence(const TArray<FKey>& Inpu
 
 bool UStratagemComponent::HasUsedAnyEagleAmmo() const
 {
-	// ÀÌ±Û ±×·ì ÀÌ¸§Àº µ¥ÀÌÅÍ Å×ÀÌºí¿¡¼­ CooldownGroup = "Eagle" ·Î ¸ÂÃçµĞ´Ù°í °¡Á¤ÇÕ´Ï´Ù.
+	// ì´ê¸€ ê·¸ë£¹ ì´ë¦„ì€ ë°ì´í„° í…Œì´ë¸”ì—ì„œ CooldownGroup = "Eagle" ë¡œ ë§ì¶°ë‘”ë‹¤ê³  ê°€ì •í•©ë‹ˆë‹¤.
 	static const FName eagleGroupName(TEXT("Eagle"));
 
 	for (const FStratagemSlot& slot : StratagemSlots)
 	{
-		// ÀÌ ½½·ÔÀÌ ÀÌ±Û ±×·ì¿¡ ¼ÓÇÏ°í, Åº¼ö ½Ã½ºÅÛÀ» »ç¿ëÇÏ´Â °æ¿ì¸¸ Ã¼Å©
+		// ì´ ìŠ¬ë¡¯ì´ ì´ê¸€ ê·¸ë£¹ì— ì†í•˜ê³ , íƒ„ìˆ˜ ì‹œìŠ¤í…œì„ ì‚¬ìš©í•˜ëŠ” ê²½ìš°ë§Œ ì²´í¬
 		if (slot.CooldownGroup == eagleGroupName && slot.MaxCharges > 0)
 		{
-			// MaxCharges > CurrentCharges ÀÌ¸é "ÇÑ ¹øÀÌ¶óµµ ¹ß»çµÈ Àû ÀÖÀ½"
+			// MaxCharges > CurrentCharges ì´ë©´ "í•œ ë²ˆì´ë¼ë„ ë°œì‚¬ëœ ì  ìˆìŒ"
 			if (slot.CurrentCharges < slot.MaxCharges)
 			{
 				return true;
@@ -267,12 +267,12 @@ float UStratagemComponent::GetRemainingRearmCooldownForGroup(FName cooldownGroup
 
 	const float currentTime = world->GetTimeSeconds();
 
-	// µ¥ÀÌÅÍ Å×ÀÌºí¿¡ µî·ÏÇÑ ÀÌ±Û Àç¹«Àå ½ºÆ®¶óÅ¸Áª ID
+	// ë°ì´í„° í…Œì´ë¸”ì— ë“±ë¡í•œ ì´ê¸€ ì¬ë¬´ì¥ ìŠ¤íŠ¸ë¼íƒ€ì ¬ ID
 	static const FName eagleRearmID(TEXT("EagleRearm"));
 
 	for (const FStratagemSlot& slot : StratagemSlots)
 	{
-		// ÀÌ ±×·ìÀ» Àç¹«ÀåÇÏ´Â ½½·ÔÀÎÁö È®ÀÎ
+		// ì´ ê·¸ë£¹ì„ ì¬ë¬´ì¥í•˜ëŠ” ìŠ¬ë¡¯ì¸ì§€ í™•ì¸
 		if (slot.StratagemID == eagleRearmID && slot.CooldownGroup == cooldownGroup)
 		{
 			if (slot.Cooldown <= 0.0f)
@@ -299,15 +299,15 @@ void UStratagemComponent::ApplyEagleRearm()
 	FName targetGroup = NAME_None;
 	float rearmCooldown = 0.0f;
 
-	// ÀÌ±Û Àç¹«Àå ½½·Ô Ã£±â (±×·ì ÀÌ¸§ + Àç¹«Àå ½Ã°£ °¡Á®¿À±â)
+	// ì´ê¸€ ì¬ë¬´ì¥ ìŠ¬ë¡¯ ì°¾ê¸° (ê·¸ë£¹ ì´ë¦„ + ì¬ë¬´ì¥ ì‹œê°„ ê°€ì ¸ì˜¤ê¸°)
 	for (FStratagemSlot& slot : StratagemSlots)
 	{
 		if (slot.StratagemID == eagleRearmID)
 		{
-			targetGroup = slot.CooldownGroup;   // ¿¹: "Eagle"
-			rearmCooldown = slot.Cooldown;      // ¿¹: 120.0f
+			targetGroup = slot.CooldownGroup;   // ì˜ˆ: "Eagle"
+			rearmCooldown = slot.Cooldown;      // ì˜ˆ: 120.0f
 
-			// Àç¹«Àå ½½·Ô ÀÚ±â ÀÚ½ÅÀÇ Äğ ½ÃÀÛ ½Ã°£ ±â·Ï
+			// ì¬ë¬´ì¥ ìŠ¬ë¡¯ ìê¸° ìì‹ ì˜ ì¿¨ ì‹œì‘ ì‹œê°„ ê¸°ë¡
 			slot.LastUsedTime = currentTime;
 			break;
 		}
@@ -318,7 +318,7 @@ void UStratagemComponent::ApplyEagleRearm()
 		return;
 	}
 
-	// ÇØ´ç ±×·ìÀÇ ÀÌ±Û °è¿­ Åº¼ö ÀüºÎ È¸º¹
+	// í•´ë‹¹ ê·¸ë£¹ì˜ ì´ê¸€ ê³„ì—´ íƒ„ìˆ˜ ì „ë¶€ íšŒë³µ
 	for (FStratagemSlot& slot : StratagemSlots)
 	{
 		if (slot.CooldownGroup == targetGroup && slot.MaxCharges > 0)

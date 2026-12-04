@@ -27,7 +27,7 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Game/Mesh")
 	TObjectPtr<USkeletalMeshComponent> _hellpodMesh;
 
-	// √‚∞› »Â∏ß
+	// Ï∂úÍ≤© ÌùêÎ¶Ñ
 	UPROPERTY()
 	class UPreDeploymentFlow* _preDeployFlow;
 

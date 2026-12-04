@@ -21,7 +21,7 @@
 
 #include "Kismet/KismetSystemLibrary.h"
 #include "Engine/World.h"
-#include "DrawDebugHelpers.h"      // GetWorld, Overlap ÇÔ¼öµé
+#include "DrawDebugHelpers.h"      // GetWorld, Overlap í•¨ìˆ˜ë“¤
 #include "Engine/OverlapResult.h"
 
 #include "BehaviorControlComponent.h"
@@ -44,7 +44,7 @@ AEnemy::AEnemy(const FObjectInitializer& ObjectInitializer)
     _navInvokerComponent = CreateDefaultSubobject<UNavigationInvokerComponent>(TEXT("NavInvoker"));
 
     _behaviorControlComponent = CreateDefaultSubobject<UBehaviorControlComponent>("Behavior Control");
-    //Tile Generation Radius(Å¸ÀÏ »ı¼º ¹İ°æ) : NavMesh¸¦ »ı¼ºÇÒ ÇÃ·¹ÀÌ¾î ÁÖº¯ÀÇ ¹İ°æÀ» ¼³Á¤ÇÕ´Ï´Ù. (¿¹ : 5000 ¶Ç´Â 10000 cm)
+    //Tile Generation Radius(íƒ€ì¼ ìƒì„± ë°˜ê²½) : NavMeshë¥¼ ìƒì„±í•  í”Œë ˆì´ì–´ ì£¼ë³€ì˜ ë°˜ê²½ì„ ì„¤ì •í•©ë‹ˆë‹¤. (ì˜ˆ : 5000 ë˜ëŠ” 10000 cm)
     //
     //    Tile Removal Radius
     _navInvokerComponent->SetGenerationRadii(5000    ,6000);
@@ -73,23 +73,23 @@ void AEnemy::BeginPlay()
     //UCapsuleComponent* Capsule = GetCapsuleComponent();
     //if (!Capsule) return;
     //
-    //// 2. Ä³¸¯ÅÍ ¹«ºê¸ÕÆ® ÄÄÆ÷³ÍÆ® À¯È¿¼º È®ÀÎ
+    //// 2. ìºë¦­í„° ë¬´ë¸Œë¨¼íŠ¸ ì»´í¬ë„ŒíŠ¸ ìœ íš¨ì„± í™•ì¸
     //UCharacterMovementComponent* MoveComp = GetCharacterMovement();
     //if (!MoveComp) return;
     //
     //
-    //// 3. Ä¸½¶ ¹İÁö¸§(Half-Height)À» °¡Á®¿É´Ï´Ù.
-    //// Âü°í: CapsuleRadius°¡ È¾¹æÇâ(X, Y) Å©±â¸¦ ³ªÅ¸³À´Ï´Ù.
+    //// 3. ìº¡ìŠ ë°˜ì§€ë¦„(Half-Height)ì„ ê°€ì ¸ì˜µë‹ˆë‹¤.
+    //// ì°¸ê³ : CapsuleRadiusê°€ íš¡ë°©í–¥(X, Y) í¬ê¸°ë¥¼ ë‚˜íƒ€ëƒ…ë‹ˆë‹¤.
     //float CapsuleRadius = Capsule->GetScaledCapsuleRadius();
 
-    // 4. »õ·Î¿î È¸ÇÇ ¹İ°æ °è»ê
-    // Ä¸½¶ ¹İÁö¸§¿¡ ¼³Á¤µÈ ¹èÀ²(Multiplier)À» °öÇÏ¿© ÃÖÁ¾ RVO ¹İ°æÀ» ¼³Á¤ÇÕ´Ï´Ù.
-    // ¿¹: Ä¸½¶ ¹İÁö¸§ 50cm * 2.0 = RVO ¹İ°æ 100cm
+    // 4. ìƒˆë¡œìš´ íšŒí”¼ ë°˜ê²½ ê³„ì‚°
+    // ìº¡ìŠ ë°˜ì§€ë¦„ì— ì„¤ì •ëœ ë°°ìœ¨(Multiplier)ì„ ê³±í•˜ì—¬ ìµœì¢… RVO ë°˜ê²½ì„ ì„¤ì •í•©ë‹ˆë‹¤.
+    // ì˜ˆ: ìº¡ìŠ ë°˜ì§€ë¦„ 50cm * 2.0 = RVO ë°˜ê²½ 100cm
     //float NewAvoidanceRadius = CapsuleRadius * 2.0f;
 
 
-    // 5. UCharacterMovementComponent¿¡ RVO °ª ¼³Á¤
-    // Avoidance Consideration Radius´Â ÁÖº¯ À¯´ÖÀ» ÀÎÁöÇÏ´Â ¹İ°æÀÔ´Ï´Ù.
+    // 5. UCharacterMovementComponentì— RVO ê°’ ì„¤ì •
+    // Avoidance Consideration RadiusëŠ” ì£¼ë³€ ìœ ë‹›ì„ ì¸ì§€í•˜ëŠ” ë°˜ê²½ì…ë‹ˆë‹¤.
     //MoveComp->AvoidanceConsiderationRadius = NewAvoidanceRadius;
 
 
@@ -104,29 +104,29 @@ void AEnemy::PossessedBy(AController* NewController)
     _navInvokerComponent->SetActive(true, true);
     _patrolComponent->UpdateStreamingSource();
 
-    // 1. ¹«ºê¸ÕÆ® ÄÄÆ÷³ÍÆ® È®ÀÎ
+    // 1. ë¬´ë¸Œë¨¼íŠ¸ ì»´í¬ë„ŒíŠ¸ í™•ì¸
     UCharacterMovementComponent* MoveComp = GetCharacterMovement();
     if (!MoveComp) return;
 
-    // 2. ÄÁÆ®·Ñ·¯·ÎºÎÅÍ ÆÀ ID °¡Á®¿À±â
-    // (ÄÁÆ®·Ñ·¯°¡ IGenericTeamAgentInterface¸¦ »ó¼Ó¹Ş¾Ò´Ù°í °¡Á¤)
+    // 2. ì»¨íŠ¸ë¡¤ëŸ¬ë¡œë¶€í„° íŒ€ ID ê°€ì ¸ì˜¤ê¸°
+    // (ì»¨íŠ¸ë¡¤ëŸ¬ê°€ IGenericTeamAgentInterfaceë¥¼ ìƒì†ë°›ì•˜ë‹¤ê³  ê°€ì •)
     IGenericTeamAgentInterface* TeamAgent = Cast<IGenericTeamAgentInterface>(NewController);
     if (TeamAgent)
     {
-        // ÄÁÆ®·Ñ·¯ÀÇ ÆÀ ID È¹µæ
+        // ì»¨íŠ¸ë¡¤ëŸ¬ì˜ íŒ€ ID íšë“
         uint8 TeamIndex = TeamAgent->GetGenericTeamId().GetId();
 
-        // 3. ºñÆ®¸¶½ºÅ© º¯È¯ (0->1, 1->2 ...)
+        // 3. ë¹„íŠ¸ë§ˆìŠ¤í¬ ë³€í™˜ (0->1, 1->2 ...)
         int32 MyGroupBit = 1 << TeamIndex;
 
-        // 4. RVO ¼³Á¤ Àû¿ë
+        // 4. RVO ì„¤ì • ì ìš©
         //MoveComp->SetAvoidanceEnabled(true);
-       // MoveComp->SetAvoidanceGroup(MyGroupBit);   // ³ª´Â ÀÌ ÆÀÀÌ´Ù
-       // MoveComp->SetGroupsToAvoid(MyGroupBit);    // ³ª´Â ³» ÆÀ¸¸ ÇÇÇÑ´Ù (ÀûÀº ¹«½Ã)
+       // MoveComp->SetAvoidanceGroup(MyGroupBit);   // ë‚˜ëŠ” ì´ íŒ€ì´ë‹¤
+       // MoveComp->SetGroupsToAvoid(MyGroupBit);    // ë‚˜ëŠ” ë‚´ íŒ€ë§Œ í”¼í•œë‹¤ (ì ì€ ë¬´ì‹œ)
        //
        // MoveComp->AvoidanceWeight=_unitRVOWeight;
        //
-        // (¿É¼Ç) ÀÚ¿¬½º·¯¿î ÀÌµ¿À» À§ÇÑ È¸Àü ¼³Á¤
+        // (ì˜µì…˜) ìì—°ìŠ¤ëŸ¬ìš´ ì´ë™ì„ ìœ„í•œ íšŒì „ ì„¤ì •
     }
 
     MoveComp->bOrientRotationToMovement = true;
@@ -168,7 +168,7 @@ void AEnemy::FoundTarget(ACharacterBase* target)
 {
 }
 
-// Æ÷È¿¸¦ ¹ŞÀº ÁÖº¯ ÀûÀÌ ÀüÅõ ´ë»óÀ» Á÷Á¢ º¸Áö ¸øÇØµµ °øÀ¯µÈ ¸¶Áö¸· À§Ä¡¸¦ Á¶»çÇÒ ¼ö ÀÖ°Ô ÇÑ´Ù.
+// í¬íš¨ë¥¼ ë°›ì€ ì£¼ë³€ ì ì´ ì „íˆ¬ ëŒ€ìƒì„ ì§ì ‘ ë³´ì§€ ëª»í•´ë„ ê³µìœ ëœ ë§ˆì§€ë§‰ ìœ„ì¹˜ë¥¼ ì¡°ì‚¬í•  ìˆ˜ ìˆê²Œ í•œë‹¤.
 void AEnemy::RaiseAlert()
 {
     auto* EnemyController = Cast<AEnemyController>(GetController());
@@ -278,11 +278,11 @@ void AEnemy::MoveNormal()
         return;
     }
 
-    // --- Æò»ó½Ã ¸ğµå È°¼ºÈ­ (ÀÌµ¿ ¹æÇâ ÁÖ½Ã) ---
-    // 1. ÀÌµ¿ ¹æÇâÀ¸·Î È¸ÀüÇÏ´Â ±â´ÉÀ» ´Ù½Ã ÄÕ´Ï´Ù.
+    // --- í‰ìƒì‹œ ëª¨ë“œ í™œì„±í™” (ì´ë™ ë°©í–¥ ì£¼ì‹œ) ---
+    // 1. ì´ë™ ë°©í–¥ìœ¼ë¡œ íšŒì „í•˜ëŠ” ê¸°ëŠ¥ì„ ë‹¤ì‹œ ì¼­ë‹ˆë‹¤.
     MoveComp->bOrientRotationToMovement = true;
 
-    // 2. ÄÁÆ®·Ñ·¯°¡ È¸ÀüÀ» Á¦¾îÇÒ ÇÊ¿ä°¡ ¾øÀ¸¹Ç·Î ²ü´Ï´Ù.
+    // 2. ì»¨íŠ¸ë¡¤ëŸ¬ê°€ íšŒì „ì„ ì œì–´í•  í•„ìš”ê°€ ì—†ìœ¼ë¯€ë¡œ ë•ë‹ˆë‹¤.
     MoveComp->bUseControllerDesiredRotation = false;
 }
 
@@ -295,16 +295,16 @@ void AEnemy::MoveBattle()
         return;
     }
 
-    // --- ÀüÅõ ¸ğµå È°¼ºÈ­ (Å¸°Ù ÁÖ½Ã) ---
-    // 1. ÀÌµ¿ ¹æÇâÀ¸·Î °­Á¦ È¸ÀüÇÏ´Â ±â´ÉÀ» ²ü´Ï´Ù.
+    // --- ì „íˆ¬ ëª¨ë“œ í™œì„±í™” (íƒ€ê²Ÿ ì£¼ì‹œ) ---
+    // 1. ì´ë™ ë°©í–¥ìœ¼ë¡œ ê°•ì œ íšŒì „í•˜ëŠ” ê¸°ëŠ¥ì„ ë•ë‹ˆë‹¤.
     MoveComp->bOrientRotationToMovement = false;
 
-    // 2. ÄÁÆ®·Ñ·¯(AI)°¡ ¿øÇÏ´Â ¹æÇâÀ» ¹Ù¶óº¸µµ·Ï Çã¿ëÇÕ´Ï´Ù.
+    // 2. ì»¨íŠ¸ë¡¤ëŸ¬(AI)ê°€ ì›í•˜ëŠ” ë°©í–¥ì„ ë°”ë¼ë³´ë„ë¡ í—ˆìš©í•©ë‹ˆë‹¤.
     MoveComp->bUseControllerDesiredRotation = true;
     
 }
 
-// PawnÀÇ °æ°è »óÅÂ¸¦ Àû¿ëÇÑ µÚ ¼ÒÀ¯ ÄÁÆ®·Ñ·¯°¡ ÇöÀç ´Ü°èÀÇ °¨Áö ¹üÀ§¸¦ ¹İ¿µÇÏ°Ô ÇÑ´Ù.
+// Pawnì˜ ê²½ê³„ ìƒíƒœë¥¼ ì ìš©í•œ ë’¤ ì†Œìœ  ì»¨íŠ¸ë¡¤ëŸ¬ê°€ í˜„ì¬ ë‹¨ê³„ì˜ ê°ì§€ ë²”ìœ„ë¥¼ ë°˜ì˜í•˜ê²Œ í•œë‹¤.
 void AEnemy::SetUnitState(EUnitState state)
 {
     if (_unitState == state)

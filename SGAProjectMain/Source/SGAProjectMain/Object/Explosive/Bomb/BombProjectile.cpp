@@ -12,31 +12,31 @@ ABombProjectile::ABombProjectile()
 {
 	PrimaryActorTick.bCanEverTick = true;
 
-	// Ä¸½¶ Äİ¸®Àü ·çÆ®
+	// ìº¡ìŠ ì½œë¦¬ì „ ë£¨íŠ¸
 	_collisionComponent = CreateDefaultSubobject<USphereComponent>(TEXT("Collision"));
-	_collisionComponent->InitSphereRadius(15.0f);                      // ¹İ°æ
+	_collisionComponent->InitSphereRadius(15.0f);                      // ë°˜ê²½
 	_collisionComponent->SetCollisionProfileName(TEXT("BlockAllDynamic"));
-	_collisionComponent->SetNotifyRigidBodyCollision(true);            // Block Ãæµ¹ ½Ã OnComponentHit ¹ß»ı
-	_collisionComponent->SetGenerateOverlapEvents(false);              // Overlap ºñÈ°¼º(ÇÊ¿ä ½Ã Ã¤³Îº° È¥ÇÕ ±ÇÀå)
+	_collisionComponent->SetNotifyRigidBodyCollision(true);            // Block ì¶©ëŒ ì‹œ OnComponentHit ë°œìƒ
+	_collisionComponent->SetGenerateOverlapEvents(false);              // Overlap ë¹„í™œì„±(í•„ìš” ì‹œ ì±„ë„ë³„ í˜¼í•© ê¶Œì¥)
 	RootComponent = _collisionComponent;                                    
 
-	// ¸Ş½Ã(·»´õ Àü¿ë, Äİ¸®Àü ºñÈ°¼º)
+	// ë©”ì‹œ(ë Œë” ì „ìš©, ì½œë¦¬ì „ ë¹„í™œì„±)
 	_mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));     
 	_mesh->SetupAttachment(RootComponent);                                  
 	_mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);             
-	_mesh->SetGenerateOverlapEvents(false);                                 // ¸Ş½Ã¿¡¼­ Overlap ÀÌº¥Æ®µµ ¹ß»ı½ÃÅ°Áö ¾Ê½À´Ï´Ù.
+	_mesh->SetGenerateOverlapEvents(false);                                 // ë©”ì‹œì—ì„œ Overlap ì´ë²¤íŠ¸ë„ ë°œìƒì‹œí‚¤ì§€ ì•ŠìŠµë‹ˆë‹¤.
 
-	// Åõ»çÃ¼ ÀÌµ¿: ³«ÇÏ ¹æÇâÀ» ¹Ù¶óº¸µµ·Ï ¼³Á¤
+	// íˆ¬ì‚¬ì²´ ì´ë™: ë‚™í•˜ ë°©í–¥ì„ ë°”ë¼ë³´ë„ë¡ ì„¤ì •
 	_projectileMovement = CreateDefaultSubobject<UProjectileMovementComponent>(TEXT("ProjectileMovement")); 
-	_projectileMovement->bRotationFollowsVelocity = true;                   // ¼Óµµ º¤ÅÍ ¹æÇâÀ¸·Î ¾×ÅÍ°¡ ÀÚµ¿ È¸ÀüÇÏµµ·Ï ¼³Á¤ÇÕ´Ï´Ù(³«ÇÏ ¹æÇâÀ» ÁÖ½Ã).
-	_projectileMovement->bShouldBounce = false;                             // Áö¸é/¿ÀºêÁ§Æ® Ãæµ¹ ÈÄ Æ¢Áö ¾Êµµ·Ï(bounce ºñÈ°¼º) ¼³Á¤ÇÕ´Ï´Ù.
-	_projectileMovement->SetUpdatedComponent(_collisionComponent);			// °»½Å ´ë»ó ÁöÁ¤
-	_projectileMovement->ProjectileGravityScale = 0.0f;						// Áß·Â off
+	_projectileMovement->bRotationFollowsVelocity = true;                   // ì†ë„ ë²¡í„° ë°©í–¥ìœ¼ë¡œ ì•¡í„°ê°€ ìë™ íšŒì „í•˜ë„ë¡ ì„¤ì •í•©ë‹ˆë‹¤(ë‚™í•˜ ë°©í–¥ì„ ì£¼ì‹œ).
+	_projectileMovement->bShouldBounce = false;                             // ì§€ë©´/ì˜¤ë¸Œì íŠ¸ ì¶©ëŒ í›„ íŠ€ì§€ ì•Šë„ë¡(bounce ë¹„í™œì„±) ì„¤ì •í•©ë‹ˆë‹¤.
+	_projectileMovement->SetUpdatedComponent(_collisionComponent);			// ê°±ì‹  ëŒ€ìƒ ì§€ì •
+	_projectileMovement->ProjectileGravityScale = 0.0f;						// ì¤‘ë ¥ off
 
-	// Æø¹ß ÄÄÆ÷³ÍÆ®(µ¥¹ÌÁö/¹İ°æ/ÀÌÆåÆ® Àç»ı ´ã´ç)
+	// í­ë°œ ì»´í¬ë„ŒíŠ¸(ë°ë¯¸ì§€/ë°˜ê²½/ì´í™íŠ¸ ì¬ìƒ ë‹´ë‹¹)
 	_explosionComponent = CreateDefaultSubobject<UExplosionComponent>(TEXT("ExplosionComponent"));  
 
-	// È÷Æ® ÀÌº¥Æ® ¹ÙÀÎµù
+	// íˆíŠ¸ ì´ë²¤íŠ¸ ë°”ì¸ë”©
 	_collisionComponent->OnComponentHit.AddDynamic(this, &ABombProjectile::OnHit);    
 }
 
@@ -54,7 +54,7 @@ void ABombProjectile::Tick(float DeltaSeconds)
 void ABombProjectile::OnHit(UPrimitiveComponent* HitComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit)
 {
 	if (_explosionComponent)
-		_explosionComponent->Explode(); // ¿À¹ö·¦¡æ°¨¼è µ¥¹ÌÁö¡æÀÌÆåÆ® Àç»ıÀ» ³»ºÎ¿¡¼­ Ã³¸®
+		_explosionComponent->Explode(); // ì˜¤ë²„ë©â†’ê°ì‡  ë°ë¯¸ì§€â†’ì´í™íŠ¸ ì¬ìƒì„ ë‚´ë¶€ì—ì„œ ì²˜ë¦¬
 	
 	Destroy();
 }

@@ -130,7 +130,7 @@ void UCharacterAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 			: 0.f;
 		_previousObservedActorYaw = currentActorWorldYaw;
 		_hasObservedActorYaw = true;
-		//Å¸°ÙÀÌ ¹Ù¶óºÁ¾ßÇÒ À§Ä¡. ¿ùµå ÁÂÇ¥·Î ¿À°ÚÁö¸¸ ¾Ö´ÔÀÎ½ºÅÏ½º³ª ÄÁÆ®·Ñ¸¯¿¡¼­ ¾²·Á¸é ¸Ş½¬ ½ºÆäÀÌ½º·Î º¯È¯ÇØÁà¾ßÇÔ.
+		//íƒ€ê²Ÿì´ ë°”ë¼ë´ì•¼í•  ìœ„ì¹˜. ì›”ë“œ ì¢Œí‘œë¡œ ì˜¤ê² ì§€ë§Œ ì• ë‹˜ì¸ìŠ¤í„´ìŠ¤ë‚˜ ì»¨íŠ¸ë¡¤ë¦­ì—ì„œ ì“°ë ¤ë©´ ë©”ì‰¬ ìŠ¤í˜ì´ìŠ¤ë¡œ ë³€í™˜í•´ì¤˜ì•¼í•¨.
 		_targetPos_World = _pawn->GetFocusingLoc();
 
 		_targetPos_Mesh = _pawn->GetMesh()->GetComponentTransform().InverseTransformPosition(_targetPos_World);
@@ -146,8 +146,8 @@ void UCharacterAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 
 		if (_pawn->IsA<AEnemy>())
 		{
-			// Àû Control Rig´Â Áö¸é Å½»ö ³× ¹ø°ú ´Ù¸® IK¸¦ Æò°¡ÇÑ´Ù. Ã¹ ÇÃ·¹ÀÌ¾î ÄÁÆ®·Ñ·¯ÀÇ Pawn°ú °¡±î¿ï ¶§¸¸ °­µµ¸¦ ¿Ã¸°´Ù.
-			// °ø°İ¡¤ÇÇ°İ ¸ùÅ¸ÁÖ, °øÁß ÀÌµ¿, Ç® ¹İÈ¯ ¶Ç´Â ¹°¸® ½Ã¹Ä·¹ÀÌ¼Ç ÁßÀÌ¸é ¿ø·¡ µ¿ÀÛ Æ÷Áî ÂÊÀ¸·Î º¹±ÍÇÑ´Ù.
+			// ì  Control RigëŠ” ì§€ë©´ íƒìƒ‰ ë„¤ ë²ˆê³¼ ë‹¤ë¦¬ IKë¥¼ í‰ê°€í•œë‹¤. ì²« í”Œë ˆì´ì–´ ì»¨íŠ¸ë¡¤ëŸ¬ì˜ Pawnê³¼ ê°€ê¹Œìš¸ ë•Œë§Œ ê°•ë„ë¥¼ ì˜¬ë¦°ë‹¤.
+			// ê³µê²©Â·í”¼ê²© ëª½íƒ€ì£¼, ê³µì¤‘ ì´ë™, í’€ ë°˜í™˜ ë˜ëŠ” ë¬¼ë¦¬ ì‹œë®¬ë ˆì´ì…˜ ì¤‘ì´ë©´ ì›ë˜ ë™ì‘ í¬ì¦ˆ ìª½ìœ¼ë¡œ ë³µê·€í•œë‹¤.
 			const UCharacterMovementComponent* Movement = _pawn->GetCharacterMovement();
 			const APlayerController* Viewer = _pawn->GetWorld()->GetFirstPlayerController();
 			const APawn* ViewPawn = Viewer ? Viewer->GetPawn() : nullptr;
@@ -157,17 +157,17 @@ void UCharacterAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 				&& !_pawn->GetMesh()->IsSimulatingPhysics())
 			{
 				const float Distance = FVector::Dist(_worldLocation, ViewPawn->GetActorLocation());
-				// 22 m ¾È¿¡¼­´Â ÀüÃ¼ °­µµ´Ù. 22~32 m »çÀÌ¿¡¼­ ¼±ÇüÀ¸·Î ÁÙÀÌ°í, 32 mºÎÅÍ ¸ñÇ¥ °­µµ´Â 0ÀÌ´Ù.
+				// 22 m ì•ˆì—ì„œëŠ” ì „ì²´ ê°•ë„ë‹¤. 22~32 m ì‚¬ì´ì—ì„œ ì„ í˜•ìœ¼ë¡œ ì¤„ì´ê³ , 32 më¶€í„° ëª©í‘œ ê°•ë„ëŠ” 0ì´ë‹¤.
 				TargetAlpha = FMath::GetMappedRangeValueClamped(FVector2f(2200.f, 3200.f), FVector2f(1.f, 0.f), Distance);
 				if (TargetAlpha > 0.f)
 				{
 					const FTransform& MeshWorld = _pawn->GetMesh()->GetComponentTransform();
-					// ¸¯ÀÌ ¹Ş´Â ±âÁØ ¹Ù´ÚÁ¡°ú À§ ¹æÇâÀº ¸Ş½Ã °ø°£ÀÌ´Ù. ¹Ù´ÚÁ¡¿¡´Â À§Ä¡, ¹æÇâ¿¡´Â È¸Àü ¿ªº¯È¯À» ¾´´Ù.
+					// ë¦­ì´ ë°›ëŠ” ê¸°ì¤€ ë°”ë‹¥ì ê³¼ ìœ„ ë°©í–¥ì€ ë©”ì‹œ ê³µê°„ì´ë‹¤. ë°”ë‹¥ì ì—ëŠ” ìœ„ì¹˜, ë°©í–¥ì—ëŠ” íšŒì „ ì—­ë³€í™˜ì„ ì“´ë‹¤.
 					EnemyFloorReference = MeshWorld.InverseTransformPosition(Movement->CurrentFloor.HitResult.ImpactPoint);
 					EnemyGroundUp = MeshWorld.InverseTransformVectorNoScale(FVector::UpVector).GetSafeNormal();
 				}
 			}
-			// °Å¸®³ª Çàµ¿ ¶§¹®¿¡ º¸Á¤ÀÌ ²¨Áú ¶§µµ ¾à 0.125ÃÊ¿¡ °ÉÃÄ ±âÁ¸ Æ÷Áî·Î µ¹¾Æ°¡°Ô ÇÑ´Ù.
+			// ê±°ë¦¬ë‚˜ í–‰ë™ ë•Œë¬¸ì— ë³´ì •ì´ êº¼ì§ˆ ë•Œë„ ì•½ 0.125ì´ˆì— ê±¸ì³ ê¸°ì¡´ í¬ì¦ˆë¡œ ëŒì•„ê°€ê²Œ í•œë‹¤.
 			EnemyGroundContactAlpha = FMath::FInterpConstantTo(EnemyGroundContactAlpha, TargetAlpha, DeltaSeconds, 8.f);
 		}
 
@@ -256,13 +256,13 @@ FTransform UCharacterAnimInstance::GetAimBone()
 	if (TryGetCBOwner() == nullptr)
 		return FTransform();
 
-	// 1. ¸Ş½Ã ÄÄÆ÷³ÍÆ®°¡ À¯È¿ÇÑÁö ¸ÕÀú È®ÀÎÇÕ´Ï´Ù.
+	// 1. ë©”ì‹œ ì»´í¬ë„ŒíŠ¸ê°€ ìœ íš¨í•œì§€ ë¨¼ì € í™•ì¸í•©ë‹ˆë‹¤.
 	if (TryGetCBOwner()->GetMesh())
 	{
-		// 2. º»ÀÇ ÀÎµ¦½º¸¦ °¡Á®¿É´Ï´Ù.
+		// 2. ë³¸ì˜ ì¸ë±ìŠ¤ë¥¼ ê°€ì ¸ì˜µë‹ˆë‹¤.
 		int32 BoneIndex = _pawn->GetMesh()->GetBoneIndex(_aimBoneName);
 
-		// 3. ÀÎµ¦½º°¡ INDEX_NONEÀÌ ¾Æ´Ï¶ó¸é À¯È¿ÇÑ º»ÀÔ´Ï´Ù.
+		// 3. ì¸ë±ìŠ¤ê°€ INDEX_NONEì´ ì•„ë‹ˆë¼ë©´ ìœ íš¨í•œ ë³¸ì…ë‹ˆë‹¤.
 		if (BoneIndex != INDEX_NONE)
 		{
 
@@ -310,7 +310,7 @@ bool UCharacterAnimInstance::TryGetAimOffsetAngles(CharacterAimMath::FAimAngles&
         _aimOriginWorld, _targetPos_World, _worldRotation, OutAngles);
 }
 
-// È¸ÇÇ¿Í ÇÁ·Ğ¿¡¼­¸¸ Ä«¸Ş¶óÀÇ ÀüÃ¼ Yaw ¹üÀ§¸¦ º¸°£ÇØ µÚÂÊÀ» º¸´Â Æ÷Áî ÀÔ·ÂÀ» ÀÒÁö ¾Ê°Ô ÇÑ´Ù.
+// íšŒí”¼ì™€ í”„ë¡ ì—ì„œë§Œ ì¹´ë©”ë¼ì˜ ì „ì²´ Yaw ë²”ìœ„ë¥¼ ë³´ê°„í•´ ë’¤ìª½ì„ ë³´ëŠ” í¬ì¦ˆ ì…ë ¥ì„ ìƒì§€ ì•Šê²Œ í•œë‹¤.
 void UCharacterAnimInstance::GetRotationData(float deltaTime)
 {
 	_lastFrameActorYaw = _actorYaw;
@@ -390,7 +390,7 @@ ELocomotionDirections UCharacterAnimInstance::CalculateLocomotionDirection(float
 		break;
 	}
 
-	//¸®ÅÏÀÌ ¾È‰ç´Ù¸é »óÅÂ°¡ ¹Ù²ï°Í.
+	//ë¦¬í„´ì´ ì•ˆë¬ë‹¤ë©´ ìƒíƒœê°€ ë°”ë€ê²ƒ.
 
 	if (currentLocomotionAngle > backwardMax  || currentLocomotionAngle < backwardMin )
 		return ELocomotionDirections::Backward;
@@ -419,8 +419,8 @@ void UCharacterAnimInstance::UpdateStanceState()
 
 void UCharacterAnimInstance::GetCharacterState(float deltaTime)
 {
-	//»óÅÂº¯È¯ ÀÌÀü ÇÁ·¹ÀÓ°ú »óÅÂ°¡ º¯È­ÇÏ¸é ¾Ë¼ö ÀÖÀ½. 
-	//ÀÌÀüÇÁ·¹ÀÓÀÇ »óÅÂ¿Í ÀÌ¹ø¿¡µé¾î¿Â »óÅÂ, ÇöÀç»óÅÂ¸¦ °®°íÀÖÀ½. ºí·çÇÁ¸°Æ®¿¡¼­ cpp·Î ¿Å±â¸é¼­ ÀıÂ÷°¡ »ìÂ¦ ¹Ù²ğ¼ö¹Û¿¡ ¾ø¾ú´Âµ¥ ±×°Í¶§¹®¿¡ ¹®Á¦°¡ »ı±æ¼ö ÀÖÀ½.
+	//ìƒíƒœë³€í™˜ ì´ì „ í”„ë ˆì„ê³¼ ìƒíƒœê°€ ë³€í™”í•˜ë©´ ì•Œìˆ˜ ìˆìŒ. 
+	//ì´ì „í”„ë ˆì„ì˜ ìƒíƒœì™€ ì´ë²ˆì—ë“¤ì–´ì˜¨ ìƒíƒœ, í˜„ì¬ìƒíƒœë¥¼ ê°–ê³ ìˆìŒ. ë¸”ë£¨í”„ë¦°íŠ¸ì—ì„œ cppë¡œ ì˜®ê¸°ë©´ì„œ ì ˆì°¨ê°€ ì‚´ì§ ë°”ë€”ìˆ˜ë°–ì— ì—†ì—ˆëŠ”ë° ê·¸ê²ƒë•Œë¬¸ì— ë¬¸ì œê°€ ìƒê¸¸ìˆ˜ ìˆìŒ.
 	//
 	UpdateStanceState();
 
@@ -431,7 +431,7 @@ void UCharacterAnimInstance::GetCharacterState(float deltaTime)
 	_bIsFalling = _bIsOnAir && _characterVelocity.Z < 0.f;
 	if (_bIsJumping)
 	{
-		//Todo : ÃÖ°íÁ¡ µµ´Ş ½Ã°£ ¼³Á¤. 0À¸·Î ³ª´©¸é ¾ÈµÇ´Âµ¥ ÀÌ°É ¾î¶»°Ô ¼³Á¤ÇØ¾ßÇÒ±î ¿¹¿ÜÃ³¸®½Ã ¾î¶»°Ô ÇØ¾ßÇÒ±î ÃÖ´ë°ªÀ¸·Î ÇØ¾ßÇÒ±î 0À¸·ÎÇØ¾ßÇÒ±î 
+		//Todo : ìµœê³ ì  ë„ë‹¬ ì‹œê°„ ì„¤ì •. 0ìœ¼ë¡œ ë‚˜ëˆ„ë©´ ì•ˆë˜ëŠ”ë° ì´ê±¸ ì–´ë–»ê²Œ ì„¤ì •í•´ì•¼í• ê¹Œ ì˜ˆì™¸ì²˜ë¦¬ì‹œ ì–´ë–»ê²Œ í•´ì•¼í• ê¹Œ ìµœëŒ€ê°’ìœ¼ë¡œ í•´ì•¼í• ê¹Œ 0ìœ¼ë¡œí•´ì•¼í• ê¹Œ 
 		float temp = _pawn->GetCharacterMovement()->GetGravityZ();
 		if ( FMath::Abs(temp) > 0.1f)
 		{
@@ -440,7 +440,7 @@ void UCharacterAnimInstance::GetCharacterState(float deltaTime)
 		}
 		else
 		{
-			//´ÙÀ½ ½ºÅ×ÀÌÆ®·Î³Ñ¾î°¡±âÀ§ÇÑ ÀÓ°èÄ¡º¸´Ù ³»·Á°¡Áö¸¸ ¾ÊÀ¸¸é ¹®Á¦°¡ ¾ø´Ù. 1·Î°íÁ¤ÇÏÀÚ.
+			//ë‹¤ìŒ ìŠ¤í…Œì´íŠ¸ë¡œë„˜ì–´ê°€ê¸°ìœ„í•œ ì„ê³„ì¹˜ë³´ë‹¤ ë‚´ë ¤ê°€ì§€ë§Œ ì•Šìœ¼ë©´ ë¬¸ì œê°€ ì—†ë‹¤. 1ë¡œê³ ì •í•˜ì.
 			_timeToJumpApex = 1.f;
 		}
 
@@ -464,7 +464,7 @@ void UCharacterAnimInstance::GetCharacterState(float deltaTime)
 		
 }
 
-// È¸ÇÇ¿Í ÇÁ·Ğ¿¡¼­´Â Æ÷Áî°¡ ¸öÀÇ È¸ÀüÀ» ´ã´çÇÏ¹Ç·Î ¼­±â¿ë ·çÆ® Yaw ¿ÀÇÁ¼ÂÀ» 0À¸·Î Áö¿î´Ù.
+// íšŒí”¼ì™€ í”„ë¡ ì—ì„œëŠ” í¬ì¦ˆê°€ ëª¸ì˜ íšŒì „ì„ ë‹´ë‹¹í•˜ë¯€ë¡œ ì„œê¸°ìš© ë£¨íŠ¸ Yaw ì˜¤í”„ì…‹ì„ 0ìœ¼ë¡œ ì§€ìš´ë‹¤.
 void UCharacterAnimInstance::UpdateRootYawOffset(float deltaTime)
 {
     if (!bStabilizeAimTurnRoot || _rootYawOffsetMode != ERootYawOffsetMode::Accumulate)

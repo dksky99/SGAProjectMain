@@ -28,13 +28,13 @@ public:
 	void UseStimPack();
 	void RefillStimPack();
 
-	// È¸º¹ Äİ¹é
+	// íšŒë³µ ì½œë°±
 	void HandleRegen();
 
-	// ³»ºÎ ÇïÆÛ: Å¸ÀÌ¸Ó ½ÃÀÛ/¿¬Àå
+	// ë‚´ë¶€ í—¬í¼: íƒ€ì´ë¨¸ ì‹œì‘/ì—°ì¥
 	void StartOrExtendRegen();
 
-	// °ÔÀÓ ½ÃÀÛ Á÷ÈÄ µ¨¸®°ÔÀÌÆ® Broadcast
+	// ê²Œì„ ì‹œì‘ ì§í›„ ë¸ë¦¬ê²Œì´íŠ¸ Broadcast
 	void BroadcastStimPackChanged();
 
 
@@ -52,19 +52,19 @@ private:
 
 	FTimerHandle _regenTimerHandle;
 
-	// È¸º¹ Áö¼Ó½Ã°£
+	// íšŒë³µ ì§€ì†ì‹œê°„
 	UPROPERTY(EditDefaultsOnly, Category = "Game/StimPack")
 	float TotalRegenDuration = 4.0f;
 
-	// È¸º¹ Æ½ °£°İ
+	// íšŒë³µ í‹± ê°„ê²©
 	UPROPERTY(EditDefaultsOnly, Category = "Game/StimPack")
 	float RegenInterval = 0.05f;
 
-	// È¸º¹ ·®
+	// íšŒë³µ ëŸ‰
 	UPROPERTY(EditDefaultsOnly, Category = "Game/StimPack")
 	float AmountPerTick = 10.0f;
 
-	// ³²Àº Æ½ Ä«¿îÅÍ
+	// ë‚¨ì€ í‹± ì¹´ìš´í„°
 	int32 _ticksElapsed = 0;
 	int32 _maxTicks = 0;
 

@@ -24,7 +24,7 @@ void AMainPlayerController::PostInitializeComponents()
 
 void AMainPlayerController::BeginPlay()
 {
-	//ºÎ¸ğÀÇ BeginPlay È£Ãâ. »ó¼Ó±¸Á¶ÀÇ ÀÌº¥Æ®´Â ºÎ¸ğÀÇ ÀÌº¥Æ®¸¦ È£ÃâÇØÁà¾ßÇÔ
+	//ë¶€ëª¨ì˜ BeginPlay í˜¸ì¶œ. ìƒì†êµ¬ì¡°ì˜ ì´ë²¤íŠ¸ëŠ” ë¶€ëª¨ì˜ ì´ë²¤íŠ¸ë¥¼ í˜¸ì¶œí•´ì¤˜ì•¼í•¨
 	Super::BeginPlay();
 
 	UEnhancedInputLocalPlayerSubsystem* subSystem =

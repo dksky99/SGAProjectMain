@@ -33,10 +33,10 @@ protected:
 	UPROPERTY()
 	class AGunBase* _gun;
 
-	float _baseDamage = 80.0f; // ±âº» µ¥¹ÌÁö
-	float _vsDurableDamage = 15.0f; // ³»±¸ µ¥¹ÌÁö
+	float _baseDamage = 80.0f; // ê¸°ë³¸ ë°ë¯¸ì§€
+	float _vsDurableDamage = 15.0f; // ë‚´êµ¬ ë°ë¯¸ì§€
 
-	EPenetrateTrait _penetrateTrait = EPenetrateTrait::Light; // °üÅë·Â
+	EPenetrateTrait _penetrateTrait = EPenetrateTrait::Light; // ê´€í†µë ¥
 
 	float _falloff25 = 0.04f;
 	float _falloff50 = 0.072f;

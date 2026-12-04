@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Animation/AnimTypes.h"
 #include "../CharacterBase.h"
 #include "Enemy.generated.h"
 
@@ -10,11 +11,11 @@
 UENUM(BlueprintType)
 enum class EUnitState : uint8
 {
-	Stay UMETA(DisplayName = "Stay"),					//°¡¸¸È÷ ÀÖ´Â´Ù. ÁøÂ¥ °¡¸¸È÷
-	Patrol UMETA(DisplayName = "Patrol"),				//ºñ ÀüÅõ»óÈ²¿¡ Æ¯Á¤ ÁöÁ¡À» ÇâÇØ ÀÌµ¿ÇÏ°Å³ª ÁÖµĞÁö¿¡¼­ ÁÖº¯À» Á¤Âû.
-	Weak_Alert UMETA(DisplayName = "Weak_Alert"),		//¾à°£ÀÇ ¼Ò¸®°¡ °¨ÁöµÇ¾î ¾èÀº °æ°è»óÅÂ. ´Ş¸®´Â ¼Ò¸®, ÃÑ¼º,Æø¹ßÀ½ µî ±×°Ô µé¸°±× À§Ä¡·Î ÀÌµ¿ÇØº½.
-	Strong_Alert UMETA(DisplayName = "Strong_Alert"),	//Æ÷ÀÎÆ®°¡ ÂïÇô¼­ ±×À§Ä¡·Î °¡¸é¼­ ÀûÀ» Å½»öÇÑ´Ù.¾ÆÁ÷ ÀûÀ» È®ÀÎÇÏÁø ¾Ê¾Ò´Ù. 
-	InBattle UMETA(DisplayName = "InBattle"),			//ÀüÅõ »óÈ². ÀûÀ» ¹ß°ßÇÑ »óÅÂ°í ÀûÀÌ Á×À»¶§±îÁö ÃßÀûÇÏ°í °ø°İÇÑ´Ù.
+	Stay UMETA(DisplayName = "Stay"),					//ê°€ë§Œíˆ ìˆëŠ”ë‹¤. ì§„ì§œ ê°€ë§Œíˆ
+	Patrol UMETA(DisplayName = "Patrol"),				//ë¹„ ì „íˆ¬ìƒí™©ì— íŠ¹ì • ì§€ì ì„ í–¥í•´ ì´ë™í•˜ê±°ë‚˜ ì£¼ë‘”ì§€ì—ì„œ ì£¼ë³€ì„ ì •ì°°.
+	Weak_Alert UMETA(DisplayName = "Weak_Alert"),		//ì•½ê°„ì˜ ì†Œë¦¬ê°€ ê°ì§€ë˜ì–´ ì–•ì€ ê²½ê³„ìƒíƒœ. ë‹¬ë¦¬ëŠ” ì†Œë¦¬, ì´ì„±,í­ë°œìŒ ë“± ê·¸ê²Œ ë“¤ë¦°ê·¸ ìœ„ì¹˜ë¡œ ì´ë™í•´ë´„.
+	Strong_Alert UMETA(DisplayName = "Strong_Alert"),	//í¬ì¸íŠ¸ê°€ ì°í˜€ì„œ ê·¸ìœ„ì¹˜ë¡œ ê°€ë©´ì„œ ì ì„ íƒìƒ‰í•œë‹¤.ì•„ì§ ì ì„ í™•ì¸í•˜ì§„ ì•Šì•˜ë‹¤. 
+	InBattle UMETA(DisplayName = "InBattle"),			//ì „íˆ¬ ìƒí™©. ì ì„ ë°œê²¬í•œ ìƒíƒœê³  ì ì´ ì£½ì„ë•Œê¹Œì§€ ì¶”ì í•˜ê³  ê³µê²©í•œë‹¤.
 	MAX
 };
 
@@ -22,12 +23,12 @@ enum class EUnitState : uint8
 UENUM(BlueprintType)
 enum class EBattleState : uint8
 {
-	None UMETA(DisplayName = "None"),				//Å¸°ÙÀÌ ¾ø´Ù.
-	OutOfRange UMETA(DisplayName = "OutOfRange"),				// Å¸°ÙÀÇ °Å¸®°¡ ³Ê¹« ¸Ö¾î ±ÙÁ¢À» ½Ãµµ¸¸ÇØ¾ßÇÏ´Â°Å¸® Far°Å¸®º¸´Ù ¸Ö´Ù..
-	Far UMETA(DisplayName = "Far"),					//¸Å¿ì ¸Ö´Ù. Å¸°ÙÀÇ À§Ä¡·Î ÀÌµ¿À» ÇØ¾ßÇÑ´Ù.Far°Å¸®º¸´Ü Âª°í Middle°Å¸®º¸´Ü ±è. ÇÏÁö¸¸ Æ¯Á¤ À¯´ÖÀº º°µµÀÇ Çàµ¿ÀÌ°¡´É.ex) ¹ÙÀÏ ½ºÇ»¾îÀÇ Æ÷°İ. 
-	Middle UMETA(DisplayName = "Middle"),				//½ºÅ³ ½ÃÀü°Å¸® ³». Â÷Àú¶ó¸é µ¹°İÀ» ½ÃÀüÇÒ°ÍÀÌ°í ÇåÅÍ°è¿­Àº µµ¾àÀ» ¾µ°Í. ±â¼úÀÇ »ç¿ëÁ¶°ÇÀÌ ¾È‰ç´Ù¸é ±ÙÁ¢°ø°İ°Å¸®±îÁö °¡±îÀÌ °¡°ÔµÉ°Í. 
-	Near UMETA(DisplayName = "Near"),		//±ÙÁ¢. ´Ù¸¥ ±â¼úÀ» ¾²´À´Ï Á»´õ °¡±îÀÌ°¡¼­ ±ÙÁ¢°ø°İÀ¸·Î ÆĞ´Â°Ô ³ªÀº °Å¸®.
-	Melee UMETA(DisplayName = "Melee"),		//¸Å¿ì ±ÙÁ¢. ±ÙÁ¢°ø°İÀÌ ´ê´Â°Å¸®.
+	None UMETA(DisplayName = "None"),				//íƒ€ê²Ÿì´ ì—†ë‹¤.
+	OutOfRange UMETA(DisplayName = "OutOfRange"),				// íƒ€ê²Ÿì˜ ê±°ë¦¬ê°€ ë„ˆë¬´ ë©€ì–´ ê·¼ì ‘ì„ ì‹œë„ë§Œí•´ì•¼í•˜ëŠ”ê±°ë¦¬ Farê±°ë¦¬ë³´ë‹¤ ë©€ë‹¤..
+	Far UMETA(DisplayName = "Far"),					//ë§¤ìš° ë©€ë‹¤. íƒ€ê²Ÿì˜ ìœ„ì¹˜ë¡œ ì´ë™ì„ í•´ì•¼í•œë‹¤.Farê±°ë¦¬ë³´ë‹¨ ì§§ê³  Middleê±°ë¦¬ë³´ë‹¨ ê¹€. í•˜ì§€ë§Œ íŠ¹ì • ìœ ë‹›ì€ ë³„ë„ì˜ í–‰ë™ì´ê°€ëŠ¥.ex) ë°”ì¼ ìŠ¤í“¨ì–´ì˜ í¬ê²©. 
+	Middle UMETA(DisplayName = "Middle"),				//ìŠ¤í‚¬ ì‹œì „ê±°ë¦¬ ë‚´. ì°¨ì €ë¼ë©´ ëŒê²©ì„ ì‹œì „í• ê²ƒì´ê³  í—Œí„°ê³„ì—´ì€ ë„ì•½ì„ ì“¸ê²ƒ. ê¸°ìˆ ì˜ ì‚¬ìš©ì¡°ê±´ì´ ì•ˆë¬ë‹¤ë©´ ê·¼ì ‘ê³µê²©ê±°ë¦¬ê¹Œì§€ ê°€ê¹Œì´ ê°€ê²Œë ê²ƒ. 
+	Near UMETA(DisplayName = "Near"),		//ê·¼ì ‘. ë‹¤ë¥¸ ê¸°ìˆ ì„ ì“°ëŠë‹ˆ ì¢€ë” ê°€ê¹Œì´ê°€ì„œ ê·¼ì ‘ê³µê²©ìœ¼ë¡œ íŒ¨ëŠ”ê²Œ ë‚˜ì€ ê±°ë¦¬.
+	Melee UMETA(DisplayName = "Melee"),		//ë§¤ìš° ê·¼ì ‘. ê·¼ì ‘ê³µê²©ì´ ë‹¿ëŠ”ê±°ë¦¬.
 	MAX
 };
 /**
@@ -43,9 +44,11 @@ enum class EEnemyMontageActionResult : uint8
 };
 
 struct FAnimNotifyEventReference;
+struct FAnimMontageInstance;
+class AFactorySquadSpawner;
 
 UCLASS(Blueprintable,BlueprintType)
-// Àû °øÅë °è¾àÀº ¸ùÅ¸ÁÖ Çàµ¿ÀÇ ¼ÒÀ¯±Ç°ú Ç®¿¡¼­ ´ÙÀ½ »ı¸íÁÖ±â¸¦ ½ÃÀÛÇÏ±â À§ÇÑ ÃÊ±âÈ­ ÁøÀÔÁ¡À» Á¦°øÇÑ´Ù.
+// ì  ê³µí†µ ê³„ì•½ì€ ëª½íƒ€ì£¼ í–‰ë™ì˜ ì†Œìœ ê¶Œê³¼ í’€ì—ì„œ ë‹¤ìŒ ìƒëª…ì£¼ê¸°ë¥¼ ì‹œì‘í•˜ê¸° ìœ„í•œ ì´ˆê¸°í™” ì§„ì…ì ì„ ì œê³µí•œë‹¤.
 class SGAPROJECTMAIN_API AEnemy : public ACharacterBase
 {
 	GENERATED_BODY()
@@ -56,6 +59,8 @@ public:
 	virtual void BeginPlay() override;
     virtual void Tick(float DeltaSeconds) override;
     virtual void Spawn() override;
+    void SpawnFromFactory(AFactorySquadSpawner& Factory, const FVector& ExitLocation);
+    bool IsFactoryExitClear(const FVector& Center) const;
     virtual void ResetUnit() override;
     virtual void UnitDeactivate() override;
     virtual void UnitActivate() override;
@@ -85,13 +90,13 @@ public:
 	bool CombineController();
 
 	class AEnemyController* GetCachedController() { return _controller; }
-	// ½Ã¾ß°¨°¢ Ãø¿¡¼­ ÀûÀ» Ã£¾Æ¼­ ¹èÆ²»óÅÂ·Î º¯È¯.
+	// ì‹œì•¼ê°ê° ì¸¡ì—ì„œ ì ì„ ì°¾ì•„ì„œ ë°°í‹€ìƒíƒœë¡œ ë³€í™˜.
 	virtual void FoundTarget(class ACharacterBase* target);
 
-	//ÁÖº¯ÀÇ ¾Æ±ºµé¿¡°Ô °­ÇÑ °æº¸»óÅÂ·Î ¸¸µé°í ´Ù °°ÀÌ ÀÚ½ÅÀÌ ¹ß°ßÇÑ ÀûÀÇ À§Ä¡¸¦ ¾Ë¸².
+	//ì£¼ë³€ì˜ ì•„êµ°ë“¤ì—ê²Œ ê°•í•œ ê²½ë³´ìƒíƒœë¡œ ë§Œë“¤ê³  ë‹¤ ê°™ì´ ìì‹ ì´ ë°œê²¬í•œ ì ì˜ ìœ„ì¹˜ë¥¼ ì•Œë¦¼.
 	virtual void RaiseAlert();
 
-	//°æº¸¸¦ ¹Ş¾ÆµéÀÓ. ¹ŞÀ¸¸é ¹Ù·Î °­ÇÑ °æ°è. ¹ŞÀº À§Ä¡·Î ÀÌµ¿.
+	//ê²½ë³´ë¥¼ ë°›ì•„ë“¤ì„. ë°›ìœ¼ë©´ ë°”ë¡œ ê°•í•œ ê²½ê³„. ë°›ì€ ìœ„ì¹˜ë¡œ ì´ë™.
 	virtual void RecieveAlert(const FVector& TargetLocation);
 
 	bool AddToSquad(class AEnemySquad* temp);
@@ -118,7 +123,7 @@ public:
 	void SetStrong_Alert();
 	void SetInBattle();
 
-	//Ä³¸¯ÅÍ°¡ ÀüÅõ ½Ã¿Í Æò»ó½ÃÀÇ ÀÌµ¿ÀÇ ¼³Á¤¾ç½ÄÀÌ ´Ş¶óÁø´Ù.
+	//ìºë¦­í„°ê°€ ì „íˆ¬ ì‹œì™€ í‰ìƒì‹œì˜ ì´ë™ì˜ ì„¤ì •ì–‘ì‹ì´ ë‹¬ë¼ì§„ë‹¤.
 	void SetBattleMode();
 	void SetNormalMode();
 
@@ -157,6 +162,21 @@ private:
     void OnActionMontageBlendingOut(UAnimMontage* Montage, bool bInterrupted, uint32 ActionId, int32 InstanceId);
 
     void ResetPoolTransients();
+    void TickFactoryEmergence(const FAnimMontageInstance& Instance);
+    void FinishFactoryEmergence();
+
+    struct FFactoryEmergence
+    {
+        TWeakObjectPtr<AFactorySquadSpawner> Factory;
+        TWeakObjectPtr<UAnimInstance> Anim;
+        FVector Start = FVector::ZeroVector;
+        FVector Exit = FVector::ZeroVector;
+        FVector AuthoredRootDelta = FVector::ZeroVector;
+        float Progress = 0.f;
+        ECollisionEnabled::Type CapsuleCollision = ECollisionEnabled::NoCollision;
+        ERootMotionMode::Type RootMotionMode = ERootMotionMode::RootMotionFromMontagesOnly;
+    };
+    TOptional<FFactoryEmergence> FactoryEmergence;
     void SaveRagdollSetup();
 
     FTransform RagdollMeshTransform;

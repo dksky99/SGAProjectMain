@@ -22,7 +22,7 @@ enum class EWeaponType : uint8
 	Gun,
 	Grenade,
 	StratagemDevice,
-	// ÇÊ¿äÇÏ¸é Ãß°¡
+	// í•„ìš”í•˜ë©´ ì¶”ê°€
 };
 
 UENUM(BlueprintType)
@@ -66,7 +66,7 @@ public:
 	bool FinishProne();
 
 	bool StartRolling();
-    // ÂøÁö ¶§ ÇÁ·ĞÀ» Àû¿ëÇÑ µÚ È¸ÇÇ Á¾·á±îÁö µ¶¸³µÈ Çàµ¿ »óÅÂ¸¦ À¯ÁöÇÑ´Ù.
+    // ì°©ì§€ ë•Œ í”„ë¡ ì„ ì ìš©í•œ ë’¤ íšŒí”¼ ì¢…ë£Œê¹Œì§€ ë…ë¦½ëœ í–‰ë™ ìƒíƒœë¥¼ ìœ ì§€í•œë‹¤.
     bool LandDodge();
 	bool FinishRolling();
 
@@ -83,7 +83,7 @@ public:
 
 	bool IsRolling() { return _isRolling; }
 	bool IsReloading() { return _isReloading; }
-	//void SetReloading(bool isReloading) { _isReloading = isReloading; } // ´ë½Å StartReload(), FinishReload() ÀÌ¿ë
+	//void SetReloading(bool isReloading) { _isReloading = isReloading; } // ëŒ€ì‹  StartReload(), FinishReload() ì´ìš©
 	bool IsFiring() { return _isFiring; }
 	void SetFiring(bool isFiring) { _isFiring = isFiring; }
 	bool IsAiming() { return _isAiming; }

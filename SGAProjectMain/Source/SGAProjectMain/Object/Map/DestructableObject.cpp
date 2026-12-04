@@ -5,7 +5,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "NavigationSystem.h"
 #include "Components/BoxComponent.h"
-#include "NavAreas/NavArea_Default.h"  // NavArea_Default¸¦ »ç¿ëÇÏ±â À§ÇØ Æ÷ÇÔ
+#include "NavAreas/NavArea_Default.h"  // NavArea_Defaultë¥¼ ì‚¬ìš©í•˜ê¸° ìœ„í•´ í¬í•¨
 #include "../../Navigation/NavArea/NavArea_Destructable.h"
 
 
@@ -13,29 +13,29 @@
 ADestructableObject::ADestructableObject()
 {
     PrimaryActorTick.bCanEverTick = false;
-    // 1. ÄÄÆ÷³ÍÆ® ¼³Á¤
+    // 1. ì»´í¬ë„ŒíŠ¸ ì„¤ì •
     MeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("MeshComponent"));
     RootComponent = MeshComponent;
 
     CollisionComponent = CreateDefaultSubobject<UBoxComponent>(TEXT("CollisionComponent"));
     CollisionComponent->SetupAttachment(RootComponent);
-    CollisionComponent->SetBoxExtent(FVector(100.0f, 100.0f, 100.0f)); // ÀûÀıÇÑ Å©±â·Î ¼³Á¤ ÇÊ¿ä
+    CollisionComponent->SetBoxExtent(FVector(100.0f, 100.0f, 100.0f)); // ì ì ˆí•œ í¬ê¸°ë¡œ ì„¤ì • í•„ìš”
 
-    // 2. ÃÊ±â °ª ¼³Á¤
+    // 2. ì´ˆê¸° ê°’ ì„¤ì •
     bIsDestroyed = false;
-    Health = 100.0f; // ÃÊ±â Ã¼·Â
+    Health = 100.0f; // ì´ˆê¸° ì²´ë ¥
 
-    // C++¿¡¼­ NavArea_Obstacle Å¬·¡½º ¼³Á¤
-    // ±âº»ÀûÀ¸·Î ÄÄÆ÷³ÍÆ®ÀÇ AreaClass´Â TSubclassOf<class UNavArea> Å¸ÀÔÀÔ´Ï´Ù.
+    // C++ì—ì„œ NavArea_Obstacle í´ë˜ìŠ¤ ì„¤ì •
+    // ê¸°ë³¸ì ìœ¼ë¡œ ì»´í¬ë„ŒíŠ¸ì˜ AreaClassëŠ” TSubclassOf<class UNavArea> íƒ€ì…ì…ë‹ˆë‹¤.
     PreDestructionNavArea = UNavArea_Destructable::StaticClass();
 
-    // ÆÄ±« ÈÄ¿¡´Â ±âº» Åë°ú °¡´É ¿µ¿ªÀ¸·Î ¼³Á¤ (NavArea_Default »ç¿ë ¶Ç´Â nullptr)
-    PostDestructionNavArea = nullptr; // nullptrÀº ³»ºñ°ÔÀÌ¼Ç¿¡ ¿µÇâÀ» ÁÖÁö ¾ÊÀ½À» ÀÇ¹ÌÇÕ´Ï´Ù.
+    // íŒŒê´´ í›„ì—ëŠ” ê¸°ë³¸ í†µê³¼ ê°€ëŠ¥ ì˜ì—­ìœ¼ë¡œ ì„¤ì • (NavArea_Default ì‚¬ìš© ë˜ëŠ” nullptr)
+    PostDestructionNavArea = nullptr; // nullptrì€ ë‚´ë¹„ê²Œì´ì…˜ì— ì˜í–¥ì„ ì£¼ì§€ ì•ŠìŒì„ ì˜ë¯¸í•©ë‹ˆë‹¤.
 
-    // 3. Ãæµ¹ ÄÄÆ÷³ÍÆ®ÀÇ ÃÊ±â NavArea ¼³Á¤
+    // 3. ì¶©ëŒ ì»´í¬ë„ŒíŠ¸ì˜ ì´ˆê¸° NavArea ì„¤ì •
     CollisionComponent->AreaClass = PreDestructionNavArea;
 
-    // 4. µ¥¹ÌÁö ÀÌº¥Æ® ¹ÙÀÎµù
+    // 4. ë°ë¯¸ì§€ ì´ë²¤íŠ¸ ë°”ì¸ë”©
     OnTakeAnyDamage.AddDynamic(this, &ADestructableObject::HandleDamage);
 
 }
@@ -56,43 +56,43 @@ void ADestructableObject::DestroyObstacle()
     if (bIsDestroyed) return;
     bIsDestroyed = true;
 
-    // 1. Ãæµ¹ ¹× ½Ã°¢Àû º¯È­
+    // 1. ì¶©ëŒ ë° ì‹œê°ì  ë³€í™”
     MeshComponent->SetVisibility(false, true);
     MeshComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
-    // 2. ³»ºñ°ÔÀÌ¼Ç ¿µ¿ª º¯°æ (ÇÙ½É)
+    // 2. ë‚´ë¹„ê²Œì´ì…˜ ì˜ì—­ ë³€ê²½ (í•µì‹¬)
     CollisionComponent->AreaClass = PostDestructionNavArea;
     CollisionComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
-    // 3. ³»ºñ°ÔÀÌ¼Ç ¸Ş½Ã °»½Å ¿äÃ» (´ëÃ¼ ÄÚµå)
+    // 3. ë‚´ë¹„ê²Œì´ì…˜ ë©”ì‹œ ê°±ì‹  ìš”ì²­ (ëŒ€ì²´ ì½”ë“œ)
 
-    // UPrimitiveComponent::SetCanEverAffectNavigation(bool bAffect) ÇÔ¼ö´Â ·±Å¸ÀÓ¿¡ ³»ºñ°ÔÀÌ¼Ç¿¡ ¿µÇâÀ» ÁÙÁö ¿©ºÎ¸¦ ¼³Á¤ÇÕ´Ï´Ù.
-    // NavArea¸¦ º¯°æÇÏ´Â °Í ¿Ü¿¡, ÀÌ ÇÔ¼ö¸¦ È£ÃâÇÏ¿© ³»ºñ°ÔÀÌ¼Ç ¾÷µ¥ÀÌÆ®¸¦ °­Á¦·Î Æ®¸®°ÅÇÒ ¼ö ÀÖ½À´Ï´Ù.
-    // ÇÏÁö¸¸, AreaClass¸¦ º¯°æÇÏ´Â °Í¸¸À¸·Î ÃæºĞÇÒ ¼öµµ ÀÖ½À´Ï´Ù.
+    // UPrimitiveComponent::SetCanEverAffectNavigation(bool bAffect) í•¨ìˆ˜ëŠ” ëŸ°íƒ€ì„ì— ë‚´ë¹„ê²Œì´ì…˜ì— ì˜í–¥ì„ ì¤„ì§€ ì—¬ë¶€ë¥¼ ì„¤ì •í•©ë‹ˆë‹¤.
+    // NavAreaë¥¼ ë³€ê²½í•˜ëŠ” ê²ƒ ì™¸ì—, ì´ í•¨ìˆ˜ë¥¼ í˜¸ì¶œí•˜ì—¬ ë‚´ë¹„ê²Œì´ì…˜ ì—…ë°ì´íŠ¸ë¥¼ ê°•ì œë¡œ íŠ¸ë¦¬ê±°í•  ìˆ˜ ìˆìŠµë‹ˆë‹¤.
+    // í•˜ì§€ë§Œ, AreaClassë¥¼ ë³€ê²½í•˜ëŠ” ê²ƒë§Œìœ¼ë¡œ ì¶©ë¶„í•  ìˆ˜ë„ ìˆìŠµë‹ˆë‹¤.
 
-    // °¡Àå È®½ÇÇÑ ¹æ¹ıÀº ÄÄÆ÷³ÍÆ®ÀÇ ³»ºñ°ÔÀÌ¼Ç »óÅÂ¸¦ »õ·Î °íÄ§ÇÏ´Â °ÍÀÔ´Ï´Ù.
-    // UBoxComponent´Â UPrimitiveComponent¸¦ »ó¼Ó¹ŞÀ¸¸ç, UPrimitiveComponent´Â UNavRelevantInterface¸¦ ±¸ÇöÇÕ´Ï´Ù.
-    // ´ÙÀ½ ÇÔ¼ö¸¦ È£ÃâÇÏ¿© ³»ºñ°ÔÀÌ¼Ç ½Ã½ºÅÛ¿¡ º¯°æ »çÇ×À» ¾Ë¸³´Ï´Ù.
+    // ê°€ì¥ í™•ì‹¤í•œ ë°©ë²•ì€ ì»´í¬ë„ŒíŠ¸ì˜ ë‚´ë¹„ê²Œì´ì…˜ ìƒíƒœë¥¼ ìƒˆë¡œ ê³ ì¹¨í•˜ëŠ” ê²ƒì…ë‹ˆë‹¤.
+    // UBoxComponentëŠ” UPrimitiveComponentë¥¼ ìƒì†ë°›ìœ¼ë©°, UPrimitiveComponentëŠ” UNavRelevantInterfaceë¥¼ êµ¬í˜„í•©ë‹ˆë‹¤.
+    // ë‹¤ìŒ í•¨ìˆ˜ë¥¼ í˜¸ì¶œí•˜ì—¬ ë‚´ë¹„ê²Œì´ì…˜ ì‹œìŠ¤í…œì— ë³€ê²½ ì‚¬í•­ì„ ì•Œë¦½ë‹ˆë‹¤.
 
-    // **¹æ¹ı A: ÄÄÆ÷³ÍÆ® ÀÚÃ¼¿¡¼­ Refresh ¿äÃ»**
+    // **ë°©ë²• A: ì»´í¬ë„ŒíŠ¸ ìì²´ì—ì„œ Refresh ìš”ì²­**
     CollisionComponent->UpdateNavigationBounds();
 
-    // **¹æ¹ı B: ¾×ÅÍÀÇ ¸ğµç ÄÄÆ÷³ÍÆ®¿¡¼­ Refresh ¿äÃ» (¼±ÅÃ »çÇ×)**
-    // ÀÌ ÇÔ¼ö´Â ¿£Áø ³»ºÎÀûÀ¸·Î UNavigationSystemV1::UpdateNavObject¿Í À¯»çÇÑ ÀÛ¾÷À» ¼öÇàÇÏµµ·Ï Æ®¸®°ÅÇÕ´Ï´Ù.
+    // **ë°©ë²• B: ì•¡í„°ì˜ ëª¨ë“  ì»´í¬ë„ŒíŠ¸ì—ì„œ Refresh ìš”ì²­ (ì„ íƒ ì‚¬í•­)**
+    // ì´ í•¨ìˆ˜ëŠ” ì—”ì§„ ë‚´ë¶€ì ìœ¼ë¡œ UNavigationSystemV1::UpdateNavObjectì™€ ìœ ì‚¬í•œ ì‘ì—…ì„ ìˆ˜í–‰í•˜ë„ë¡ íŠ¸ë¦¬ê±°í•©ë‹ˆë‹¤.
     UpdateComponentTransforms();
 
-    // ¾×ÅÍ¸¦ ÆÄ±«ÇÏ´Â °æ¿ì (Destroy() È£Ãâ)
-    // Dynamic/Dynamic Modifiers Only ¼³Á¤ÀÌ µÇ¾îÀÖ´Ù¸é, ¾×ÅÍ°¡ ¼Ò¸êÇÏ¸é¼­ ³²±ä ³»ºñ°ÔÀÌ¼Ç Á¤º¸°¡ ÀÚµ¿À¸·Î Á¦°ÅµË´Ï´Ù.
+    // ì•¡í„°ë¥¼ íŒŒê´´í•˜ëŠ” ê²½ìš° (Destroy() í˜¸ì¶œ)
+    // Dynamic/Dynamic Modifiers Only ì„¤ì •ì´ ë˜ì–´ìˆë‹¤ë©´, ì•¡í„°ê°€ ì†Œë©¸í•˜ë©´ì„œ ë‚¨ê¸´ ë‚´ë¹„ê²Œì´ì…˜ ì •ë³´ê°€ ìë™ìœ¼ë¡œ ì œê±°ë©ë‹ˆë‹¤.
 
 }
 
 void ADestructableObject::BeginPlay()
 {
     Super::BeginPlay();
-    // ÃÊ±â NavArea_ObstacleÀÌ È®½ÇÈ÷ Àû¿ëµÇµµ·Ï CollisionComponentÀÇ AreaClass¸¦ Àç¼³Á¤
+    // ì´ˆê¸° NavArea_Obstacleì´ í™•ì‹¤íˆ ì ìš©ë˜ë„ë¡ CollisionComponentì˜ AreaClassë¥¼ ì¬ì„¤ì •
     CollisionComponent->AreaClass = PreDestructionNavArea;
 
-    // ³»ºñ°ÔÀÌ¼Ç ¸Ş½Ã ¾÷µ¥ÀÌÆ®¸¦ À§ÇØ Nav Modifier VolumeÃ³·³ ÀÛ¿ëÇÒ ¼ö ÀÖµµ·Ï ÄÄÆ÷³ÍÆ® ¼³Á¤
+    // ë‚´ë¹„ê²Œì´ì…˜ ë©”ì‹œ ì—…ë°ì´íŠ¸ë¥¼ ìœ„í•´ Nav Modifier Volumeì²˜ëŸ¼ ì‘ìš©í•  ìˆ˜ ìˆë„ë¡ ì»´í¬ë„ŒíŠ¸ ì„¤ì •
     CollisionComponent->SetCanEverAffectNavigation(true);
 }
 

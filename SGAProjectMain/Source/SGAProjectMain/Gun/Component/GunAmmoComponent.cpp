@@ -30,7 +30,7 @@ void UGunAmmoComponent::SetAmmoData(const FGunData& gunData)
 	_refillSpareAmount = gunData._refillAmount;
 
 	_curAmmo--;
-	_isChamberLoaded = true; // ¹Ì¸® ¾à½Ç Ã¤¿ò
+	_isChamberLoaded = true; // ë¯¸ë¦¬ ì•½ì‹¤ ì±„ì›€
 }
 
 
@@ -39,7 +39,7 @@ void UGunAmmoComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
-	_gun = Cast<AGunBase>(GetOwner()); // TODO) Comp°¡ gunÀ» µé°í ÀÖ¾î¾ß ÇÏ´Â°¡?
+	_gun = Cast<AGunBase>(GetOwner()); // TODO) Compê°€ gunì„ ë“¤ê³  ìˆì–´ì•¼ í•˜ëŠ”ê°€?
 
 	// ...
 	
@@ -56,18 +56,18 @@ void UGunAmmoComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAct
 
 bool UGunAmmoComponent::CanFire()
 {
-	// ¾à½ÇÀÌ Ã¤¿öÁ® ÀÖÀ¸¸é ¹ß»ç °¡´É
+	// ì•½ì‹¤ì´ ì±„ì›Œì ¸ ìˆìœ¼ë©´ ë°œì‚¬ ê°€ëŠ¥
 	return (_isChamberLoaded);
 }
 
 void UGunAmmoComponent::ConsumeAmmo()
 {
-	_isChamberLoaded = false;	// ¾à½Ç Åº ºñ¿ò
+	_isChamberLoaded = false;	// ì•½ì‹¤ íƒ„ ë¹„ì›€
 	
-	if (_curAmmo > 0) // ÅºÃ¢¿¡ Åº¾àÀÌ ³²¾ÆÀÖÀ» °æ¿ì
+	if (_curAmmo > 0) // íƒ„ì°½ì— íƒ„ì•½ì´ ë‚¨ì•„ìˆì„ ê²½ìš°
 	{
-		_curAmmo--; // Åº¾à °¨¼ÒÇÏ°í
-		_isChamberLoaded = true; // ¾à½Ç¿¡ Åº Ã¤¿ò
+		_curAmmo--; // íƒ„ì•½ ê°ì†Œí•˜ê³ 
+		_isChamberLoaded = true; // ì•½ì‹¤ì— íƒ„ ì±„ì›€
 	}
 
 	if (_ammoChanged.IsBound())
@@ -76,23 +76,23 @@ void UGunAmmoComponent::ConsumeAmmo()
 
 bool UGunAmmoComponent::CanReload()
 {
-	// ¼ÒÀ¯ Åº¾àÀÌ ÃÖ´ëÄ¡ ÀÌ»óÀÌ¸é ¹«Á¶°Ç ¾È µÊ
+	// ì†Œìœ  íƒ„ì•½ì´ ìµœëŒ€ì¹˜ ì´ìƒì´ë©´ ë¬´ì¡°ê±´ ì•ˆ ë¨
 	if (_curAmmo + _isChamberLoaded >= _maxAmmo)
 		return false;
 
-	if (_needAmmoBag)	// ÀÌ °æ¿ì ¹è³¶ÀÌ ½ºÆĞ¾î ¿ªÇÒ
+	if (_needAmmoBag)	// ì´ ê²½ìš° ë°°ë‚­ì´ ìŠ¤íŒ¨ì–´ ì—­í• 
 	{
 		if (_gun->GetOwnerCharacter()->CanReloadUsingBackpack())
 			return true;
 	}
 
-	// ½ºÆĞ¾î°¡ ³²¾ÆÀÖÀ¸¸é ÀåÀü °¡´É
+	// ìŠ¤íŒ¨ì–´ê°€ ë‚¨ì•„ìˆìœ¼ë©´ ì¥ì „ ê°€ëŠ¥
 	return (_curSpare != 0);
 }
 
 void UGunAmmoComponent::Reload()
 {
-	if (_reloadStage != EReloadStage::CloseBolt) // ÀÌ °æ¿ì ¾à½Ç¸¸ Ã¤¿ì¸é µÇ¹Ç·Î °ËÁõÀÌ ÇÊ¿ä¾øÀ½
+	if (_reloadStage != EReloadStage::CloseBolt) // ì´ ê²½ìš° ì•½ì‹¤ë§Œ ì±„ìš°ë©´ ë˜ë¯€ë¡œ ê²€ì¦ì´ í•„ìš”ì—†ìŒ
 	{
 		if (!CanReload())
 		{
@@ -114,13 +114,13 @@ void UGunAmmoComponent::Reload()
 		if (!owner->GetStateComponent()->StartReload()) return;
 		animInstance->PlayAnimMontage(_reloadMontage);
 
-		// Àç»ı ÈÄ ÀÎ½ºÅÏ½º °¡Á®¿À±â
+		// ì¬ìƒ í›„ ì¸ìŠ¤í„´ìŠ¤ ê°€ì ¸ì˜¤ê¸°
 		if (FAnimMontageInstance* MontageInstance = animInstance->GetActiveInstanceForMontage(_reloadMontage))
 		{
-			// µ¨¸®°ÔÀÌÆ® Áßº¹ ¹æÁö
+			// ë¸ë¦¬ê²Œì´íŠ¸ ì¤‘ë³µ ë°©ì§€
 			MontageInstance->OnMontageEnded.Unbind();
 
-			// µ¨¸®°ÔÀÌÆ® ¹ÙÀÎµù
+			// ë¸ë¦¬ê²Œì´íŠ¸ ë°”ì¸ë”©
 			MontageInstance->OnMontageEnded.BindUObject(this, &UGunAmmoComponent::OnReloadMontageEnded);
 
 			UE_LOG(LogTemp, Error, TEXT("Success to get MontageInstance for %s"), *_reloadMontage->GetName());
@@ -147,23 +147,23 @@ void UGunAmmoComponent::Reload()
 	}
 }
 
-void UGunAmmoComponent::OnReloadSectionEnded()	// ¸ùÅ¸ÁÖ ¼½¼Ç Á¾·á ½Ã È£Ãâ
+void UGunAmmoComponent::OnReloadSectionEnded()	// ëª½íƒ€ì£¼ ì„¹ì…˜ ì¢…ë£Œ ì‹œ í˜¸ì¶œ
 {
 	if (_reloadType == EReloadType::Magazine)
 	{
 		ChangeReloadStage();
 	}
-	else // Åº¾à ÀçÀåÀüÀÏ °æ¿ì
+	else // íƒ„ì•½ ì¬ì¥ì „ì¼ ê²½ìš°
 	{
 		if (_needAmmoBag)
 			_gun->GetOwnerCharacter()->UseBackpack(1);
 		else
 			_curSpare--;
 
-		if (_isChamberLoaded)	// ¾à½Ç¿¡ ÅºÀÌ Ã¤¿öÁ®ÀÖ´Ù¸é
-			_curAmmo++;			// Åº¾à Áõ°¡
+		if (_isChamberLoaded)	// ì•½ì‹¤ì— íƒ„ì´ ì±„ì›Œì ¸ìˆë‹¤ë©´
+			_curAmmo++;			// íƒ„ì•½ ì¦ê°€
 		else
-			_isChamberLoaded = true;	// ¾Æ´Ï¶ó¸é ¾à½Ç Ã¤¿ò
+			_isChamberLoaded = true;	// ì•„ë‹ˆë¼ë©´ ì•½ì‹¤ ì±„ì›€
 
 		FinishReload();
 		Reload();
@@ -176,54 +176,54 @@ int32 UGunAmmoComponent::PickReloadSection()
 {
 	switch (_reloadStage)
 	{
-	case EReloadStage::Idle:					// ±âº» »óÅÂ¶ó¸é
-		_reloadStage = EReloadStage::RemoveMag; // ÅºÃ¢ Á¦°Å ½ÃÀÛ ´Ü°è·Î
-	case EReloadStage::RemoveMag:				// ÀÇµµµÈ fallthrough
+	case EReloadStage::Idle:					// ê¸°ë³¸ ìƒíƒœë¼ë©´
+		_reloadStage = EReloadStage::RemoveMag; // íƒ„ì°½ ì œê±° ì‹œì‘ ë‹¨ê³„ë¡œ
+	case EReloadStage::RemoveMag:				// ì˜ë„ëœ fallthrough
 		UE_LOG(LogTemp, Log, TEXT("RemoveMag"));
-		return 0;						// ÅºÃ¢ Á¦°Å ¾Ö´Ï¸ŞÀÌ¼Ç
+		return 0;						// íƒ„ì°½ ì œê±° ì• ë‹ˆë©”ì´ì…˜
 
 	case EReloadStage::InsertMag:
 		UE_LOG(LogTemp, Log, TEXT("InsertMag"));
-		return 1;						// ÅºÃ¢ »ğÀÔ ¾Ö´Ï¸ŞÀÌ¼Ç
+		return 1;						// íƒ„ì°½ ì‚½ì… ì• ë‹ˆë©”ì´ì…˜
 
 	case EReloadStage::CloseBolt:
 		UE_LOG(LogTemp, Log, TEXT("CloseBolt"));
-		return 2;						// ¾à½Ç Æó¼â ¾Ö´Ï¸ŞÀÌ¼Ç
+		return 2;						// ì•½ì‹¤ íì‡„ ì• ë‹ˆë©”ì´ì…˜
 	}
 
 	return -1;
 }
 
-void UGunAmmoComponent::ChangeReloadStage()		// ¸ùÅ¸ÁÖ ¼½¼Ç Á¾·á ½Ã È£Ãâ
+void UGunAmmoComponent::ChangeReloadStage()		// ëª½íƒ€ì£¼ ì„¹ì…˜ ì¢…ë£Œ ì‹œ í˜¸ì¶œ
 {
 	switch (_reloadStage)
 	{
-	case EReloadStage::RemoveMag:				// ÅºÃ¢ Á¦°Å°¡ ³¡³ª¸é
-		_curAmmo = 0;							// ÅºÃ¢¿¡ ³²Àº ÃÑ¾Ë ºñ¿öÁü
-		_reloadStage = EReloadStage::InsertMag;	// ÅºÃ¢ »ğÀÔ ´Ü°è·Î 
+	case EReloadStage::RemoveMag:				// íƒ„ì°½ ì œê±°ê°€ ëë‚˜ë©´
+		_curAmmo = 0;							// íƒ„ì°½ì— ë‚¨ì€ ì´ì•Œ ë¹„ì›Œì§
+		_reloadStage = EReloadStage::InsertMag;	// íƒ„ì°½ ì‚½ì… ë‹¨ê³„ë¡œ 
 		Reload();
 		break;
 
-	case EReloadStage::InsertMag:				// ÅºÃ¢ »ğÀÔÀÌ ³¡³ª¸é
+	case EReloadStage::InsertMag:				// íƒ„ì°½ ì‚½ì…ì´ ëë‚˜ë©´
 		if (_needAmmoBag)
 			_gun->GetOwnerCharacter()->UseBackpack(1);
 		else
-			_curSpare--;						// ¿©ºĞ ÅºÃ¢ °¨¼Ò				
-		_curAmmo = _maxAmmo;					// Åº¾à ÀüÃ¼ ÃæÀü
-		if (_isChamberLoaded)					// ¾à½Ç¿¡ ÅºÀÌ ÀÖ´Ù¸é
+			_curSpare--;						// ì—¬ë¶„ íƒ„ì°½ ê°ì†Œ				
+		_curAmmo = _maxAmmo;					// íƒ„ì•½ ì „ì²´ ì¶©ì „
+		if (_isChamberLoaded)					// ì•½ì‹¤ì— íƒ„ì´ ìˆë‹¤ë©´
 		{
-			_reloadStage = EReloadStage::Idle;	// Àü¼ú ÀçÀåÀü -> CloseBolt »ı·«
+			_reloadStage = EReloadStage::Idle;	// ì „ìˆ  ì¬ì¥ì „ -> CloseBolt ìƒëµ
 		}
-		else									// ¾à½Ç¿¡ ÅºÀÌ ¾ø´Ù¸é
+		else									// ì•½ì‹¤ì— íƒ„ì´ ì—†ë‹¤ë©´
 		{
-			_reloadStage = EReloadStage::CloseBolt; // ¾à½Ç Æó¼â ´Ü°è·Î
+			_reloadStage = EReloadStage::CloseBolt; // ì•½ì‹¤ íì‡„ ë‹¨ê³„ë¡œ
 			Reload();
 		}
 		break;
 
-	case EReloadStage::CloseBolt:				// ¾à½Ç Æó¼â°¡ ³¡³ª¸é
+	case EReloadStage::CloseBolt:				// ì•½ì‹¤ íì‡„ê°€ ëë‚˜ë©´
 		_curAmmo--;
-		_isChamberLoaded = true;				// ¾à½Ç¿¡ ÅºÀÌ Ã¤¿öÁü
+		_isChamberLoaded = true;				// ì•½ì‹¤ì— íƒ„ì´ ì±„ì›Œì§
 		_reloadStage = EReloadStage::Idle;
 		break;
 

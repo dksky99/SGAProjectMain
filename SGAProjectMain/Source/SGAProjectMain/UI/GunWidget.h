@@ -35,7 +35,7 @@ private:
 	UPROPERTY(meta = (BindWidget))
 	class UTextBlock* _spareCount;
 	UPROPERTY(meta = (BindWidget))
-	class UTextBlock* _xSpare;	// spare ¼ıÀÚ ¾Õ¿¡ ºÙ´Â ÀÛÀº "x"
+	class UTextBlock* _xSpare;	// spare ìˆ«ì ì•ì— ë¶™ëŠ” ì‘ì€ "x"
 
 	UPROPERTY(meta = (BindWidget))
 	class UTextBlock* _stimPackCount;

@@ -146,8 +146,8 @@ public:
 	UFUNCTION()
 	void OnItemNonInteractable(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComponent, int32 OtherBodyIndex);
 	
-	void CheckInitialOverlaps(); // BeginPlay() ¿¡¼­¸¸
-	void FindSceneCapturer(); // BeginPlay() ¿¡¼­¸¸
+	void CheckInitialOverlaps(); // BeginPlay() ì—ì„œë§Œ
+	void FindSceneCapturer(); // BeginPlay() ì—ì„œë§Œ
 	void FindBestItem();
 
 
@@ -169,8 +169,8 @@ public:
 
 	void CheckStratagemInputCombo();
 	
-	void BeginTerminalInputMode(class ATerminalConsole* console); // »óÈ£ÀÛ¿ë ½ÃÀÛ ½Ã ÄÜ¼Ö¿¡¼­ È£Ãâ
-	void EndTerminalInputMode(); // »óÈ£ÀÛ¿ë Á¾·á ½Ã ÄÜ¼Ö¿¡¼­ È£Ãâ
+	void BeginTerminalInputMode(class ATerminalConsole* console); // ìƒí˜¸ì‘ìš© ì‹œì‘ ì‹œ ì½˜ì†”ì—ì„œ í˜¸ì¶œ
+	void EndTerminalInputMode(); // ìƒí˜¸ì‘ìš© ì¢…ë£Œ ì‹œ ì½˜ì†”ì—ì„œ í˜¸ì¶œ
 	
 	void SetViewData(const class UPlayerControlDataAsset* characterControlData);
 
@@ -220,7 +220,7 @@ protected:
 	void OnPreSwitchGun(AGunBase* prevGun) override;
 	void OnPostSwitchGun(AGunBase* newGun) override;
 
-	// È­¸é Áß¾Ó ±âÁØÀ¸·Î °¡Àå Àß º¸ÀÌ´Â ½ºÆ®¶óÅ¸Áª ÇÏ³ª¿¡ ETA UI Ç¥½Ã
+	// í™”ë©´ ì¤‘ì•™ ê¸°ì¤€ìœ¼ë¡œ ê°€ì¥ ì˜ ë³´ì´ëŠ” ìŠ¤íŠ¸ë¼íƒ€ì ¬ í•˜ë‚˜ì— ETA UI í‘œì‹œ
 	void UpdateStratagemEtaUI();
 
 	void ExecuteEagleRearm(int32 slotIndex);
@@ -228,7 +228,7 @@ protected:
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Input", meta = (AllowPrivateAccess = "true"))
 	class UInputAction* _moveAction;
-    // È¸ÇÇ ÀÔ·Â ½Ã ÇöÀç ¹æÇâÀ» ÀĞÀ» ¼ö ÀÖµµ·Ï ¸¶Áö¸· ÀÌµ¿ ¾×¼Ç °ªÀ» º¸°üÇÑ´Ù.
+    // íšŒí”¼ ì…ë ¥ ì‹œ í˜„ì¬ ë°©í–¥ì„ ì½ì„ ìˆ˜ ìˆë„ë¡ ë§ˆì§€ë§‰ ì´ë™ ì•¡ì…˜ ê°’ì„ ë³´ê´€í•œë‹¤.
     FVector2D DodgeMoveInput = FVector2D::ZeroVector;
     bool bFacingCameraAfterMove = false;
     float IdleTurnRequestYaw = 0.f;
@@ -371,6 +371,7 @@ protected:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Camera", meta = (AllowPrivateAccess = "true"))
 	class USceneComponent* _cameraRoot;
+    FVector AppliedRagdollCameraOffset = FVector::ZeroVector;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Camera", meta = (AllowPrivateAccess = "true"))
 	class USpringArmComponent* _tpsSpringArm;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Camera", meta = (AllowPrivateAccess = "true"))
@@ -395,29 +396,29 @@ protected:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Camera", meta = (AllowPrivateAccess = "true"))
 	FVector _aimOffset_;
-	// À§Á¬ -> ÃÑ ¼³Á¤
+	// ìœ„ì ¯ -> ì´ ì„¤ì •
 	float _reloadPressedTime = 0.0f;
 	bool _isGunSettingMode = false;
 
 	FTimerHandle _gunSettingTimer;
 
-	// À§Á¬ -> Áöµµº¸±â
+	// ìœ„ì ¯ -> ì§€ë„ë³´ê¸°
 	bool _isDraggingMap = false;
 
 
-	// ¾ÆÀÌÅÛ °¨Áö¿ë
+	// ì•„ì´í…œ ê°ì§€ìš©
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Interaction")
-	class USphereComponent* _itemDetectionSphere; // ¾ÆÀÌÅÛ °¨Áö ¹üÀ§
+	class USphereComponent* _itemDetectionSphere; // ì•„ì´í…œ ê°ì§€ ë²”ìœ„
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Interaction")
-	class USphereComponent* _itemInteractionSphere; // ¾ÆÀÌÅÛ »óÈ£ÀÛ¿ë ¹üÀ§
+	class USphereComponent* _itemInteractionSphere; // ì•„ì´í…œ ìƒí˜¸ì‘ìš© ë²”ìœ„
 	UPROPERTY()
-	TArray<class AInteractable*> _detectedItems; // °¨ÁöµÈ ¾ÆÀÌÅÛ
+	TArray<class AInteractable*> _detectedItems; // ê°ì§€ëœ ì•„ì´í…œ
 	UPROPERTY()
-	TArray<class AInteractable*> _interactableItems; // »óÈ£ÀÛ¿ë °¡´ÉÇÑ ¾ÆÀÌÅÛ
+	TArray<class AInteractable*> _interactableItems; // ìƒí˜¸ì‘ìš© ê°€ëŠ¥í•œ ì•„ì´í…œ
 	UPROPERTY()
-	class AInteractable* _bestItem; // »óÈ£ÀÛ¿ë 1¼øÀ§
+	class AInteractable* _bestItem; // ìƒí˜¸ì‘ìš© 1ìˆœìœ„
 
-	// Ä¿¸Çµå ÄÜ¼Ö
+	// ì»¤ë§¨ë“œ ì½˜ì†”
 	UPROPERTY()
 	ATerminalConsole* _curTerminal;
 

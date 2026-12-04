@@ -279,7 +279,7 @@ void UCharacterAnimLayerInstance::UpdateStartAnims(const FAnimUpdateContext& Con
 	default:
 		break;
 	}
-	//»ç¿ëÇÏ´Â ¾Ö´Ï¸ŞÀÌ¼ÇÀÌ ´Ş¶óÁ³´Ù¸é ¹Ù²Ù°í ½Ã°£À» ÃÊ±âÈ­ÇÏ°í ÁøÇà.
+	//ì‚¬ìš©í•˜ëŠ” ì• ë‹ˆë©”ì´ì…˜ì´ ë‹¬ë¼ì¡Œë‹¤ë©´ ë°”ê¾¸ê³  ì‹œê°„ì„ ì´ˆê¸°í™”í•˜ê³  ì§„í–‰.
 	if (USequenceEvaluatorLibrary::GetSequence(sequenceEvaluator) != anim)
 	{
 
@@ -533,7 +533,7 @@ void UCharacterAnimLayerInstance::UpdateJumpFallLandAnim(const FAnimUpdateContex
 
 	MatchDistanceOrTime(Context, sequenceEvaluator, base->_groundDistance);
 }
-// È¸ÇÇ ½ÃÀÛ Æ÷Áî´Â È¸ÇÇ°¡ ½ÃÀÛµÉ ¶§ Á¤ÇØÁø ¸ö°ú ÀÌµ¿ ¹æÇâÀ» »ç¿ëÇÑ´Ù.
+// íšŒí”¼ ì‹œì‘ í¬ì¦ˆëŠ” íšŒí”¼ê°€ ì‹œì‘ë  ë•Œ ì •í•´ì§„ ëª¸ê³¼ ì´ë™ ë°©í–¥ì„ ì‚¬ìš©í•œë‹¤.
 void UCharacterAnimLayerInstance::SetupDodgeStartAnim(const FAnimUpdateContext& Context, const FAnimNodeReference& Node)
 {
     UCharacterAnimInstance* const base = GetBaseAnim();
@@ -616,7 +616,7 @@ void UCharacterAnimLayerInstance::SetupDodgeEndAnim(const FAnimUpdateContext& Co
 	USequenceEvaluatorLibrary::SetExplicitTime(sequenceEvaluator, 0.f);
 }
 
-// ÂøÁö ½ÃÄö½º°¡ ³¡³ª´Â °æ°è¸¦ Çï´ÙÀÌ¹ö º»Ã¼°¡ ¼ÒºñÇÒ ¼ö ÀÖµµ·Ï ·¹ÀÌ¾î¿¡¼­ ¿Ï·á¸¦ Àü´ŞÇÑ´Ù.
+// ì°©ì§€ ì‹œí€€ìŠ¤ê°€ ëë‚˜ëŠ” ê²½ê³„ë¥¼ í—¬ë‹¤ì´ë²„ ë³¸ì²´ê°€ ì†Œë¹„í•  ìˆ˜ ìˆë„ë¡ ë ˆì´ì–´ì—ì„œ ì™„ë£Œë¥¼ ì „ë‹¬í•œë‹¤.
 void UCharacterAnimLayerInstance::UpdateDodgeEndAnim(const FAnimUpdateContext& Context, const FAnimNodeReference& Node)
 {
     UCharacterAnimInstance* const base = GetBaseAnim();

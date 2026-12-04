@@ -20,30 +20,30 @@
 
 void UBT_Service_Enemy_InBattle::TickNode(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, float DeltaSeconds)
 {
-	// Æ½¿¡ ÀÇÇØ °ªÀÇ °»½ÅÀ» È®ÀÎÇÏ°í Çàµ¿ À¯ÇüÀ» ¼³Á¤
+	// í‹±ì— ì˜í•´ ê°’ì˜ ê°±ì‹ ì„ í™•ì¸í•˜ê³  í–‰ë™ ìœ í˜•ì„ ì„¤ì •
 
-	Super::TickNode(OwnerComp, NodeMemory, DeltaSeconds); // Æ½ ÁøÇà
+	Super::TickNode(OwnerComp, NodeMemory, DeltaSeconds); // í‹± ì§„í–‰
 
-	// µ¥ÀÌÅÍ ¹Ş¾Æ¿À±â
+	// ë°ì´í„° ë°›ì•„ì˜¤ê¸°
 
 	AEnemyController* controller = Cast<AEnemyController>(OwnerComp.GetOwner());
-	UBehaviorControlComponent* behavior = controller->GetBehaviorControl(); // ÇöÀç ÄÁÆ®·Ñ·¯ÀÇ Çàµ¿
+	UBehaviorControlComponent* behavior = controller->GetBehaviorControl(); // í˜„ì¬ ì»¨íŠ¸ë¡¤ëŸ¬ì˜ í–‰ë™
 
-	AEnemy* selfRef = Cast<AEnemy>(controller->GetPawn()); // ÄÁÆ®·Ñ·¯ÀÇ ÁÖÀÎ = NPC º»ÀÎ
-	AActor* target = behavior->GetTargetActor();				 // ÇöÀç Çàµ¿(ÁøÇà Áß)ÀÇ ´ë»ó = Áö±İÀº ÇÃ·¹ÀÌ¾î
+	AEnemy* selfRef = Cast<AEnemy>(controller->GetPawn()); // ì»¨íŠ¸ë¡¤ëŸ¬ì˜ ì£¼ì¸ = NPC ë³¸ì¸
+	AActor* target = behavior->GetTargetActor();				 // í˜„ì¬ í–‰ë™(ì§„í–‰ ì¤‘)ì˜ ëŒ€ìƒ = ì§€ê¸ˆì€ í”Œë ˆì´ì–´
 
 
-	if (target == nullptr) // Ç¥ÀûÀÌ ¾øÀ¸¸é...
+	if (target == nullptr) // í‘œì ì´ ì—†ìœ¼ë©´...
 	{
 		behavior->SetTargetActor(nullptr);
-		behavior->ChangeBattleType(EBattleState::None); // ´ë»óÀÌ ¾øÀ¸¸é ¼øÂû ÀüÈ¯
+		behavior->ChangeBattleType(EBattleState::None); // ëŒ€ìƒì´ ì—†ìœ¼ë©´ ìˆœì°° ì „í™˜
 		return;
 	}
 
 
-		// ¿©±â·Î ¿Ô´Ù = Ç¥ÀûÀÌ ÀÖ´Ù
+		// ì—¬ê¸°ë¡œ ì™”ë‹¤ = í‘œì ì´ ìˆë‹¤
 
-		// 2. Ç¥Àû°úÀÇ °Å¸®¸¦ º¼ Â÷·Ê
+		// 2. í‘œì ê³¼ì˜ ê±°ë¦¬ë¥¼ ë³¼ ì°¨ë¡€
 
 
 	ITargetable* targetable = Cast<ITargetable>(target);
@@ -52,7 +52,7 @@ void UBT_Service_Enemy_InBattle::TickNode(UBehaviorTreeComponent& OwnerComp, uin
 	float angle;
 	bool bIsFacingMe = false;
 	bool bIsAimingMe = false;
-	//Å¸°ÙÀÌ ½Ã¼±À» °¡ÁöÁö ¸øÇÑ´Ù¸é ÆĞ½º
+	//íƒ€ê²Ÿì´ ì‹œì„ ì„ ê°€ì§€ì§€ ëª»í•œë‹¤ë©´ íŒ¨ìŠ¤
 	if (targetable && targetable->GetTargetLook(targetEye, targetLook))
 	{
 
@@ -64,18 +64,18 @@ void UBT_Service_Enemy_InBattle::TickNode(UBehaviorTreeComponent& OwnerComp, uin
 	behavior->SetIsTargetLookAtMe(bIsFacingMe);
 	behavior->SetIsTargetAimingMe(bIsAimingMe);
 
-	float distance = selfRef->GetDistanceTo(target);// ³ª·ÎºÎÅÍ »ó´ë±îÁöÀÇ À§Ä¡ °£ °Å¸®
+	float distance = selfRef->GetDistanceTo(target);// ë‚˜ë¡œë¶€í„° ìƒëŒ€ê¹Œì§€ì˜ ìœ„ì¹˜ ê°„ ê±°ë¦¬
 
 	behavior->ChangeDistanceValue(distance);
-	// 3. ÀÌ °Å¸®·Î °ğÀå Çàµ¿ °è»êÀ» ÁøÇà
+	// 3. ì´ ê±°ë¦¬ë¡œ ê³§ì¥ í–‰ë™ ê³„ì‚°ì„ ì§„í–‰
 
-	if (distance <= selfRef->GetMeleeRange()) // °ø°İ ¹üÀ§ ¾ÈÀÌ¶ó¸é
+	if (distance <= selfRef->GetMeleeRange()) // ê³µê²© ë²”ìœ„ ì•ˆì´ë¼ë©´
 	{
 		behavior->ChangeBattleType(EBattleState::Melee);
 		if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 10, FColor::Blue, TEXT("Melee"));
 		return;
 	}
-	if (distance <= selfRef->GetNearRange()) // °ø°İ ¹üÀ§ ¾ÈÀÌ¶ó¸é
+	if (distance <= selfRef->GetNearRange()) // ê³µê²© ë²”ìœ„ ì•ˆì´ë¼ë©´
 	{
 		behavior->ChangeBattleType(EBattleState::Near);
 
@@ -83,7 +83,7 @@ void UBT_Service_Enemy_InBattle::TickNode(UBehaviorTreeComponent& OwnerComp, uin
 		return;
 	}
 
-	if (distance <= selfRef->GetMiddleRange()) // °ø°İ ¹üÀ§ ¾ÈÀÌ¶ó¸é
+	if (distance <= selfRef->GetMiddleRange()) // ê³µê²© ë²”ìœ„ ì•ˆì´ë¼ë©´
 	{
 		behavior->ChangeBattleType(EBattleState::Middle);
 		behavior->SetIsAbleToAct(selfRef->CheckAbleTryMiddle(target));
@@ -91,7 +91,7 @@ void UBT_Service_Enemy_InBattle::TickNode(UBehaviorTreeComponent& OwnerComp, uin
 		if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 10, FColor::Blue, TEXT("Middle"));
 		return;
 	}
-	if (distance <= selfRef->GetFarRange()) // °ø°İ ¹üÀ§ ¾ÈÀÌ¶ó¸é
+	if (distance <= selfRef->GetFarRange()) // ê³µê²© ë²”ìœ„ ì•ˆì´ë¼ë©´
 	{
 		behavior->ChangeBattleType(EBattleState::Far);
 		behavior->SetIsAbleToAct(selfRef->CheckAbleTryFar(target));

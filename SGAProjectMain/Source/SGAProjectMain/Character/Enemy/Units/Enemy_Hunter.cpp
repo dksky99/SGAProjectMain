@@ -36,7 +36,7 @@ bool AEnemy_Hunter::TryFar(AActor* target)
     return false;
 }
 
-// È¸ÇÇ ¸ùÅ¸ÁÖ°¡ Àç»ýµÈ µÚ¿¡¸¸ È¸ÇÇ ÀÌµ¿À» Àû¿ëÇØ ½ÃÀÛ ½ÇÆÐ°¡ ÀÌµ¿°ú Àá±ÝÀ» ³²±âÁö ¾Ê°Ô ÇÑ´Ù.
+// íšŒí”¼ ëª½íƒ€ì£¼ê°€ ìž¬ìƒëœ ë’¤ì—ë§Œ íšŒí”¼ ì´ë™ì„ ì ìš©í•´ ì‹œìž‘ ì‹¤íŒ¨ê°€ ì´ë™ê³¼ ìž ê¸ˆì„ ë‚¨ê¸°ì§€ ì•Šê²Œ í•œë‹¤.
 bool AEnemy_Hunter::TryDodge(AActor* target)
 {
     if (!IsValid(target))
@@ -66,7 +66,7 @@ void AEnemy_Hunter::PartInit()
     auto part = partDatas->Find(EBodyPart::Head);
     if (part)
     {
-        //±âº»ÀûÀÎ »ç¸ÁÈ¿°ú.
+        //ê¸°ë³¸ì ì¸ ì‚¬ë§íš¨ê³¼.
         if (part->PartStats.IsEmpty() == false)
             part->PartStats[0]._onPartDestroyed.AddDynamic(this, &AEnemy_Hunter::Critical);
     }

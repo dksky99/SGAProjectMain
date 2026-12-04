@@ -21,9 +21,9 @@ public:
 	void SetCursorText(FVector sceneCapturerToCursor, FVector playerToCursor, float halfWidth);
 
 	UFUNCTION()
-	void SetPingImage(FVector sceneCapturerToPing, float halfWidth); // À§Ä¡ Ç¥½Ã
+	void SetPingImage(FVector sceneCapturerToPing, float halfWidth); // ìœ„ì¹˜ í‘œì‹œ
 	UFUNCTION()
-	void ShowPingImage(bool needToShow); // ¾ÆÀÌÄÜ ¿Â¿ÀÇÁ
+	void ShowPingImage(bool needToShow); // ì•„ì´ì½˜ ì˜¨ì˜¤í”„
 
 
 	UPROPERTY(meta = (BindWidget))

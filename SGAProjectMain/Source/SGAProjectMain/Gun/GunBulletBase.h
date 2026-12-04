@@ -37,7 +37,7 @@ protected:
 
 	void Explode();
 
-	float CalculateSpeedFalloffMultiplier(float distance); // ÃÑ¾Ë °¨¼Ó °è»ê
+	float CalculateSpeedFalloffMultiplier(float distance); // ì´ì•Œ ê°ì† ê³„ì‚°
 	EHitOutcome CalculateHitOutcome(int32 AV, const FHitResult& SweepResult, int32& AP);
 	void ProcessHitOutcome(EHitOutcome outcome, const FHitResult& SweepResult);
 
@@ -66,7 +66,7 @@ private:
     UPROPERTY(VisibleAnywhere)
     class UProjectileMovementComponent* _projectileMovement;
 	
-	// Áßº¹ Ãæµ¹ ÀÌº¥Æ® ¹æÁö¿ë
+	// ì¤‘ë³µ ì¶©ëŒ ì´ë²¤íŠ¸ ë°©ì§€ìš©
 	UPROPERTY()
 	TSet<UPrimitiveComponent*> _hitComponents; 
 
@@ -77,7 +77,7 @@ private:
 	float _moveDistance = 0.f;
 	FVector _prevLoc;
 
-	// Æø¹ß µ¥¹ÌÁö ÄÄÆ÷³ÍÆ®
+	// í­ë°œ ë°ë¯¸ì§€ ì»´í¬ë„ŒíŠ¸
 	UPROPERTY(EditAnywhere, Category = "Game/GunBullet/Explosion")
 	class UExplosionComponent* _explosionComponent;
 };

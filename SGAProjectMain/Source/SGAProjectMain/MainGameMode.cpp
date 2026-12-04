@@ -43,7 +43,7 @@ void AMainGameMode::BeginPlay()
         _helldiverReinforceManager = GetWorld()->SpawnActor<AHelldiverReinforceManager>(_helldiverReinforceManagerClass, FVector::ZeroVector, FRotator::ZeroRotator);
     
     
-    //¸ÊÀÇ ¸Å´ÏÀúµé Ã£±â.
+    //ë§µì˜ ë§¤ë‹ˆì €ë“¤ ì°¾ê¸°.
     UWorld* World = GetWorld();
     if (!World) return;
     TArray<AActor*> FoundActors;
@@ -71,7 +71,7 @@ void AMainGameMode::InitializeMission()
         return;
     }
 
-    // HUD°¡ ¸¸µé¾îÁö±â Àü¿¡ ÇöÀç ·ÎµåµÈ ·¹º§ÀÇ ¸ñÇ¥ ¾×ÅÍ¿¡¼­ µî·Ï Á¤º¸¸¦ ¸ğÀº´Ù.
+    // HUDê°€ ë§Œë“¤ì–´ì§€ê¸° ì „ì— í˜„ì¬ ë¡œë“œëœ ë ˆë²¨ì˜ ëª©í‘œ ì•¡í„°ì—ì„œ ë“±ë¡ ì •ë³´ë¥¼ ëª¨ì€ë‹¤.
     for (TActorIterator<AActor> It(GetWorld()); It; ++It)
     {
         if (const auto* Source = Cast<IMapMissionObjectiveSource>(*It))
@@ -147,7 +147,7 @@ bool AMainGameMode::IsObjectiveCompleted(FName ObjectiveID) const
 
 void AMainGameMode::StartPlay()
 {
-    // Super°¡ Pawn°ú HUDÀÇ BeginPlay¸¦ ½ÇÇàÇÏ±â Àü¿¡ ÀÓ¹«¿Í Ã³À½ Á¦ÇÑ ½Ã°£À» È®Á¤ÇÑ´Ù.
+    // Superê°€ Pawnê³¼ HUDì˜ BeginPlayë¥¼ ì‹¤í–‰í•˜ê¸° ì „ì— ì„ë¬´ì™€ ì²˜ìŒ ì œí•œ ì‹œê°„ì„ í™•ì •í•œë‹¤.
     InitializeMission();
     Super::StartPlay();
 
@@ -317,7 +317,7 @@ void AMainGameMode::UpdateTimer()
 
 void AMainGameMode::CalculateMissionReward()
 {
-	// ¸ŞÀÎ ¸ñÇ¥ Å¬¸®¾î º¸»ó
+	// ë©”ì¸ ëª©í‘œ í´ë¦¬ì–´ ë³´ìƒ
     FMissionReward mainReward;
     mainReward._category = ERewardCategory::MainObjective;
     if (_missionProgress._isMissionCleared)
@@ -325,7 +325,7 @@ void AMainGameMode::CalculateMissionReward()
 		mainReward._experience = 100;
         mainReward._requisitionSlips = 500;
 
-        // ¸Ş´ŞÀº ¸ŞÀÎ ¸ñÇ¥ ¼º°ø ½Ã¿¡¸¸ Áö±Ş
+        // ë©”ë‹¬ì€ ë©”ì¸ ëª©í‘œ ì„±ê³µ ì‹œì—ë§Œ ì§€ê¸‰
         if (auto op = _missionResult._operation)
         {
             if (op->GetRewardMedals().IsValidIndex(_missionResult._clearedMissionNum - 1))
@@ -337,28 +337,28 @@ void AMainGameMode::CalculateMissionReward()
 	}
     _missionResult._missionRewards.Add(mainReward);
 
-	// Ãß°¡ ¸ñÇ¥ Å¬¸®¾î º¸»ó
+	// ì¶”ê°€ ëª©í‘œ í´ë¦¬ì–´ ë³´ìƒ
 	FMissionReward optionalReward;
 	optionalReward._category = ERewardCategory::OptionalObjectives;
     optionalReward._experience = 50 * _missionProgress._completedOptionalObjectives.Num();
     optionalReward._requisitionSlips = 200 * _missionProgress._completedOptionalObjectives.Num();
     _missionResult._missionRewards.Add(optionalReward);
 
-	// Çï´ÙÀÌ¹ö ÃßÃâ º¸»ó
+	// í—¬ë‹¤ì´ë²„ ì¶”ì¶œ ë³´ìƒ
     FMissionReward extractionReward;
 	extractionReward._category = ERewardCategory::HelldiversExtracted;
     extractionReward._experience = 20 * _missionProgress._extractedHelldiversNum;
     extractionReward._requisitionSlips = 50 * _missionProgress._extractedHelldiversNum;
     _missionResult._missionRewards.Add(extractionReward);
 
-    // ³²Àº ½Ã°£ º¸»ó
+    // ë‚¨ì€ ì‹œê°„ ë³´ìƒ
     FMissionReward remainingTimeReward;
 	remainingTimeReward._category = ERewardCategory::MissionTimeRemaining;
     remainingTimeReward._experience = 100 * _missionResult._remainingTimeRatio;
     remainingTimeReward._requisitionSlips = 400 * _missionResult._remainingTimeRatio;
     _missionResult._missionRewards.Add(remainingTimeReward);
 
-    // Å»ÃâÇÑ Çï´ÙÀÌ¹ö°¡ ÀÖ´Ù¸é »ùÇÃ È¹µæ
+    // íƒˆì¶œí•œ í—¬ë‹¤ì´ë²„ê°€ ìˆë‹¤ë©´ ìƒ˜í”Œ íšë“
     if (_missionProgress._extractedHelldiversNum > 0)
     {
         APlayerCharacter* player = Cast<APlayerCharacter>(UGameplayStatics::GetPlayerCharacter(GetWorld(), 0));

@@ -16,8 +16,8 @@ UPatrolComponent::UPatrolComponent()
 {
 	// Set this component to be initialized when the game starts, and to be ticked every frame.  You can turn these features
 	// off to improve performance if you don't need them.
-	PrimaryComponentTick.bCanEverTick = false;	//¼øÂû "Çàµ¿"Àº Æ½ÀÌ ÇÊ¿ä¾ø´Ù
-												//Æ½Àº Çàµ¿ÇÏ´Â ÁÖÃ¼¿¡°Ô ÇÊ¿ä
+	PrimaryComponentTick.bCanEverTick = false;	//ìˆœì°° "í–‰ë™"ì€ í‹±ì´ í•„ìš”ì—†ë‹¤
+												//í‹±ì€ í–‰ë™í•˜ëŠ” ì£¼ì²´ì—ê²Œ í•„ìš”
 
 	// ...
 }
@@ -120,7 +120,7 @@ FVector UPatrolComponent::SampleCurrentSegment(const USplineComponent& Spline, f
     return Spline.GetLocationAtDistanceAlongSpline(GetSplineDistanceAtSegmentOffset(Spline, Offset), ESplineCoordinateSpace::World);
 }
 
-// ½ºÇÃ¶óÀÎ ÀüÃ¼¸¦ ÇÑ ¹ø¿¡ ¿ä±¸ÇÏÁö ¾Ê°í ÇöÀç »ı¼ºµÈ ³»ºñ¿¡¼­ ¿¬°áÇÒ ¼ö ÀÖ´Â Áö¿ª ¸ñÇ¥¸¦ ¼±ÅÃÇÑ´Ù.
+// ìŠ¤í”Œë¼ì¸ ì „ì²´ë¥¼ í•œ ë²ˆì— ìš”êµ¬í•˜ì§€ ì•Šê³  í˜„ì¬ ìƒì„±ëœ ë‚´ë¹„ì—ì„œ ì—°ê²°í•  ìˆ˜ ìˆëŠ” ì§€ì—­ ëª©í‘œë¥¼ ì„ íƒí•œë‹¤.
 bool UPatrolComponent::GetNavigationGoal(const FVector& AgentLocation, float LookAheadDistance,
     FVector& OutGoal, bool& bOutFinalWaypoint, FVector* OutPreferredGoal)
 {
@@ -173,7 +173,7 @@ bool UPatrolComponent::GetNavigationGoal(const FVector& AgentLocation, float Loo
         *OutPreferredGoal = OutGoal;
         if (!FMath::IsNearlyZero(PatrolLateralOffset) && FMath::Abs(PatrolLateralOffset) <= SafeLookAhead * 0.5f)
         {
-            // ÀÌµ¿ ¹æÇâÀÌ ¹Ù²î¾îµµ ½ºÇÃ¶óÀÎÀÇ °°Àº ÂÊÀ» À¯ÁöÇØ ¿Õº¹Á¡¿¡¼­ ¼­·Î °¡·ÎÁö¸£Áö ¾Ê°Ô ÇÑ´Ù.
+            // ì´ë™ ë°©í–¥ì´ ë°”ë€Œì–´ë„ ìŠ¤í”Œë¼ì¸ì˜ ê°™ì€ ìª½ì„ ìœ ì§€í•´ ì™•ë³µì ì—ì„œ ì„œë¡œ ê°€ë¡œì§€ë¥´ì§€ ì•Šê²Œ í•œë‹¤.
             const float FacingDistance = bFollowingSegment ? GetSplineDistanceAtSegmentOffset(*Spline, Goal.SegmentOffset)
                 : Spline->GetDistanceAlongSplineAtSplinePoint(_index);
             const FVector Direction = Spline->GetDirectionAtDistanceAlongSpline(FacingDistance, ESplineCoordinateSpace::World).GetSafeNormal2D();
@@ -194,7 +194,7 @@ void UPatrolComponent::RememberNavigationGoal(const FVector& ProjectedGoal, bool
     }
 }
 
-// ÇÁ·ÎÁ§¼Ç¸¸ ¼º°øÇÑ ´Ü°è¿¡¼­´Â ¼øÂû ÀÎµ¦½º¸¦ ³Ñ±âÁö ¾Ê°í À¯´ÖÀÌ °ËÁõµÈ À§Ä¡¿¡ µµÂøÇß´ÂÁö È®ÀÎÇÑ´Ù.
+// í”„ë¡œì ì…˜ë§Œ ì„±ê³µí•œ ë‹¨ê³„ì—ì„œëŠ” ìˆœì°° ì¸ë±ìŠ¤ë¥¼ ë„˜ê¸°ì§€ ì•Šê³  ìœ ë‹›ì´ ê²€ì¦ëœ ìœ„ì¹˜ì— ë„ì°©í–ˆëŠ”ì§€ í™•ì¸í•œë‹¤.
 void UPatrolComponent::UpdateReachedNavigationGoal(const FVector& AgentLocation)
 {
     USplineComponent* Spline = ValidateRoute();
@@ -329,7 +329,7 @@ void UPatrolComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 
 void UPatrolComponent::OnTimeLineUpdate(float value)
 {
-	//½ºÇÃ¶óÀÎ °æ·Î¸¦ ¹Ş¾Æ¿Í¼­ ÇØ´ç °æ·ÎÀÇ ±×·¡ÇÈ»óÀÇ ÁøÇà Á¤µµ¸¦ ÃßÀûÇØ¼­ µû¶ó°¡±â
+	//ìŠ¤í”Œë¼ì¸ ê²½ë¡œë¥¼ ë°›ì•„ì™€ì„œ í•´ë‹¹ ê²½ë¡œì˜ ê·¸ë˜í”½ìƒì˜ ì§„í–‰ ì •ë„ë¥¼ ì¶”ì í•´ì„œ ë”°ë¼ê°€ê¸°
 
 	USplineComponent* spline = GetValidSpline();
 	if (!spline) return;
@@ -357,7 +357,7 @@ void UPatrolComponent::OnTimeLineUpdate(float value)
 
 void UPatrolComponent::OnTimelineFinished()
 {
-	//Å¸ÀÓ¶óÀÎ Á¾·á½Ã ÇÊ¿äÇÑ µ¿ÀÛ ÀÛ¼º
+	//íƒ€ì„ë¼ì¸ ì¢…ë£Œì‹œ í•„ìš”í•œ ë™ì‘ ì‘ì„±
 }
 
 void UPatrolComponent::StartTimeline()

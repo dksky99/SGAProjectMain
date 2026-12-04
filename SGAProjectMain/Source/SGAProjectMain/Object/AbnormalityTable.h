@@ -56,27 +56,27 @@ struct FAbnormalityData : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	FName _name = TEXT("unit");
 
-	//°üÅë·¹º§
+	//ê´€í†µë ˆë²¨
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	int32 _penetrationLevel = 4;
 	
-	//ÀÏ¹İÇÇÇØ
+	//ì¼ë°˜í”¼í•´
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	int32 _normalDamage = 0;
 
-	//³»±¸ÇÇÇØ
+	//ë‚´êµ¬í”¼í•´
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	int32 _durabilityDamage = 0;
 
-	//Áö¼Ó½Ã°£
+	//ì§€ì†ì‹œê°„
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float _stateDuration = 0.f;
 
-	//ºÎ¿©°¡ÁßÄ¡
+	//ë¶€ì—¬ê°€ì¤‘ì¹˜
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float _stateWeight = 0.f;
 
-	//»óÅÂÀÌ»óÀÇ ºĞ·ù.
+	//ìƒíƒœì´ìƒì˜ ë¶„ë¥˜.
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	EAbnormalityType _abnormalityType = EAbnormalityType::None;
 	

@@ -19,71 +19,71 @@ protected:
 	virtual void BeginPlay() override;
 
 public:
-	// »ç¸Á ÁöÁ¡ ±ÙÃ³ÀÇ ÇÏ´Ã¿¡¼­ µå¶øÆ÷µå¸¦ ½ºÆùÇÏ°í, Ç®¿¡¼­ ²¨³½ Çï´ÙÀÌ¹ö¸¦ µå¶øÆ÷µå¿¡ ÁÖÀÔÇÕ´Ï´Ù
+	// ì‚¬ë§ ì§€ì  ê·¼ì²˜ì˜ í•˜ëŠ˜ì—ì„œ ë“œëí¬ë“œë¥¼ ìŠ¤í°í•˜ê³ , í’€ì—ì„œ êº¼ë‚¸ í—¬ë‹¤ì´ë²„ë¥¼ ë“œëí¬ë“œì— ì£¼ì…í•©ë‹ˆë‹¤
 	void ReinforceHelldiver(const FVector& deathPoint);
 
     bool FindInitialLandingSurface(const FVector& StartLocation, FVector& OutGround) const;
     class AHellDiverDropPod* DeployInitialHelldiver(AController& Controller, const FVector& Ground);
 
-	// »ç¸ÁÇÑ ÇÃ·¹ÀÌ¾îÀÇ ÄÁÆ®·Ñ·¯¸¦ Å¥¿¡ ¹İÈ¯(¸®½ºÆù ÁØºñ)
+	// ì‚¬ë§í•œ í”Œë ˆì´ì–´ì˜ ì»¨íŠ¸ë¡¤ëŸ¬ë¥¼ íì— ë°˜í™˜(ë¦¬ìŠ¤í° ì¤€ë¹„)
 	void ReturnDeadController(AController* controller);
 
 protected:
-	// ½ÃÀÛ ½Ã Çï´ÙÀÌ¹ö Ç®À» ¹Ì¸® ½ºÆùÇÏ¿© ºñÈ°¼ºÈ­ÇÕ´Ï´Ù
+	// ì‹œì‘ ì‹œ í—¬ë‹¤ì´ë²„ í’€ì„ ë¯¸ë¦¬ ìŠ¤í°í•˜ì—¬ ë¹„í™œì„±í™”í•©ë‹ˆë‹¤
 	void InitSquad();
 
-	// Ç®¿¡¼­ »ç¿ë °¡´ÉÇÑ Çï´ÙÀÌ¹ö ÇÏ³ª¸¦ ²¨³À´Ï´Ù(¾øÀ¸¸é nullptr)
+	// í’€ì—ì„œ ì‚¬ìš© ê°€ëŠ¥í•œ í—¬ë‹¤ì´ë²„ í•˜ë‚˜ë¥¼ êº¼ëƒ…ë‹ˆë‹¤(ì—†ìœ¼ë©´ nullptr)
 	class APlayerCharacter* AcquirePooledDiver();
 
     class AHellDiverDropPod* SpawnDeploymentPod(AController& Controller, const FVector& Ground, float CameraBlendTime);
     TMap<TWeakObjectPtr<class APlayerCharacter>, TWeakObjectPtr<class AHellDiverDropPod>> InFlightPassengers;
 
-	// ³×ºñ°ÔÀÌ¼Ç ÀÌ¿ë: deathPoint¸¦ ±âÁØÀ¸·Î À¯È¿ÇÑ Áö¸é ÁÂÇ¥¸¦ Ã£½À´Ï´Ù(½ÇÆĞ ½Ã ÀÔ·Â ÁÂÇ¥ ±×´ë·Î ¹İÈ¯)
+	// ë„¤ë¹„ê²Œì´ì…˜ ì´ìš©: deathPointë¥¼ ê¸°ì¤€ìœ¼ë¡œ ìœ íš¨í•œ ì§€ë©´ ì¢Œí‘œë¥¼ ì°¾ìŠµë‹ˆë‹¤(ì‹¤íŒ¨ ì‹œ ì…ë ¥ ì¢Œí‘œ ê·¸ëŒ€ë¡œ ë°˜í™˜)
 	FVector ComputeGroundPoint(const FVector& deathPoint) const;
 
-	// ÀÏÁ¤ ÁÖ±â¸¶´Ù ¿¹»êÀ» 1¾¿ È¸º¹ÇÕ´Ï´Ù
+	// ì¼ì • ì£¼ê¸°ë§ˆë‹¤ ì˜ˆì‚°ì„ 1ì”© íšŒë³µí•©ë‹ˆë‹¤
 	void AddReinforceBudgetTick();
 
 protected:
-	// Ç®¿¡ ´ãÀ» Çï´ÙÀÌ¹ö ¿øº» Å¬·¡½º
+	// í’€ì— ë‹´ì„ í—¬ë‹¤ì´ë²„ ì›ë³¸ í´ë˜ìŠ¤
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Units", meta = (AllowPrivateAccess = "true"))
 	TSubclassOf<class APlayerCharacter> _hellDiverClass;
 
-	// ¹Ì¸® ½ºÆùÇØ µÎ´Â Çï´ÙÀÌ¹ö Ç®(·±Å¸ÀÓ °ü¸®¿ë)
+	// ë¯¸ë¦¬ ìŠ¤í°í•´ ë‘ëŠ” í—¬ë‹¤ì´ë²„ í’€(ëŸ°íƒ€ì„ ê´€ë¦¬ìš©)
 	UPROPERTY()
 	TArray<class APlayerCharacter*> _hellDiverPool;
 
-	// ½ÃÀÛ ½Ã Ç®ÀÇ ÃÊ±â °³¼ö
+	// ì‹œì‘ ì‹œ í’€ì˜ ì´ˆê¸° ê°œìˆ˜
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Units", meta = (AllowPrivateAccess = "true"))
 	int32 _initialPoolSize = 5;
 
-	// ÇÃ·¹ÀÌ¾î µå¶øÆ÷µå Å¬·¡½º(ÂøÁö ÈÄ ²ø¾î¿Ã¸²/Æ÷Á¦¼Ç ´ã´ç)
+	// í”Œë ˆì´ì–´ ë“œëí¬ë“œ í´ë˜ìŠ¤(ì°©ì§€ í›„ ëŒì–´ì˜¬ë¦¼/í¬ì œì…˜ ë‹´ë‹¹)
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Units", meta = (AllowPrivateAccess = "true"))
 	TSubclassOf<class AHellDiverDropPod> _playerDropPodClass;
 
-	// µå¶øÆ÷µå ÀÔ·Â Àü¿ë Æù Å¬·¡½º(³«ÇÏ½Ã ÁÂ¿ì ÀÌµ¿ ÀÔ·Â¸¸ ´ã´ç)
+	// ë“œëí¬ë“œ ì…ë ¥ ì „ìš© í° í´ë˜ìŠ¤(ë‚™í•˜ì‹œ ì¢Œìš° ì´ë™ ì…ë ¥ë§Œ ë‹´ë‹¹)
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Units", meta = (AllowPrivateAccess = "true"))
 	TSubclassOf<class AHellDiverDroppodInput> _dropPodInputClass;
 
-	// µå¶øÆ÷µå ½ºÆù °íµµ(Áö¸é¿¡¼­ À§·Î ¿Ã¸° Z)
+	// ë“œëí¬ë“œ ìŠ¤í° ê³ ë„(ì§€ë©´ì—ì„œ ìœ„ë¡œ ì˜¬ë¦° Z)
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Units", meta = (AllowPrivateAccess = "true"))
 	float _dropHeight = 10000.0f;
 
-	// »ç¸Á ÁöÁ¡ ÁÖº¯ ³×ºñ Å½»ö ¹İ°æ(Áö¸é ÈÄº¸ Ã£À» ¶§ »ç¿ë)
+	// ì‚¬ë§ ì§€ì  ì£¼ë³€ ë„¤ë¹„ íƒìƒ‰ ë°˜ê²½(ì§€ë©´ í›„ë³´ ì°¾ì„ ë•Œ ì‚¬ìš©)
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Units", meta = (AllowPrivateAccess = "true"))
 	float _reinforceSearchRadius = 2000.0f;
 
-	// ÇöÀç ³²Àº º¸°­ ¿¹»ê(1È¸ ¼Ò¸ğ ½Ã °¨¼Ò)
+	// í˜„ì¬ ë‚¨ì€ ë³´ê°• ì˜ˆì‚°(1íšŒ ì†Œëª¨ ì‹œ ê°ì†Œ)
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Units", meta = (AllowPrivateAccess = "true"))
 	int32 _remainReinforceBudget = 5;
 
-	// ¿¹»ê ÀÚµ¿ È¸º¹ ÄğÅ¸ÀÓ(ÃÊ). 0.0f ÀÌÇÏÀÌ¸é ÀÚµ¿ È¸º¹ ºñÈ°¼º
+	// ì˜ˆì‚° ìë™ íšŒë³µ ì¿¨íƒ€ì„(ì´ˆ). 0.0f ì´í•˜ì´ë©´ ìë™ íšŒë³µ ë¹„í™œì„±
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Units", meta = (AllowPrivateAccess = "true"))
 	float _addReinforceBudgetCoolTime = 120.0f;
 
-	// ¿¹»ê È¸º¹ Å¸ÀÌ¸Ó
+	// ì˜ˆì‚° íšŒë³µ íƒ€ì´ë¨¸
 	FTimerHandle _reinforceBudgetTimer;
 
-	// »ç¸Á ÄÁÆ®·Ñ·¯ ´ë±â¿­(Àç»ç¿ë)
+	// ì‚¬ë§ ì»¨íŠ¸ë¡¤ëŸ¬ ëŒ€ê¸°ì—´(ì¬ì‚¬ìš©)
 	TQueue<AController*> _controllerQ;
 };

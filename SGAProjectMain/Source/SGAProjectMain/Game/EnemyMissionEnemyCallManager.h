@@ -6,7 +6,7 @@
 #include "GameFramework/Actor.h"
 #include "EnemyMissionEnemyCallManager.generated.h"
 /*
-	¿©±â¼­ ÁÖµĞÁöÀÇ ÆÑÅä¸®¿Í ½ºÄõµå¸¦ ¿¬°áÇØÁÙ ¿¹Á¤ÀÌ´Ù.
+	ì—¬ê¸°ì„œ ì£¼ë‘”ì§€ì˜ íŒ©í† ë¦¬ì™€ ìŠ¤ì¿¼ë“œë¥¼ ì—°ê²°í•´ì¤„ ì˜ˆì •ì´ë‹¤.
 
 
 

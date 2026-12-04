@@ -30,14 +30,14 @@ public:
 	int32 DemolitionAttack;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
-	int32 PenetrationLevel; // °üÅë·Â 
+	int32 PenetrationLevel; // ê´€í†µë ¥ 
 
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
-	int32 Stagger = 0; // ºñÆ²°Å¸² À¯¹ß.
+	int32 Stagger = 0; // ë¹„í‹€ê±°ë¦¼ ìœ ë°œ.
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
-	int32 PushForce = 0; // ¹ÐÄ¡±â 
+	int32 PushForce = 0; // ë°€ì¹˜ê¸° 
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	TArray<FName> ActiveColliders;

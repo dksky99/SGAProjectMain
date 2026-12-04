@@ -11,11 +11,11 @@ AEnemy_Titan::AEnemy_Titan(const FObjectInitializer& ObjectInitializer) :Super(O
 void AEnemy_Titan::AcidbagDestroyed()
 {
 
-    //Å¸ÀÌÅºÀÇ ´ãÁó³¶ ÆÄ±«½Ã Æø¹ßÇÏÁø ¾Ê°í ´ë½Å »ê¼ºÅä»ç ±â¼úÀ» »ç¿ëÇÒ ¼ö ¾ø¾îÁü.
+    //íƒ€ì´íƒ„ì˜ ë‹´ì¦™ë‚­ íŒŒê´´ì‹œ í­ë°œí•˜ì§„ ì•Šê³  ëŒ€ì‹  ì‚°ì„±í† ì‚¬ ê¸°ìˆ ì„ ì‚¬ìš©í•  ìˆ˜ ì—†ì–´ì§.
     
     if (GetWorld() && _spitTimer.IsValid())
     {
-        // Å¸ÀÌ¸Ó¸¦ Áï½Ã ¸ØÃä´Ï´Ù. ÄÝ¹é ÇÔ¼ö´Â ½ÇÇàµÇÁö ¾Ê½À´Ï´Ù.
+        // íƒ€ì´ë¨¸ë¥¼ ì¦‰ì‹œ ë©ˆì¶¥ë‹ˆë‹¤. ì½œë°± í•¨ìˆ˜ëŠ” ì‹¤í–‰ë˜ì§€ ì•ŠìŠµë‹ˆë‹¤.
         GetWorld()->GetTimerManager().ClearTimer(_spitTimer);
 
         _spitTimer.Invalidate();
@@ -23,7 +23,7 @@ void AEnemy_Titan::AcidbagDestroyed()
     _isSpitReady = false;
 }
 
-// Å¸ÀÌÅºÀº ½ÇÁ¦ ÇÇ°Ý ºÎÀ§ Á¤º¸¸¦ »ç¿ëÇØ ¸Ó¸®¿Í »ê¼º ÁÖ¸Ó´Ï µî °³º° ·¹ÀÌ¾î¿¡ ÇÇÇØ¸¦ Àü´ÞÇÑ´Ù.
+// íƒ€ì´íƒ„ì€ ì‹¤ì œ í”¼ê²© ë¶€ìœ„ ì •ë³´ë¥¼ ì‚¬ìš©í•´ ë¨¸ë¦¬ì™€ ì‚°ì„± ì£¼ë¨¸ë‹ˆ ë“± ê°œë³„ ë ˆì´ì–´ì— í”¼í•´ë¥¼ ì „ë‹¬í•œë‹¤.
 FUnitPartStat* AEnemy_Titan::GetHittedPartStat(EBodyPart Part, const UPrimitiveComponent* Collider, FVector HitLocation)
 {
     auto* Data = _statComponent->GetPartData(Part);
@@ -66,7 +66,7 @@ void AEnemy_Titan::Titan_Bleeding()
     if (_isBleeding)
         return;
     _isBleeding = true;
-    //Ã¼·ÂÀ» Ãß°¡Ã¼·Â¸¸³²±â°í ÀüºÎ ¼Ò°Å, 
+    //ì²´ë ¥ì„ ì¶”ê°€ì²´ë ¥ë§Œë‚¨ê¸°ê³  ì „ë¶€ ì†Œê±°, 
     if (const FUnitPartStat* Core = _statComponent->GetCoreStat(); Core && Core->_curHP > _additiveHP)
         _statComponent->ChangeCoreHp(_additiveHP - Core->_curHP);
 }
@@ -83,8 +83,8 @@ void AEnemy_Titan::PartInit()
     auto part = partDatas->Find(EBodyPart::Head);
     if (part)
     {
-        //±âº»ÀûÀÎ »ç¸ÁÈ¿°ú.
-        //¸Ó¸®
+        //ê¸°ë³¸ì ì¸ ì‚¬ë§íš¨ê³¼.
+        //ë¨¸ë¦¬
         if (part->PartStats.IsEmpty() == false)
             part->PartStats[0]._onPartDestroyed.AddDynamic(this, &AEnemy_Titan::Critical);
     }
@@ -93,7 +93,7 @@ void AEnemy_Titan::PartInit()
     {
         if (part->PartStats.IsEmpty() == false)
         {
-            //¿·±¸¸®
+            //ì˜†êµ¬ë¦¬
             if (part->PartStats.IsValidIndex(1))
                 part->PartStats[1]._onPartDestroyed.AddDynamic(this, &AEnemy_Titan::Critical);
         }
@@ -103,17 +103,17 @@ void AEnemy_Titan::PartInit()
     {
         if (part->PartStats.IsEmpty() == false)
         {
-            //¾ûµ¢ÀÌ Àå°©.
+            //ì—‰ë©ì´ ìž¥ê°‘.
             part->PartStats[0]._onPartDestroyed.AddDynamic(this, &AEnemy_Titan::Critical);
-            //´ãÁó³¶
+            //ë‹´ì¦™ë‚­
             if (part->PartStats.IsValidIndex(1))
                 part->PartStats[1]._onPartDestroyed.AddDynamic(this, &AEnemy_Titan::AcidbagDestroyed);
-            //³»Àå
+            //ë‚´ìž¥
             if (part->PartStats.IsValidIndex(2))
                 part->PartStats[2]._onPartDestroyed.AddDynamic(this, &AEnemy_Titan::Critical);
         }
     }
-    //´Ù¸®µé.
+    //ë‹¤ë¦¬ë“¤.
     part = partDatas->Find(EBodyPart::LeftArm);
     if (part)
     {

@@ -21,7 +21,7 @@ void UGunWidget::SetSpare(int32 curSpare, int32 maxSpare)
 	FString text = FString::Printf(TEXT("%d/%d"), curSpare, maxSpare);
 	_xSpare->SetVisibility(ESlateVisibility::Visible);
 
-	if (maxSpare == 0) // ÅºÃ¢ÀÌ »ç½Ç»ó ¾ø´Â ÃÑÀÇ °æ¿ì ¹ÌÇ¥½Ã
+	if (maxSpare == 0) // íƒ„ì°½ì´ ì‚¬ì‹¤ìƒ ì—†ëŠ” ì´ì˜ ê²½ìš° ë¯¸í‘œì‹œ
 	{
 		text = FString::Printf(TEXT(""));
 		_xSpare->SetVisibility(ESlateVisibility::Collapsed);

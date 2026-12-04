@@ -19,7 +19,7 @@ AHellDiverDroppodInput::AHellDiverDroppodInput()
 {
 	PrimaryActorTick.bCanEverTick = true;
 
-	// ÀÔ·ÂÀº ÄÁÆ®·Ñ·¯°¡ PossessÇÑ µÚ SetupPlayerInputComponent¿¡¼­ ¹ÙÀÎµùÇÕ´Ï´Ù
+	// ì…ë ¥ì€ ì»¨íŠ¸ë¡¤ëŸ¬ê°€ Possessí•œ ë’¤ SetupPlayerInputComponentì—ì„œ ë°”ì¸ë”©í•©ë‹ˆë‹¤
 	AutoPossessPlayer = EAutoReceiveInput::Disabled;
 	AutoPossessAI = EAutoPossessAI::Disabled;
 }
@@ -40,20 +40,20 @@ void AHellDiverDroppodInput::PossessedBy(AController* NewController)
 {
 	Super::PossessedBy(NewController);
 
-	// Æ÷Á¦½º ½Ã ÀÔ·Â È°¼ºÈ­ ¹× IMC µî·Ï
+	// í¬ì œìŠ¤ ì‹œ ì…ë ¥ í™œì„±í™” ë° IMC ë“±ë¡
 	if (APlayerController* pc = Cast<APlayerController>(NewController))
 	{
-		// ÀÌ Æù¿¡ ´ëÇÑ ÀÔ·ÂÀ» È°¼ºÈ­
+		// ì´ í°ì— ëŒ€í•œ ì…ë ¥ì„ í™œì„±í™”
 		EnableInput(pc);
 
-		// Enhanced Input »ç¿ë ½Ã, ·ÎÄÃ ÇÃ·¹ÀÌ¾î ¼­ºê½Ã½ºÅÛ¿¡ IMC¸¦ µî·ÏÇØ¾ß ¾×¼Ç(IA_Move)ÀÌ À¯È¿ÇØÁø´Ù
+		// Enhanced Input ì‚¬ìš© ì‹œ, ë¡œì»¬ í”Œë ˆì´ì–´ ì„œë¸Œì‹œìŠ¤í…œì— IMCë¥¼ ë“±ë¡í•´ì•¼ ì•¡ì…˜(IA_Move)ì´ ìœ íš¨í•´ì§„ë‹¤
 		if (_IMC_Default)
 		{
 			if (ULocalPlayer* LP = pc->GetLocalPlayer())
 			{
 				if (UEnhancedInputLocalPlayerSubsystem* Subsystem = LP->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>())
 				{
-					// ¿ì¼±¼øÀ§ 1·Î IMC µî·Ï
+					// ìš°ì„ ìˆœìœ„ 1ë¡œ IMC ë“±ë¡
 					Subsystem->AddMappingContext(_IMC_Default, 1);
 				}
 			}
@@ -65,9 +65,9 @@ void AHellDiverDroppodInput::UnPossessed()
 {
 	Super::UnPossessed();
 
-	// ÀÔ·Â ºñÈ°¼ºÈ­ ÈÄ ÀÚ±â Á¤¸®
-	// µå¶øÆ÷µå°¡ ÂøÁö ÈÄ Çï´ÙÀÌ¹ö¿¡°Ô ÄÁÆ®·Ñ·¯¸¦ ³Ñ±â¸é
-	// ÀÌ ÀÔ·Â ÆùÀº ´õ ÀÌ»ó ÇÊ¿äÇÏÁö ¾Ê´Ù
+	// ì…ë ¥ ë¹„í™œì„±í™” í›„ ìê¸° ì •ë¦¬
+	// ë“œëí¬ë“œê°€ ì°©ì§€ í›„ í—¬ë‹¤ì´ë²„ì—ê²Œ ì»¨íŠ¸ë¡¤ëŸ¬ë¥¼ ë„˜ê¸°ë©´
+	// ì´ ì…ë ¥ í°ì€ ë” ì´ìƒ í•„ìš”í•˜ì§€ ì•Šë‹¤
 	DisableInput(nullptr);
 	Destroy();
 }
@@ -77,18 +77,18 @@ void AHellDiverDroppodInput::SetupPlayerInputComponent(UInputComponent* PlayerIn
 {
 	Super::SetupPlayerInputComponent(PlayerInputComponent);
 
-	// Enhanced Input ¹ÙÀÎµù
-	// IA_Move´Â Axis2D(Vector2D) Å¸ÀÔÀÇ ¾×¼ÇÀÌ¾î¾ß ÇÏ¸ç,
-	// IMC¿¡¼­ W/S/A/D, È­»ìÇ¥, °ÔÀÓÆĞµå ¿Ş ½ºÆ½ 2DÃà µîÀ» ¸ÅÇÎÇØ µĞ´Ù
+	// Enhanced Input ë°”ì¸ë”©
+	// IA_MoveëŠ” Axis2D(Vector2D) íƒ€ì…ì˜ ì•¡ì…˜ì´ì–´ì•¼ í•˜ë©°,
+	// IMCì—ì„œ W/S/A/D, í™”ì‚´í‘œ, ê²Œì„íŒ¨ë“œ ì™¼ ìŠ¤í‹± 2Dì¶• ë“±ì„ ë§¤í•‘í•´ ë‘”ë‹¤
 	if (UEnhancedInputComponent* EIC = Cast<UEnhancedInputComponent>(PlayerInputComponent))
 	{
-		// ¾×¼ÇÀÌ ¿¡¼Â¿¡ ÁöÁ¤µÇ¾î ÀÖ¾î¾ß ÇÑ´Ù
+		// ì•¡ì…˜ì´ ì—ì…‹ì— ì§€ì •ë˜ì–´ ìˆì–´ì•¼ í•œë‹¤
 		if (_IA_Move)
 		{
-			// Å°°¡ ´­·Á ÀÖ´Â µ¿¾È Áö¼ÓÀûÀ¸·Î È£ÃâµÈ´Ù(°ªÀÌ º¯ÇÒ ¶§¸¶´Ù Àü´Ş)
+			// í‚¤ê°€ ëˆŒë ¤ ìˆëŠ” ë™ì•ˆ ì§€ì†ì ìœ¼ë¡œ í˜¸ì¶œëœë‹¤(ê°’ì´ ë³€í•  ë•Œë§ˆë‹¤ ì „ë‹¬)
 			EIC->BindAction(_IA_Move, ETriggerEvent::Triggered, this, &AHellDiverDroppodInput::OnMove2D);
 
-			// ÀÔ·ÂÀÌ ³¡³µÀ» ¶§(Å°¸¦ ³õ¾ÒÀ» ¶§) È£ÃâµÇ¾î 0.0À¸·Î Á¤Áö½ÃÅ²´Ù
+			// ì…ë ¥ì´ ëë‚¬ì„ ë•Œ(í‚¤ë¥¼ ë†“ì•˜ì„ ë•Œ) í˜¸ì¶œë˜ì–´ 0.0ìœ¼ë¡œ ì •ì§€ì‹œí‚¨ë‹¤
 			EIC->BindAction(_IA_Move, ETriggerEvent::Completed, this, &AHellDiverDroppodInput::OnMove2D_Released);
 		}
 	}
@@ -101,18 +101,18 @@ void AHellDiverDroppodInput::SetHellPodActor(AHellDiverDropPod* pod)
 
 void AHellDiverDroppodInput::OnMove2D(const FInputActionValue& Value)
 {
-	// µå¶øÆ÷µå°¡ ¾ÆÁ÷ ¿¬°áµÇÁö ¾Ê¾Ò´Ù¸é ¹«½Ã
+	// ë“œëí¬ë“œê°€ ì•„ì§ ì—°ê²°ë˜ì§€ ì•Šì•˜ë‹¤ë©´ ë¬´ì‹œ
 	if (!_pod.IsValid())
 		return;
 
-	// ¾×¼ÇÀÇ 2D ÀÔ·Â °ªÀ» ²¨³½´Ù
+	// ì•¡ì…˜ì˜ 2D ì…ë ¥ ê°’ì„ êº¼ë‚¸ë‹¤
 	const FVector2D v = Value.Get<FVector2D>();
 
-	// µ¥µåÁ¸ Ã³¸®(³Ê¹« ÀÛÀº ÀÔ·ÂÀº 0.0À¸·Î °£ÁÖ)
+	// ë°ë“œì¡´ ì²˜ë¦¬(ë„ˆë¬´ ì‘ì€ ì…ë ¥ì€ 0.0ìœ¼ë¡œ ê°„ì£¼)
 	const float axisX = (FMath::Abs(v.X) < _deadZone) ? 0.0f : v.X;
 	const float axisY = (FMath::Abs(v.Y) < _deadZone) ? 0.0f : v.Y;
 
-	// ÄÁÆ®·Ñ·¯ÀÇ Yaw¸¸ ÃßÃâÇØ¼­ Àü/¿ì ¹æÇâÀ» Á¤ÇÑ´Ù
+	// ì»¨íŠ¸ë¡¤ëŸ¬ì˜ Yawë§Œ ì¶”ì¶œí•´ì„œ ì „/ìš° ë°©í–¥ì„ ì •í•œë‹¤
 	FRotator yawOnly = FRotator(0.0f, 0.0f, 0.0f);
 	if (AController* c = GetController())
 	{
@@ -120,7 +120,7 @@ void AHellDiverDroppodInput::OnMove2D(const FInputActionValue& Value)
 		yawOnly = FRotator(0.0f, ctrlRot.Yaw, 0.0f);
 	}
 
-	// ´©Àû/°¡¼Ó ¾øÀÌ Áï½Ã ¹İÀÀÇÏµµ·Ï µå¶øÆ÷µå¿¡ Àü´Ş
+	// ëˆ„ì /ê°€ì† ì—†ì´ ì¦‰ì‹œ ë°˜ì‘í•˜ë„ë¡ ë“œëí¬ë“œì— ì „ë‹¬
 	_pod->ApplyHorizontalInput(axisX, axisY, yawOnly);
 }
 
@@ -129,7 +129,7 @@ void AHellDiverDroppodInput::OnMove2D_Released(const FInputActionValue& Value)
 	if (!_pod.IsValid())
 		return;
 
-	// ÄÁÆ®·Ñ·¯ÀÇ Yaw¸¸ ÃßÃâ
+	// ì»¨íŠ¸ë¡¤ëŸ¬ì˜ Yawë§Œ ì¶”ì¶œ
 	FRotator yawOnly = FRotator(0.0f, 0.0f, 0.0f);
 	if (AController* c = GetController())
 	{
@@ -137,6 +137,6 @@ void AHellDiverDroppodInput::OnMove2D_Released(const FInputActionValue& Value)
 		yawOnly = FRotator(0.0f, ctrlRot.Yaw, 0.0f);
 	}
 
-	// Áï½Ã Á¤Áö ÀÔ·Â Àü¼Û
+	// ì¦‰ì‹œ ì •ì§€ ì…ë ¥ ì „ì†¡
 	_pod->ApplyHorizontalInput(0.0f, 0.0f, yawOnly);
 }

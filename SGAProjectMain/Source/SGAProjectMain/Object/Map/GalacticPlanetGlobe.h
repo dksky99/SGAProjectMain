@@ -52,7 +52,7 @@ public:
 
 	virtual void Interact(class AHellDiver* player) override;
 
-	// Æ¯Á¤ ÀÓ¹«¸¦ °¡Áø ±Û·Îºê·Î ÀüÈ¯
+	// íŠ¹ì • ì„ë¬´ë¥¼ ê°€ì§„ ê¸€ë¡œë¸Œë¡œ ì „í™˜
 	void EnterFocusByOperation(class UOperationDataAsset* operation);
 
 protected:
@@ -162,8 +162,8 @@ protected:
 	FVector _startGlobeLoc, _targetGlobeLoc;
 	FVector _startBandLoc, _targetBandLoc;
 
-	float _curPitchDeg = 0.f;	// ÇöÀç ±Û·Îºê ÇÇÄ¡ °¢µµ
-	FVector2D _focusedSiteAnchor;	// ¼±ÅÃ ÁöÁ¡À» ¾ŞÄ¿·Î ¼³Á¤ÇÑ ½ºÅ©¸° ÁÂÇ¥
-	FVector2D _ringScreenPos;   // ¸µÀÇ ÇöÀç ½ºÅ©¸° ÁÂÇ¥
-	FQuat _focusedGlobeRotation;   // ±Û·Îºê ±âº» È¸Àü »óÅÂ
+	float _curPitchDeg = 0.f;	// í˜„ì¬ ê¸€ë¡œë¸Œ í”¼ì¹˜ ê°ë„
+	FVector2D _focusedSiteAnchor;	// ì„ íƒ ì§€ì ì„ ì•µì»¤ë¡œ ì„¤ì •í•œ ìŠ¤í¬ë¦° ì¢Œí‘œ
+	FVector2D _ringScreenPos;   // ë§ì˜ í˜„ì¬ ìŠ¤í¬ë¦° ì¢Œí‘œ
+	FQuat _focusedGlobeRotation;   // ê¸€ë¡œë¸Œ ê¸°ë³¸ íšŒì „ ìƒíƒœ
 };

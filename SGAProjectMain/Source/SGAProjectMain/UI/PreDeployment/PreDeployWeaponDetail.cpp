@@ -62,7 +62,7 @@ void UPreDeployWeaponDetail::SetDetail(int32 id)
 
 float UPreDeployWeaponDetail::GetStatPercent(float stat, int32 tierSize, bool addOne)
 {
-	// Çï´ÙÀÌ¹öÁî ±âÁØ
+	// í—¬ë‹¤ì´ë²„ì¦ˆ ê¸°ì¤€
 
 	if (tierSize <= 0)
 		return 0.f;
@@ -74,6 +74,6 @@ float UPreDeployWeaponDetail::GetStatPercent(float stat, int32 tierSize, bool ad
 		tier += 1;
 	}
 
-	float tierPercent = tier * 0.1f; // Æ¼¾î ÇÏ³ª´ç 10%
+	float tierPercent = tier * 0.1f; // í‹°ì–´ í•˜ë‚˜ë‹¹ 10%
 	return FMath::Clamp(tierPercent, 0.f, 1.f);
 }

@@ -27,10 +27,10 @@ public:
 
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Grenade")
-	float _totalFuseTime = 5.0f; // ÅÍÁö±â ±îÁö °É¸®´Â ½Ã°£
+	float _totalFuseTime = 5.0f; // í„°ì§€ê¸° ê¹Œì§€ ê±¸ë¦¬ëŠ” ì‹œê°„
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Grenade")
-	float _cookedTime = 0.0f; // ÄíÅ· ½Ã°£
+	float _cookedTime = 0.0f; // ì¿ í‚¹ ì‹œê°„
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Grenade/Explosion")
 	class UExplosionComponent* _explosionComponent;

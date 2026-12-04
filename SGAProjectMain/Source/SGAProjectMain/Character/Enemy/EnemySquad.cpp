@@ -2,6 +2,7 @@
 
 
 #include "EnemySquad.h"
+#include "Squad/FactorySquadSpawner.h"
 #include "Algo/Count.h"
 #include "Enemy.h"
 #include "PatrolComponent.h"
@@ -18,7 +19,7 @@ AEnemySquad::AEnemySquad()
  	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.bStartWithTickEnabled = false;
-	//ºÎ´ë°¡ È£ÃâµÇ°í 10ÃÊ´ÜÀ§·Î ºÎ´ë¸¦ º¹±Í½ÃÅ³Áö È®ÀÎÇÑ´Ù. Å½»ö È¤Àº °ø°İ ÀÓ¹«¸¦¹ŞÀº ºÎ´ë¸¸ Æ½ÀÌ ÄÑÁø´Ù.
+	//ë¶€ëŒ€ê°€ í˜¸ì¶œë˜ê³  10ì´ˆë‹¨ìœ„ë¡œ ë¶€ëŒ€ë¥¼ ë³µê·€ì‹œí‚¬ì§€ í™•ì¸í•œë‹¤. íƒìƒ‰ í˜¹ì€ ê³µê²© ì„ë¬´ë¥¼ë°›ì€ ë¶€ëŒ€ë§Œ í‹±ì´ ì¼œì§„ë‹¤.
 	PrimaryActorTick.TickInterval = 10.f;
 	_rootComponent = CreateDefaultSubobject<USceneComponent>("RootComp");
 	RootComponent = _rootComponent;
@@ -141,7 +142,7 @@ void AEnemySquad::Command_Stationed(FVector TargetLocation)
     }
 }
 
-// ¼øÂû ¸í·ÉÀÌ ÀÌ¹Ì ±ú¾î³­ À¯´Ö°ú ÀÌÈÄ Ç®¿¡¼­ ²¨³¾ À¯´Ö¿¡ ¸ğµÎ Àû¿ëµÇ°Ô ºĞ´ë¿¡ °æ·Î¸¦ ³²±ä´Ù.
+// ìˆœì°° ëª…ë ¹ì´ ì´ë¯¸ ê¹¨ì–´ë‚œ ìœ ë‹›ê³¼ ì´í›„ í’€ì—ì„œ êº¼ë‚¼ ìœ ë‹›ì— ëª¨ë‘ ì ìš©ë˜ê²Œ ë¶„ëŒ€ì— ê²½ë¡œë¥¼ ë‚¨ê¸´ë‹¤.
 void AEnemySquad::Command_Patrol(ACPatrolPath* Path)
 {
     _patrolPath = Path;
@@ -155,7 +156,7 @@ void AEnemySquad::Command_Patrol(ACPatrolPath* Path)
     _squadState = ESquadState::Patrol;
     SetActorTickEnabled(false);
 
-    // °¡Àå Å« À¯´ÖÀÇ Ä¸½¶À» ±âÁØÀ¸·Î ºĞ´ë ÀüÃ¼¿¡ °°Àº ÁÂ¿ì °£°İÀ» Àû¿ëÇÑ´Ù.
+    // ê°€ì¥ í° ìœ ë‹›ì˜ ìº¡ìŠì„ ê¸°ì¤€ìœ¼ë¡œ ë¶„ëŒ€ ì „ì²´ì— ê°™ì€ ì¢Œìš° ê°„ê²©ì„ ì ìš©í•œë‹¤.
     ActivePatrolLaneSpacing = PatrolLaneSpacing;
     for (const AEnemy* Unit : _unitPool)
     {
@@ -180,7 +181,7 @@ void AEnemySquad::Command_Patrol(ACPatrolPath* Path)
 
 void AEnemySquad::AssignPatrolRoute(AEnemy& Unit)
 {
-    // Ç®ÀÇ ¼ø¼­¸¦ »ç¿ëÇØ º¹±ÍÇÏ°Å³ª ´Ù½Ã ½ºÆùµÈ À¯´Öµµ °°Àº ÂÊÀ» »ç¿ëÇÑ´Ù.
+    // í’€ì˜ ìˆœì„œë¥¼ ì‚¬ìš©í•´ ë³µê·€í•˜ê±°ë‚˜ ë‹¤ì‹œ ìŠ¤í°ëœ ìœ ë‹›ë„ ê°™ì€ ìª½ì„ ì‚¬ìš©í•œë‹¤.
     const int32 Index = _unitPool.IndexOfByKey(&Unit);
     const int32 Lane = (Index + 1) / 2 * (Index % 2 == 0 ? -1 : 1);
     Unit.GetPatrol()->SetPatrolPath(_patrolPath, Lane * ActivePatrolLaneSpacing);
@@ -232,7 +233,7 @@ void AEnemySquad::Command_Deactivate()
     SetActorTickEnabled(false);
 }
 
-//º´·Â º¹±Í. »ì¾ÆÀÖ´Â º´·ÂÀº ´Ù½Ã ¶¥¼ÓÀ¸·Î µé¾î°¡ ÀçÈ£ÃâÀ» ±â´Ù¸°´Ù. ÀÌ·¸°ÔµÇ¸é ÀÌ¹Ì Á×Àº º´·Â¸¸ ´Ù½Ã µÇ»ì¾Æ³ª¸é ¼ÒÈ¯ÀÌ °¡´É.
+//ë³‘ë ¥ ë³µê·€. ì‚´ì•„ìˆëŠ” ë³‘ë ¥ì€ ë‹¤ì‹œ ë•…ì†ìœ¼ë¡œ ë“¤ì–´ê°€ ì¬í˜¸ì¶œì„ ê¸°ë‹¤ë¦°ë‹¤. ì´ë ‡ê²Œë˜ë©´ ì´ë¯¸ ì£½ì€ ë³‘ë ¥ë§Œ ë‹¤ì‹œ ë˜ì‚´ì•„ë‚˜ë©´ ì†Œí™˜ì´ ê°€ëŠ¥.
 void AEnemySquad::ReturnToSquad()
 {
 }
@@ -285,7 +286,7 @@ int32 AEnemySquad::GetReadyUnitCount() const
     }));
 }
 
-// ¹èÄ¡°¡ ¼º¸³ÇÏ±â Àü±îÁö À¯´ÖÀ» Ç® »óÅÂ·Î °ü¸®ÇØ ½ÇÆĞÇÑ ¿äÃ»ÀÌ È°¼º ÀÎ¿øÀ» ´Ã¸®Áö ¾Ê°Ô ÇÑ´Ù.
+// ë°°ì¹˜ê°€ ì„±ë¦½í•˜ê¸° ì „ê¹Œì§€ ìœ ë‹›ì„ í’€ ìƒíƒœë¡œ ê´€ë¦¬í•´ ì‹¤íŒ¨í•œ ìš”ì²­ì´ í™œì„± ì¸ì›ì„ ëŠ˜ë¦¬ì§€ ì•Šê²Œ í•œë‹¤.
 bool AEnemySquad::TrySpawnPooledUnit(const FVector& Location)
 {
     if (!FAISystem::IsValidLocation(Location))
@@ -301,6 +302,31 @@ bool AEnemySquad::TrySpawnPooledUnit(const FVector& Location)
         }
     }
     return false;
+}
+
+EPatrolSpawnResult AEnemySquad::TrySpawnFactoryUnit(AFactorySquadSpawner& Factory)
+{
+    const FVector SpawnLocation = Factory.GetEmergenceStart();
+    TSet<const UClass*> BlockedTypes;
+    for (AEnemy* Unit : _unitPool)
+    {
+        if (!IsValid(Unit) || !Unit->CanSpawnFromPool() || BlockedTypes.Contains(Unit->GetClass()))
+        {
+            continue;
+        }
+
+        FVector ExitLocation;
+        if (!Factory.FindEmergenceExit(*Unit, ExitLocation))
+        {
+            BlockedTypes.Add(Unit->GetClass());
+            continue;
+        }
+        if (SpawnPooledUnit(*Unit, SpawnLocation, &Factory, ExitLocation))
+        {
+            return EPatrolSpawnResult::Spawned;
+        }
+    }
+    return BlockedTypes.IsEmpty() ? EPatrolSpawnResult::NoReadyUnit : EPatrolSpawnResult::WaitingForNavigation;
 }
 
 EPatrolSpawnResult AEnemySquad::TrySpawnNavigationUnit(const FVector& Origin, float PlacementRadius)
@@ -386,10 +412,16 @@ EPatrolSpawnResult AEnemySquad::TrySpawnNavigationUnit(const FVector& Origin, fl
     return bWaitingForNavigation ? EPatrolSpawnResult::WaitingForNavigation : EPatrolSpawnResult::NoReadyUnit;
 }
 
-bool AEnemySquad::SpawnPooledUnit(AEnemy& Unit, const FVector& Location)
+bool AEnemySquad::SpawnPooledUnit(AEnemy& Unit, const FVector& Location,
+    AFactorySquadSpawner* Factory, FVector ExitLocation)
 {
     // The listener and behavior tree initialize at possession. Set the spawn location first.
     Unit.SetActorLocation(Location, false, nullptr, ETeleportType::TeleportPhysics);
+    if (Factory)
+    {
+        const FVector FaceExit = (ExitLocation - Location).GetSafeNormal2D();
+        Unit.SetActorRotation(FaceExit.IsNearlyZero() ? Factory->GetEmergenceDirection().Rotation() : FaceExit.Rotation());
+    }
     if (!Unit.CombineController())
     {
         Unit.SetActorLocation(FVector::ZeroVector, false, nullptr, ETeleportType::TeleportPhysics);
@@ -397,7 +429,14 @@ bool AEnemySquad::SpawnPooledUnit(AEnemy& Unit, const FVector& Location)
     }
 
     UnitSpawnAct(&Unit);
-    Unit.Spawn();
+    if (Factory)
+    {
+        Unit.SpawnFromFactory(*Factory, ExitLocation);
+    }
+    else
+    {
+        Unit.Spawn();
+    }
     return Unit.GetController() && !Unit.IsInEnemyPool();
 }
 
@@ -477,7 +516,7 @@ FVector AEnemySquad::MakeRandomLocation()
 {
 	FVector pos = _targetLoc;
 
-	//NavMesh Ã£±â : ÀÌ ÁöÁ¡À» ±âÁØÀ¸·Î Æ¯Á¤¹üÀ§³»¿¡ ¼ÒÈ¯°¡´ÉÀ§Ä¡°¡ ÀÖ´ÂÁö È®ÀÎ. 
+	//NavMesh ì°¾ê¸° : ì´ ì§€ì ì„ ê¸°ì¤€ìœ¼ë¡œ íŠ¹ì •ë²”ìœ„ë‚´ì— ì†Œí™˜ê°€ëŠ¥ìœ„ì¹˜ê°€ ìˆëŠ”ì§€ í™•ì¸. 
 	auto naviSystem = UNavigationSystemV1::GetNavigationSystem(GetWorld());
 
 	if (!naviSystem)
@@ -485,9 +524,9 @@ FVector AEnemySquad::MakeRandomLocation()
 
 
 
-	//¹İÈ¯¹ŞÀ» ·£´ıÇÑ À§Ä¡.
+	//ë°˜í™˜ë°›ì„ ëœë¤í•œ ìœ„ì¹˜.
 	FNavLocation randLocation;
-	//ÀÏÁ¤ ¹İ°æ¾ÈÀÇ ·£´ıÇÑ ÁöÁ¡À» °¡Á®¿À´Â ÇÔ¼ö ¿©±â¼­ °¡´ÉÇÑ À§Ä¡°¡ ¾øÀ¸¸é false¸¦ ¹İÈ¯.
+	//ì¼ì • ë°˜ê²½ì•ˆì˜ ëœë¤í•œ ì§€ì ì„ ê°€ì ¸ì˜¤ëŠ” í•¨ìˆ˜ ì—¬ê¸°ì„œ ê°€ëŠ¥í•œ ìœ„ì¹˜ê°€ ì—†ìœ¼ë©´ falseë¥¼ ë°˜í™˜.
 	if (naviSystem->GetRandomPointInNavigableRadius(pos, _targetLocRadius, randLocation))
 	{
 

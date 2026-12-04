@@ -6,7 +6,7 @@
 #include "../Throwable.h"
 #include "Stratagem.generated.h"
 
-// ½ºÆ®¶óÅ¸Áª Á¾·ù
+// ìŠ¤íŠ¸ë¼íƒ€ì ¬ ì¢…ë¥˜
 UENUM(BlueprintType)
 enum class EStratagemType : uint8
 {
@@ -26,22 +26,22 @@ public:
 	virtual void Tick(float DeltaTime) override;
 	virtual bool Throw(FVector Direction) override;
 
-	// ½ºÆ®¶óÅ¸Áª ¹èÄ¡ ÈÄ ½ÇÁ¦ ±â´É ¼öÇà (Æø°İ, µå¶øÆ÷µå µî)
+	// ìŠ¤íŠ¸ë¼íƒ€ì ¬ ë°°ì¹˜ í›„ ì‹¤ì œ ê¸°ëŠ¥ ìˆ˜í–‰ (í­ê²©, ë“œëí¬ë“œ ë“±)
 	void DeployStratagem();
 
 	virtual void OnHit(UPrimitiveComponent* HitComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit) override;
 
-	// ÀÔ·Â ½ÃÄö½º (UI¿ë)
+	// ì…ë ¥ ì‹œí€€ìŠ¤ (UIìš©)
 	UFUNCTION(BlueprintPure)
 	const TArray<FKey>& GetInputSequence() const { return _inputSequence; }
 
-	// UI¿ëETA(³²Àº ½Ã°£)
+	// UIìš©ETA(ë‚¨ì€ ì‹œê°„)
 	float GetImpactRemain() const { return _impactRemain; }
 
-	// ETA °è»êÀÌ ³¡³µ´ÂÁö ¿©ºÎ
+	// ETA ê³„ì‚°ì´ ëë‚¬ëŠ”ì§€ ì—¬ë¶€
 	bool IsEtaReady() const { return _isEtaReady; }
 
-	// ¿ÜºÎ(ÇÃ·¹ÀÌ¾î)¿¡¼­ È£ÃâÇÏ´Â UI Ç¥½Ã/¼û±è ÇÔ¼ö
+	// ì™¸ë¶€(í”Œë ˆì´ì–´)ì—ì„œ í˜¸ì¶œí•˜ëŠ” UI í‘œì‹œ/ìˆ¨ê¹€ í•¨ìˆ˜
 	void ShowEtaAtScreenPosition(const FVector2D& screenPosition, int32 etaSec, class APlayerController* ownerPC);
 	void HideEta();
 
@@ -52,51 +52,51 @@ public:
 
 
 protected:
-	// Æ¯Á¤ Ç¥¸é¿¡ ºÎÂø °¡´ÉÇÑÁö È®ÀÎ
+	// íŠ¹ì • í‘œë©´ì— ë¶€ì°© ê°€ëŠ¥í•œì§€ í™•ì¸
 	bool IsSurfaceAttachable(const FHitResult& Hit) const;
 
-	// ºñ°ø°İÇü: ÀüÃ¼ ¼ö¸í °è»ê (ºÎÂø ¡æ ÅõÇÏ µô·¹ÀÌ ¡æ ³«ÇÏ)
+	// ë¹„ê³µê²©í˜•: ì „ì²´ ìˆ˜ëª… ê³„ì‚° (ë¶€ì°© â†’ íˆ¬í•˜ ë”œë ˆì´ â†’ ë‚™í•˜)
 	float ComputeNonAttackTotalLifetime(const FVector& targetLocation) const;
 
-	// ºñ°ø°İÇü: µå¶øÆ÷µå ½ÇÁ¦ ½ºÆù + ³«ÇÏ ½ÃÀÛ
+	// ë¹„ê³µê²©í˜•: ë“œëí¬ë“œ ì‹¤ì œ ìŠ¤í° + ë‚™í•˜ ì‹œì‘
 	bool SpawnNonAttackDropPod(const FVector& targetLocation, const FActorSpawnParameters& sp);
 
-	// °ø°İÇü: Æø°İ ÄÁÆ®·Ñ·¯ ½ºÆù + Å¸ÀÌ¹Ö ¼³Á¤
+	// ê³µê²©í˜•: í­ê²© ì»¨íŠ¸ë¡¤ëŸ¬ ìŠ¤í° + íƒ€ì´ë° ì„¤ì •
 	void SetupOffensiveStratagem(const FVector& targetLocation, const FActorSpawnParameters& sp);
 	
 	virtual void DestroySelf() override;
     virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 protected:
-	// ½ÇÁ¦ Æø°İ/¼¾Æ®¸®/µå¶øÆ÷µå µî
+	// ì‹¤ì œ í­ê²©/ì„¼íŠ¸ë¦¬/ë“œëí¬ë“œ ë“±
 	UPROPERTY(EditDefaultsOnly, Category = "Game/Stratagem")
 	TSubclassOf<AActor> _objectToSpawn;
 
-	// ETA À§Á¬ Å¬·¡½º (½ºÅ©¸° °ø°£)
+	// ETA ìœ„ì ¯ í´ë˜ìŠ¤ (ìŠ¤í¬ë¦° ê³µê°„)
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Stratagem")
 	TSubclassOf<class UStratagemEtaWidget> _etaWidgetClass;
 
-	// ÅõÃ´ ÈÄ ¸î ÃÊ µÚ¿¡ µ¿ÀÛ ½ÃÀÛ (Æø°İ ½ÃÀÛ Áö¿¬, µå¶øÆ÷µå ÅõÇÏ Áö¿¬ µî)
+	// íˆ¬ì²™ í›„ ëª‡ ì´ˆ ë’¤ì— ë™ì‘ ì‹œì‘ (í­ê²© ì‹œì‘ ì§€ì—°, ë“œëí¬ë“œ íˆ¬í•˜ ì§€ì—° ë“±)
 	UPROPERTY(EditAnywhere, Category = "Game/Stratagem")
 	float _deployDelay = 5.0f;
 
-	// µµÂø±îÁö ³²Àº ½Ã°£ (·Î±×/UI¿ë Ä«¿îÆ®´Ù¿î)
+	// ë„ì°©ê¹Œì§€ ë‚¨ì€ ì‹œê°„ (ë¡œê·¸/UIìš© ì¹´ìš´íŠ¸ë‹¤ìš´)
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Stratagem")
 	float _impactRemain = 0.0f;
 
-	// ÅõÇÏ ½ÃÀÛ ³ôÀÌ(Z)
+	// íˆ¬í•˜ ì‹œì‘ ë†’ì´(Z)
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Stratagem")
 	float _dropHeight = 1500.0f;
 
-	// ÅõÇÏ ¼Óµµ
+	// íˆ¬í•˜ ì†ë„
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Stratagem")
 	float _dropSpeed = 8000.0f;
 
-	// °ø°İÇü Àü¿ë: Æø°İ ±¸°£(Ã¹ Åº ÀÌÈÄ ¡æ ¸¶Áö¸· Åº±îÁö) ½Ã°£
+	// ê³µê²©í˜• ì „ìš©: í­ê²© êµ¬ê°„(ì²« íƒ„ ì´í›„ â†’ ë§ˆì§€ë§‰ íƒ„ê¹Œì§€) ì‹œê°„
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Stratagem")
 	float _bombardRemain = 0.0f;
 
-	// ÀÔ·Â ½ÃÄö½º
+	// ì…ë ¥ ì‹œí€€ìŠ¤
 	UPROPERTY(EditDefaultsOnly, Category = "Game/Stratagem")
 	TArray<FKey> _inputSequence;
 
@@ -109,21 +109,21 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Game/Stratagem")
 	class UTexture2D* _icon;
 
-	// ÃßÈÄ Å¸±ê ¾×ÅÍ°¡ ÇÊ¿äÇÒ ¶§¿ë
+	// ì¶”í›„ íƒ€ê¹ƒ ì•¡í„°ê°€ í•„ìš”í•  ë•Œìš©
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Stratagem")
 	AActor* _targetActor = nullptr;
 
-	// DeployStratagem Áö¿¬¿ë
+	// DeployStratagem ì§€ì—°ìš©
 	FTimerHandle _deployTimerHandle;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Game/Stratagem")
 	UAnimMontage* _animMontage;
 
-	// »ı¼ºµÈ ETA À§Á¬ ÀÎ½ºÅÏ½º
+	// ìƒì„±ëœ ETA ìœ„ì ¯ ì¸ìŠ¤í„´ìŠ¤
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Stratagem")
 	class UStratagemEtaWidget* _etaWidget = nullptr;
 
-	// ETA °è»êÀÌ ¿Ï·áµÇ¾î UI¸¦ ¶ç¿ï ¼ö ÀÖ´ÂÁö ¿©ºÎ
+	// ETA ê³„ì‚°ì´ ì™„ë£Œë˜ì–´ UIë¥¼ ë„ìš¸ ìˆ˜ ìˆëŠ”ì§€ ì—¬ë¶€
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Stratagem")
 	bool _isEtaReady = false;
 

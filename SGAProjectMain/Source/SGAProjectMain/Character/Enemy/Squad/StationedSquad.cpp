@@ -22,16 +22,16 @@ void AStationedSquad::BeginPlay()
 
 void AStationedSquad::RecieveDamage(float damage, float armorPen)
 {
-	//¹æ¾î·ÂÀÌ ´õ ³ôÀ¸¸é ¹«½Ã
+	//ë°©ì–´ë ¥ì´ ë” ë†’ìœ¼ë©´ ë¬´ì‹œ
 	if (_defense > armorPen)
 		return;
 	_curDurability = FMath::Clamp(_curDurability - damage, 0, _curDurability);
-	//³»±¸°¡ ´ÙÇÏ¸é ºØ±«.
+	//ë‚´êµ¬ê°€ ë‹¤í•˜ë©´ ë¶•ê´´.
 	if (_curDurability <= 0)
 		DestroyFactory();
 }
 
-// ÁÖµĞºÎ´ëÀÇ Ãß°¡ »ı¼ºµµ °øÀå ½ºÆ÷³ÊÀÇ °øÅë ¹èÄ¡ Á¦ÇÑ°ú Á¤¸®¸¦ »ç¿ëÇÑ´Ù.
+// ì£¼ë‘”ë¶€ëŒ€ì˜ ì¶”ê°€ ìƒì„±ë„ ê³µì¥ ìŠ¤í¬ë„ˆì˜ ê³µí†µ ë°°ì¹˜ ì œí•œê³¼ ì •ë¦¬ë¥¼ ì‚¬ìš©í•œë‹¤.
 void AStationedSquad::CallRemainUnit()
 {
 	UE_LOG(LogTemp, Display, TEXT("TryAddUnit"));
@@ -70,21 +70,21 @@ void AStationedSquad::DestroyFactory()
 
 float AStationedSquad::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
 {
-	//Ä¿½ºÅÒ µ¥¹ÌÁöÀÌº¥Æ®. ÀÌ°÷¿¡ ÇÇÇØ¸¦ ÀÔÀº ºÎÀ§¿Í ÀÏ¹İÇÇÇØ, ³»±¸ÇÇÇØ, Ã¶°Å·Â, °üÅë·Â µîÀ» °¡Á®¿Ã ¼ö ÀÖ´Ù.±×¸®°í »óÅÂÀÌ»óÀ» À¯¹ßÇÑ´Ù¸é ¾ó¸¶³ª°¡ÁßÇÒÁöµµ Æ÷ÇÔµÈ´Ù.
+	//ì»¤ìŠ¤í…€ ë°ë¯¸ì§€ì´ë²¤íŠ¸. ì´ê³³ì— í”¼í•´ë¥¼ ì…ì€ ë¶€ìœ„ì™€ ì¼ë°˜í”¼í•´, ë‚´êµ¬í”¼í•´, ì² ê±°ë ¥, ê´€í†µë ¥ ë“±ì„ ê°€ì ¸ì˜¬ ìˆ˜ ìˆë‹¤.ê·¸ë¦¬ê³  ìƒíƒœì´ìƒì„ ìœ ë°œí•œë‹¤ë©´ ì–¼ë§ˆë‚˜ê°€ì¤‘í• ì§€ë„ í¬í•¨ëœë‹¤.
 	if (DamageEvent.GetTypeID() == FCDamageEvent::ClassID)
 	{
-		// 1. FCDamageEvent Å¸ÀÔÀ¸·Î ¾ÈÀüÇÏ°Ô Ä³½ºÆÃ
-		// &DamageEvent´Â FDamageEvent const*ÀÌ¹Ç·Î, FCDamageEvent const*·Î static_castÇÕ´Ï´Ù.
+		// 1. FCDamageEvent íƒ€ì…ìœ¼ë¡œ ì•ˆì „í•˜ê²Œ ìºìŠ¤íŒ…
+		// &DamageEventëŠ” FDamageEvent const*ì´ë¯€ë¡œ, FCDamageEvent const*ë¡œ static_castí•©ë‹ˆë‹¤.
 		const FCDamageEvent* CustomEvent = static_cast<const FCDamageEvent*>(&DamageEvent);
-		//µ¥¹ÌÁöÅ¸ÀÔÀ» °¡Á®¿Â´Ù ¿©±â¿¡´Â ÇÇÇØÀÇ ¼Ó¼º°ú ÀÌ°ÍÀÌ Ãß°¡ÀûÀÎ»óÅÂÀÌ»ó¼öÄ¡¸¦ À¯¹ßÇÏ´ÂÁö ¿©ºÎ¸¦ °¡Á®¿Â´Ù.
-		//µ¥¹ÌÁöÅ¸ÀÔÀÌ ÀÖ´Ù¸é ±×°ÍÀ¸·ÎÇÏ°í ¾ø´Ù¸é ±âº»Å¬·¡½º¸¦ ¸¸µé¾î »ç¿ë.
+		//ë°ë¯¸ì§€íƒ€ì…ì„ ê°€ì ¸ì˜¨ë‹¤ ì—¬ê¸°ì—ëŠ” í”¼í•´ì˜ ì†ì„±ê³¼ ì´ê²ƒì´ ì¶”ê°€ì ì¸ìƒíƒœì´ìƒìˆ˜ì¹˜ë¥¼ ìœ ë°œí•˜ëŠ”ì§€ ì—¬ë¶€ë¥¼ ê°€ì ¸ì˜¨ë‹¤.
+		//ë°ë¯¸ì§€íƒ€ì…ì´ ìˆë‹¤ë©´ ê·¸ê²ƒìœ¼ë¡œí•˜ê³  ì—†ë‹¤ë©´ ê¸°ë³¸í´ë˜ìŠ¤ë¥¼ ë§Œë“¤ì–´ ì‚¬ìš©.
 		
 
 
 	}
 
 
-	// ±âº» ·ÎÁ÷À» ¹İµå½Ã È£Ãâ
+	// ê¸°ë³¸ ë¡œì§ì„ ë°˜ë“œì‹œ í˜¸ì¶œ
 	return Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
 
 }

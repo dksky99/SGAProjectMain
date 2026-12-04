@@ -30,8 +30,8 @@ public:
 	virtual bool Throw(FVector Direction);
 	FVector GetThrowVelocity(const FVector& Direction) const;
 	const UProjectileMovementComponent* GetProjectileMovement() const { return _projectileMovement; }
-	static constexpr float OwnerCollisionGraceTime = 0.2f; // ´øÁö±â
-	virtual void OnLifeTimeExpired(); // ¼ö¸í ¸¸·á
+	static constexpr float OwnerCollisionGraceTime = 0.2f; // ë˜ì§€ê¸°
+	virtual void OnLifeTimeExpired(); // ìˆ˜ëª… ë§Œë£Œ
 
 	USkeletalMeshComponent* GetMesh() const { return _mesh; }
 	virtual void DestroySelf();
@@ -51,7 +51,7 @@ protected:
 	class UProjectileMovementComponent* _projectileMovement;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Throwable")
-	float _lifeTime = 10.0f; //¾×ÅÍ Á¦°Å±îÁö ³²Àº ½Ã°£
+	float _lifeTime = 10.0f; //ì•¡í„° ì œê±°ê¹Œì§€ ë‚¨ì€ ì‹œê°„
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Throwable")
 	class AHellDiver* _owner;

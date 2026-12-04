@@ -11,13 +11,13 @@ void UStaminaBarWidget::SetStamina(float ratio, bool isRecover)
 
 	float blinkAlpha = FMath::Abs(FMath::Sin(GetWorld()->GetTimeSeconds() * 5.f));
 
-	if (ratio == 0.f) // ½ºÅÂ¹Ì³Ê¸¦ ¸ğµÎ ¼Ò¸ğÇßÀ» ¶§
+	if (ratio == 0.f) // ìŠ¤íƒœë¯¸ë„ˆë¥¼ ëª¨ë‘ ì†Œëª¨í–ˆì„ ë•Œ
 	{
-		//_curStaminaPB->SetFillColorAndOpacity(FLinearColor(1.f, 0.f, 0.f, blinkAlpha)); // ±ôºıÀÌ´Â »¡°­
+		//_curStaminaPB->SetFillColorAndOpacity(FLinearColor(1.f, 0.f, 0.f, blinkAlpha)); // ê¹œë¹¡ì´ëŠ” ë¹¨ê°•
 	}
-	else if (isRecover && ratio != 1.f) // ½ºÅÂ¹Ì³Ê È¸º¹ ÁßÀÏ ¶§
+	else if (isRecover && ratio != 1.f) // ìŠ¤íƒœë¯¸ë„ˆ íšŒë³µ ì¤‘ì¼ ë•Œ
 	{
-		_curStaminaPB->SetFillColorAndOpacity(FLinearColor(1.f, 1.f, 1.f, blinkAlpha)); // ±ôºıÀÌ´Â ÇÏ¾ç
+		_curStaminaPB->SetFillColorAndOpacity(FLinearColor(1.f, 1.f, 1.f, blinkAlpha)); // ê¹œë¹¡ì´ëŠ” í•˜ì–‘
 	}
 	else
 	{

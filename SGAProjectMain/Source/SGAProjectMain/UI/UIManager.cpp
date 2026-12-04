@@ -37,14 +37,14 @@ UUserWidget* UUIManager::GetOrShowPopUp(FString name)
 	if (!widgetClass)
 		return nullptr;
 	
-	// ÇöÀç ÄÑÁ®ÀÖ´Â UIÀÎÁö È®ÀÎ
+	// í˜„ìž¬ ì¼œì ¸ìžˆëŠ” UIì¸ì§€ í™•ì¸
 	for (auto& widget : _widgetStack)
 	{
 		if (widget->GetClass() == widgetClass)
 			return widget;
 	}
 
-	// ÄÑÁ®ÀÖÁö ¾Ê´Ù¸é ÄÑ±â
+	// ì¼œì ¸ìžˆì§€ ì•Šë‹¤ë©´ ì¼œê¸°
 	UUserWidget* widget = CreateWidget(GetWorld(), widgetClass);
 	
 	if (widget)

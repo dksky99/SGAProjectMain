@@ -21,96 +21,96 @@ protected:
 
 	virtual void Tick(float deltaSeconds) override;
 
-	// Ã¼·Â Ã³¸®
+	// ì²´ë ¥ ì²˜ë¦¬
 	virtual float TakeDamage(float damageAmount, struct FDamageEvent const& damageEvent, class AController* eventInstigator, AActor* damageCauser) override;
 
-	// ¾ÆÀÌÅÛ ½ºÆù + ¼ÒÄÏ ºÎÂø(°³¼ö/¼ÒÄÏ¸íÀº °¡»óÇÔ¼ö·Î ÇØ°á)
+	// ì•„ì´í…œ ìŠ¤í° + ì†Œì¼“ ë¶€ì°©(ê°œìˆ˜/ì†Œì¼“ëª…ì€ ê°€ìƒí•¨ìˆ˜ë¡œ í•´ê²°)
 	void SpawnAndAttachItems();
 
-	// °³º° ¾ÆÀÌÅÛ ½ºÆù + ºÎÂø
+	// ê°œë³„ ì•„ì´í…œ ìŠ¤í° + ë¶€ì°©
 	AItemBase* SpawnAndAttachOne(const FName& socketName, TSubclassOf<AItemBase> itemClass);
 
-	// ³²Àº ¾ÆÀÌÅÛ ÀüºÎ ¹Ù´ÚÀ¸·Î (Detach + ¹°¸®/Ãæµ¹ È°¼ºÈ­)
+	// ë‚¨ì€ ì•„ì´í…œ ì „ë¶€ ë°”ë‹¥ìœ¼ë¡œ (Detach + ë¬¼ë¦¬/ì¶©ëŒ í™œì„±í™”)
 	void DropAllItemsToGround();
 
-	// ¾ÆÀÌÅÛÀÇ ÆÄÁ÷½º ²ô±â/ÄÑ±â
+	// ì•„ì´í…œì˜ íŒŒì§ìŠ¤ ë„ê¸°/ì¼œê¸°
 	void ToggleItemPhysics(AActor* itemActor);
 
-	// ¿­¸° »óÅÂ/¿­¸²/´İÈû ¸ùÅ¸ÁÖ(ÇÊ¿äÇÑ °Í¸¸ ¼¼ÆÃ)
+	// ì—´ë¦° ìƒíƒœ/ì—´ë¦¼/ë‹«í˜ ëª½íƒ€ì£¼(í•„ìš”í•œ ê²ƒë§Œ ì„¸íŒ…)
 	void PlayMontage(UAnimMontage* montage);
 
-	// ¸ğµÎ ¼ÒÁø(ÇÈ¾÷) ½ÃÀÇ º£ÀÌ½º µ¿ÀÛ: ÆÄ»ı¿¡¼­ ¿øÇÏ´Â ¿¬Ãâ·Î ¿À¹ö¶óÀÌµå
+	// ëª¨ë‘ ì†Œì§„(í”½ì—…) ì‹œì˜ ë² ì´ìŠ¤ ë™ì‘: íŒŒìƒì—ì„œ ì›í•˜ëŠ” ì—°ì¶œë¡œ ì˜¤ë²„ë¼ì´ë“œ
 	virtual void OnAllItemsConsumed();
 
-	// ÆÄ±« Á÷Àü(HP 0.0f) µ¿ÀÛ: ±âº»Àº ÀüºÎ µå¶ø ÈÄ Áï½Ã ¼Ò¸ê, ÇÊ¿äÇÏ¸é ¿À¹ö¶óÀÌµå
+	// íŒŒê´´ ì§ì „(HP 0.0f) ë™ì‘: ê¸°ë³¸ì€ ì „ë¶€ ë“œë í›„ ì¦‰ì‹œ ì†Œë©¸, í•„ìš”í•˜ë©´ ì˜¤ë²„ë¼ì´ë“œ
 	virtual void OnPodDestroyed();
 
-	// ¼ÒÄÏ °³¼ö/¼ÒÄÏ ÀÌ¸§ ±ÔÄ¢(ÆÄ»ı¿¡¼­ ¿À¹ö¶óÀÌµå)
+	// ì†Œì¼“ ê°œìˆ˜/ì†Œì¼“ ì´ë¦„ ê·œì¹™(íŒŒìƒì—ì„œ ì˜¤ë²„ë¼ì´ë“œ)
 	virtual int32 GetSocketCount() const { return _maxItemCount; }
 	virtual FName MakeSocketName(int32 indexBased);
 
-	// ¾Ö´Ô ³ëÆ¼ÆÄÀÌ
+	// ì• ë‹˜ ë…¸í‹°íŒŒì´
 	UFUNCTION()
 	void OnMontageNotifyBegin(FName notifyName, const FBranchingPointNotifyPayload& payload);
 
 private:
-	// ¾ÆÀÌÅÛÀÌ »ç¶óÁö±â Á÷Àü ¾Ë¸²(AItemBase::_onPreDespawn) Äİ¹é
+	// ì•„ì´í…œì´ ì‚¬ë¼ì§€ê¸° ì§ì „ ì•Œë¦¼(AItemBase::_onPreDespawn) ì½œë°±
 	UFUNCTION()
 	void OnItemPreDespawned(class AItemBase* item);
 
-	// ³»ºÎ ¼Ò¸ê Ã³¸®
+	// ë‚´ë¶€ ì†Œë©¸ ì²˜ë¦¬
 	void DestroySelf();
 
 protected:
 	
-	// º»Ã¼ ¸Ş½Ã
+	// ë³¸ì²´ ë©”ì‹œ
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Stratagem/Hellpod")
 	USkeletalMeshComponent* _mesh;
 
-	// ¸Ş½Ã ³ôÀÌ
+	// ë©”ì‹œ ë†’ì´
 	float _meshHeight;
 
-	// ¸ñÇ¥ ³ôÀÌ
+	// ëª©í‘œ ë†’ì´
 	float _targetHeight;
 
-	// ³ôÀÌ ¿ÀÂ÷
+	// ë†’ì´ ì˜¤ì°¨
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Stratagem/Hellpod")
 	float _riseStopToleranceZ;
 
-	// Ã¼·Â
+	// ì²´ë ¥
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Stratagem/Hellpod")
 	float _maxHp = 200.0f;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Stratagem/Hellpod")
 	float _currentHp = 0.0f;
 
-	// ¸ùÅ¸ÁÖ(ÇÊ¿äÇÑ °Í¸¸ ¼¼ÆÃ, ¾ø¾îµµ µ¿ÀÛ)
+	// ëª½íƒ€ì£¼(í•„ìš”í•œ ê²ƒë§Œ ì„¸íŒ…, ì—†ì–´ë„ ë™ì‘)
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Stratagem/Hellpod")
 	UAnimMontage* _openMontage;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Stratagem/Hellpod")
 	UAnimMontage* _closeMontage;
 
-	// ½ºÆùÇÒ ¾ÆÀÌÅÛ Å¬·¡½º(AItemBase ±â¹İ)
+	// ìŠ¤í°í•  ì•„ì´í…œ í´ë˜ìŠ¤(AItemBase ê¸°ë°˜)
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Game/Stratagem/Hellpod")
 	TSubclassOf<AItemBase> _itemClass;
 
-	// ½ºÆùÇÒ ¾ÆÀÌÅÛ Å¬·¡½º 2¹ø ¾øÀ¸¸é ³Î
+	// ìŠ¤í°í•  ì•„ì´í…œ í´ë˜ìŠ¤ 2ë²ˆ ì—†ìœ¼ë©´ ë„
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Game/Stratagem/Hellpod")
 	TSubclassOf<AItemBase> _ItemClass2 = nullptr;
 
-	// ºÎÂøµÈ ¾ÆÀÌÅÛ ¸ñ·Ï
+	// ë¶€ì°©ëœ ì•„ì´í…œ ëª©ë¡
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Stratagem/Hellpod")
 	TArray<AItemBase*> _items;
 
-	// ÆÄÁ÷½º°¡ ÄÑÁ®ÀÖ³ª
+	// íŒŒì§ìŠ¤ê°€ ì¼œì ¸ìˆë‚˜
 	bool _isPhysicsOn = false;
 
-	// ¼ÒÄÏ ³×ÀÓ
+	// ì†Œì¼“ ë„¤ì„
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Game/Stratagem/Hellpod")
 	FName _socketName;
 
-	// ¾ÆÀÌÅÛ ¼ö
+	// ì•„ì´í…œ ìˆ˜
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Stratagem/Hellpod")
 	int32 _maxItemCount = 0;
 

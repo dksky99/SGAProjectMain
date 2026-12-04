@@ -20,7 +20,7 @@ struct FProcessedUnitData
 {
 	GENERATED_BODY()
 
-	// FUnitData¿¡¼­ Á÷Á¢ º¹»çµÇ´Â ±âº» Á¤º¸
+	// FUnitDataì—ì„œ ì§ì ‘ ë³µì‚¬ë˜ëŠ” ê¸°ë³¸ ì •ë³´
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "UnitData")
 	FName _name;
 
@@ -39,11 +39,11 @@ struct FProcessedUnitData
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "UnitData")
 	FText _desc;
 
-	// FUnitDataÀÇ PartID°¡ FPartDefinitionRow µ¥ÀÌÅÍ·Î º¯È¯µÇ¾î ÀúÀåµÇ´Â ºÎºĞ
+	// FUnitDataì˜ PartIDê°€ FPartDefinitionRow ë°ì´í„°ë¡œ ë³€í™˜ë˜ì–´ ì €ì¥ë˜ëŠ” ë¶€ë¶„
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "UnitData|Parts")
-	TMap<EBodyPart,struct FUnitPartStatArrayWrapper> _partDatas; // _main_PartID°¡ º¯È¯µÈ µ¥ÀÌÅÍ
+	TMap<EBodyPart,struct FUnitPartStatArrayWrapper> _partDatas; // _main_PartIDê°€ ë³€í™˜ëœ ë°ì´í„°
 
-	// ±âº» »ı¼ºÀÚ
+	// ê¸°ë³¸ ìƒì„±ì
 	FProcessedUnitData()
 		: _name(FName())
 		, _defaultMovementSpeed(0.0f)
@@ -51,7 +51,7 @@ struct FProcessedUnitData
 		, _unitClass(nullptr)
 		, _desc(FText::GetEmpty())
 	{
-		// _resistData, _..._Part º¯¼öµéÀº ±âº» »ı¼ºÀÚ·Î ÀÚµ¿ ÃÊ±âÈ­µË´Ï´Ù.
+		// _resistData, _..._Part ë³€ìˆ˜ë“¤ì€ ê¸°ë³¸ ìƒì„±ìë¡œ ìë™ ì´ˆê¸°í™”ë©ë‹ˆë‹¤.
 	}
 };
 
@@ -68,11 +68,11 @@ struct FProcessedAbnormalityDefinitionData
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	FName _name;
 
-	//Áö¼Ó½Ã°£
+	//ì§€ì†ì‹œê°„
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float _stateDruration = 0.f;
 
-	//ºÎ¿©µÉ °¡ÁßÄ¡.
+	//ë¶€ì—¬ë  ê°€ì¤‘ì¹˜.
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float _stateWeight = 0.f;
 
@@ -116,7 +116,7 @@ public:
 	UPROPERTY(BlueprintReadWrite)
 	TMap<FName, FSelectedStratagemSet> AllPlayerStratagemSets;
 
-	//Àåºñ
+	//ì¥ë¹„
 	struct FGunData GetGunDataFromTable(int32 id);
 	TSubclassOf<class AGunBase> GetGunClassFromTable(int32 id);
 	class UTexture2D* GetGunPreviewFromTable(int32 id);
@@ -125,44 +125,44 @@ public:
 
 
 
-	//½ºÆ®¶óÅ¸Áª
+	//ìŠ¤íŠ¸ë¼íƒ€ì ¬
 	struct FStratagemSlot GetStratagemSlotFromTable(int32 id);
 	TSubclassOf<class AStratagem> GetStratagemClassFromTable(int32 id);
 	class UDataTable* GetStratagemTable() { return _stratagemTable; }
 
-	// ÀçÈ­
+	// ì¬í™”
 	void AddRewardCurrency(FPlayerCurrency reward);
 	FSampleBundle GetSavedSample();
 	FPlayerCurrency GetCurrentCurrency();
 
-	// ÀÓ¹« ¹× ¹Ì¼Ç
+	// ì„ë¬´ ë° ë¯¸ì…˜
 	class UOperationDataAsset* GetOperationDataAsset(FName operationID);
 	class UMissionDataAsset* GetMissionDataAsset(FName missionID);
 	void SetOperationAndMission(UOperationDataAsset* operation, UMissionDataAsset* mission);
 	void ApplyMissionResult(const FMissionResult& missionResult);
 
-	//À¯´Ö
+	//ìœ ë‹›
 	struct FUnitData GetUnitDataFromTable(int32 id);
 	TSubclassOf<class ACharacterBase> GetUnitClassFromTable(int32 id);
-	//½ºÅ×ÀÌÅÍ½º Á¤º¸ ¹İÈ¯¹Ş±â
+	//ìŠ¤í…Œì´í„°ìŠ¤ ì •ë³´ ë°˜í™˜ë°›ê¸°
 	const FProcessedUnitData* GetProcessedUnitData(TSubclassOf<class ACharacterBase> UnitID);
 
 	struct FUnitPartStatArrayWrapper GetPartDataFromTable(FName partID);
 	class UDataTable* GetUnitTable() { return _unitTable; }
 
-	//»óÅÂÀÌ»ó
+	//ìƒíƒœì´ìƒ
 	class UDataTable* GetAbnormalityTable() { return _abnormalityTable; }
 	struct FProcessedAbnormalityDefinitionData GetAbnormalDefinitionDataFromTable(FName partID);
 	const FProcessedAbnormalityDefinitionData* GetProcessedAbnormalityDefinitionData(EAbnormality state);
 	const struct FCDamageEvent* GetAbnormalDamageEventData(EAbnormality state);
 
-	// ¼¼ÀÌºê
+	// ì„¸ì´ë¸Œ
 	void LoadGame();
 	void SaveGame();
 	class UCSaveGame* GetCurrentSave() { return _curSaveGame; }
 	TArray<struct FOwnedItem>& GetPurchasedShopItems();
 
-	// »óÁ¡
+	// ìƒì 
 	bool IsShopItemPurchased(EShopType type, int32 id);
 	bool IsShopItemUnlockConditionMet(int32 condition);
 	bool CanAffordShopItem(FPlayerCurrency price);
@@ -172,7 +172,7 @@ public:
 	class UDataTable* GetShopItemTable() { return _shopItemTable; }
 	struct FPlayerCurrency GetShopItemPriceByID(EShopType type, int32 id);
 
-	// °æÇèÄ¡
+	// ê²½í—˜ì¹˜
 	void AddExperience(int32 amount, bool bSaveImmediately = true);
 	int32 GetExpToNextLevel(int32 curLevel);
 
@@ -189,7 +189,7 @@ protected:
 #if WITH_DEV_AUTOMATION_TESTS
 	friend class FAbnormalityLifecycleTest;
 #endif
-	//¹Ì¸® µ¥ÀÌÅÍµéÀ» Ä³½Ì
+	//ë¯¸ë¦¬ ë°ì´í„°ë“¤ì„ ìºì‹±
 	void CachingAbnormalityDataFromTable();
 	void CachingUnitDataFromTable();
 	void CachingOperationAndMissionData();

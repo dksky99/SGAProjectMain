@@ -47,7 +47,7 @@ protected:
 	class UImage* _CKey;
 
 	UPROPERTY()
-	TArray<UPreDeployEntryBase*> _equippedStgEntries; // ╪╠ец╣х ╫╨ф╝╤Се╦а╙ ©ёф╝╦╝
+	TArray<UPreDeployEntryBase*> _equippedStgEntries; // Л└═М┐²К░° Л┼╓М┼╦К²╪М┐─Л═╛ Л≈■М┼╦К╕╛
 
 	int32 _curSlotIndex = -1;
 

@@ -22,19 +22,19 @@ AGunBulletBase::AGunBulletBase()
 	PrimaryActorTick.bCanEverTick = true;
 
     _collisionComp = CreateDefaultSubobject<USphereComponent>(TEXT("SphereComp"));
-    _collisionComp->SetNotifyRigidBodyCollision(true); // OnHit ÀÌº¥Æ®¿¡ ÇÊ¿ä
+    _collisionComp->SetNotifyRigidBodyCollision(true); // OnHit ì´ë²¤íŠ¸ì— í•„ìš”
     _collisionComp->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
     //_collisionComp->SetCollisionResponseToAllChannels(ECR_Overlap);
     RootComponent = _collisionComp;
 
-    // ÀÌµ¿ ÄÄÆ÷³ÍÆ®
+    // ì´ë™ ì»´í¬ë„ŒíŠ¸
     _projectileMovement = CreateDefaultSubobject<UProjectileMovementComponent>(TEXT("ProjectileMovement"));
     _projectileMovement->InitialSpeed = _projectileData._initialSpeed * 100.f;
     _projectileMovement->MaxSpeed = _projectileData._initialSpeed * 100.f;
     _projectileMovement->bRotationFollowsVelocity = true;
     _projectileMovement->SetUpdatedComponent(_collisionComp);
 
-    // Æø¹ß ÄÄÆ÷³ÍÆ®
+    // í­ë°œ ì»´í¬ë„ŒíŠ¸
     _explosionComponent = CreateDefaultSubobject<UExplosionComponent>(TEXT("ExplosionComponent"));
 }
 
@@ -64,13 +64,13 @@ void AGunBulletBase::Tick(float DeltaTime)
     _moveDistance += FVector::Dist(curLoc, _prevLoc);
     _prevLoc = curLoc;
     
-    // ±âº» ¼Óµµ¿¡¼­ °¨¼Ó·® Àû¿ë   
+    // ê¸°ë³¸ ì†ë„ì—ì„œ ê°ì†ëŸ‰ ì ìš©   
 	float speedFalloffMultiplier = CalculateSpeedFalloffMultiplier(_moveDistance / 100.f);
 	float targetSpeed = _baseSpeed * speedFalloffMultiplier;
 	float curSpeed = _projectileMovement->Velocity.Size();
     //UE_LOG(LogTemp, Log, TEXT("CurSpeed: %f"), curSpeed);
 
-	if (curSpeed < 10.f)    // ¼Óµµ°¡ °ÅÀÇ 0¿¡ µµ´ŞÇßÀ¸¸é ÆÄ±«
+	if (curSpeed < 10.f)    // ì†ë„ê°€ ê±°ì˜ 0ì— ë„ë‹¬í–ˆìœ¼ë©´ íŒŒê´´
     {
         if (_projectileData._type == EGunProjectileType::Explosive && !_isExploded)
         {
@@ -93,16 +93,16 @@ void AGunBulletBase::OnBulletOverlap(UPrimitiveComponent* OverlappedComponent, A
     if (IsActorBeingDestroyed() || IsPendingKillPending())
         return;
 
-    if (_isExploded) // Æø¹ßÇß´Ù¸é OnHit ¹ß»ı ¾ÈÇÔ
+    if (_isExploded) // í­ë°œí–ˆë‹¤ë©´ OnHit ë°œìƒ ì•ˆí•¨
         return;
 
     if (OtherActor && OtherActor != this)
     {
         if (_hitComponents.Contains(OtherComp))
-            return; // °°Àº ºÎÀ§¸¦ µÎ ¹ø °ø°İÇÏÁö ¾ÊÀ½
+            return; // ê°™ì€ ë¶€ìœ„ë¥¼ ë‘ ë²ˆ ê³µê²©í•˜ì§€ ì•ŠìŒ
 
         if (OtherComp->GetCollisionProfileName() != FName(TEXT("HitBox")))
-            return; // È÷Æ®¹Ú½º Äİ¸®Àü¸¸ °ø°İ
+            return; // íˆíŠ¸ë°•ìŠ¤ ì½œë¦¬ì „ë§Œ ê³µê²©
 
         FCDamageEvent damageEvent;
         damageEvent.ColComp = OtherComp;
@@ -126,15 +126,15 @@ void AGunBulletBase::OnBulletOverlap(UPrimitiveComponent* OverlappedComponent, A
 
         UE_LOG(LogTemp, Log, TEXT("AV=%d"), armorValue);
 
-        // ¼Óµµ¿¡ ºñ·ÊÇÏ´Â ÃÖÁ¾ µ¥¹ÌÁö
+        // ì†ë„ì— ë¹„ë¡€í•˜ëŠ” ìµœì¢… ë°ë¯¸ì§€
         int32 finalBaseDamage = _projectileData._baseDamage
             * (_projectileMovement->Velocity.Size() / _baseSpeed); 
 		int32 finalDurabilityDamage = _projectileData._vsDurableDamage
 			* (_projectileMovement->Velocity.Size() / _baseSpeed);
 
-        FVector shotDirection = _projectileMovement->Velocity.GetSafeNormal(); // µ¥¹ÌÁö ¹æÇâ
+        FVector shotDirection = _projectileMovement->Velocity.GetSafeNormal(); // ë°ë¯¸ì§€ ë°©í–¥
 
-        // °ú°üÅëÀÌ°Å³ª µµÅºÀÌ ¾Æ´Ò °æ¿ì ÃÑ¾Ë Á¤Áö
+        // ê³¼ê´€í†µì´ê±°ë‚˜ ë„íƒ„ì´ ì•„ë‹ ê²½ìš° ì´ì•Œ ì •ì§€
         if (outcome != EHitOutcome::OverPenetrating && outcome != EHitOutcome::Ricochet)
         {
             _projectileMovement->StopMovementImmediately();
@@ -142,12 +142,12 @@ void AGunBulletBase::OnBulletOverlap(UPrimitiveComponent* OverlappedComponent, A
             _collisionComp->SetGenerateOverlapEvents(false);
         }
 
-		// Ä¿½ºÅÒ µ¥¹ÌÁö ÀÌº¥Æ® »ı¼º
-		// FPointDamageEvent ±â¹İ Á¤º¸ ¼¼ÆÃ
+		// ì»¤ìŠ¤í…€ ë°ë¯¸ì§€ ì´ë²¤íŠ¸ ìƒì„±
+		// FPointDamageEvent ê¸°ë°˜ ì •ë³´ ì„¸íŒ…
 		damageEvent.ShotDirection = shotDirection;
 
-		// ÀÏ¹İ ÇÇÇØ / ³»±¸ ÇÇÇØ¸¦ µ¿ÀÏ °ªÀ¸·Î µÎ¸é,
-		// StatComponent¿¡¼­ Durability ºñÀ²·Î ¼¯¾îµµ ÃÖÁ¾ Å©±â´Â À¯ÁöµË´Ï´Ù.
+		// ì¼ë°˜ í”¼í•´ / ë‚´êµ¬ í”¼í•´ë¥¼ ë™ì¼ ê°’ìœ¼ë¡œ ë‘ë©´,
+		// StatComponentì—ì„œ Durability ë¹„ìœ¨ë¡œ ì„ì–´ë„ ìµœì¢… í¬ê¸°ëŠ” ìœ ì§€ë©ë‹ˆë‹¤.
 		damageEvent.BaseDamage = finalBaseDamage;
 		damageEvent.DurabilityDamage = finalDurabilityDamage;
 		damageEvent.DemolitionDamage = _projectileData._demolitionDamage;
@@ -155,18 +155,18 @@ void AGunBulletBase::OnBulletOverlap(UPrimitiveComponent* OverlappedComponent, A
 		damageEvent.Stagger = _projectileData._stagger;
 		damageEvent.PushForce = _projectileData._pushForce;
 
-		damageEvent.IsExplosionDamage = false;     // ÃÑ¾ËÀº Æø¹ßÀÌ ¾Æ´Ô
+		damageEvent.IsExplosionDamage = false;     // ì´ì•Œì€ í­ë°œì´ ì•„ë‹˜
 		damageEvent.ColComp = OtherComp;
 
-		// µ¥¹ÌÁö Å¸ÀÔ: ³ªÁß¿¡ ÃÑ¾Ëº° UCDamageType BP¸¦ ¸¸µé¾î¼­ ¹Ù²ãÁÖ¼Åµµ µË´Ï´Ù.
+		// ë°ë¯¸ì§€ íƒ€ì…: ë‚˜ì¤‘ì— ì´ì•Œë³„ UCDamageType BPë¥¼ ë§Œë“¤ì–´ì„œ ë°”ê¿”ì£¼ì…”ë„ ë©ë‹ˆë‹¤.
 		damageEvent.DamageTypeClass = UCDamageType::StaticClass();
 
-		// ½ÇÁ¦ µ¥¹ÌÁö Àû¿ë
+		// ì‹¤ì œ ë°ë¯¸ì§€ ì ìš©
 		OtherActor->TakeDamage(
-            finalBaseDamage,             // DamageAmount (ÀÌº¥Æ®/·Î±×¿ë)
-			damageEvent,                 // Ä¿½ºÅÒ µ¥¹ÌÁö ÀÌº¥Æ®
-			GetInstigatorController(),   // °¡ÇØÀÚ ÄÁÆ®·Ñ·¯
-			this                         // µ¥¹ÌÁö ¹ß»ı ÁÖÃ¼ (ÃÑ¾Ë)
+            finalBaseDamage,             // DamageAmount (ì´ë²¤íŠ¸/ë¡œê·¸ìš©)
+			damageEvent,                 // ì»¤ìŠ¤í…€ ë°ë¯¸ì§€ ì´ë²¤íŠ¸
+			GetInstigatorController(),   // ê°€í•´ì ì»¨íŠ¸ë¡¤ëŸ¬
+			this                         // ë°ë¯¸ì§€ ë°œìƒ ì£¼ì²´ (ì´ì•Œ)
 		);
 
 		PlayImpactEffect(SweepResult);
@@ -176,7 +176,7 @@ void AGunBulletBase::OnBulletOverlap(UPrimitiveComponent* OverlappedComponent, A
         if (_bulletHitEvent.IsBound())
             _bulletHitEvent.Broadcast(outcome);
 
-        _hitComponents.Add(OtherComp); // °ø°İÇÑ ºÎÀ§ ÀúÀå -> Áßº¹ ¹æÁö
+        _hitComponents.Add(OtherComp); // ê³µê²©í•œ ë¶€ìœ„ ì €ì¥ -> ì¤‘ë³µ ë°©ì§€
 
         ProcessHitOutcome(outcome, damageEvent.HitInfo);
 
@@ -207,7 +207,7 @@ void AGunBulletBase::OnBulletHit(UPrimitiveComponent* HitComp, AActor* OtherActo
     const FVector ShotDirection = velocity.GetSafeNormal();
     if (OtherActor->IsA<AFactorySquadSpawner>())
     {
-        // ±¼ÀÇ Ç¥¸é ¸Ş½Ãµµ ÇÇ°İ ºÎÀ§·Î ³Ñ°Ü ±âÁ¸ Ã¶°Å ±âÁØÀ» Àû¿ëÇÑ´Ù.
+        // êµ´ì˜ í‘œë©´ ë©”ì‹œë„ í”¼ê²© ë¶€ìœ„ë¡œ ë„˜ê²¨ ê¸°ì¡´ ì² ê±° ê¸°ì¤€ì„ ì ìš©í•œë‹¤.
         FCDamageEvent DamageEvent(UCDamageType::StaticClass());
         DamageEvent.Damage = finalBaseDamage;
         DamageEvent.BaseDamage = finalBaseDamage;
@@ -248,20 +248,20 @@ void AGunBulletBase::Explode()
 
     //UGameplayStatics::ApplyRadialDamageWithFalloff(
     //    this,
-    //    _bulletData._explosionDamage,   // Áß½É Æø¹ß ÇÇÇØ
-    //    0.f,                            // ÃÖ¼Ò ÇÇÇØ
-    //    GetActorLocation(),             // Æø¹ß À§Ä¡
-    //    _bulletData._innerRadius,       // ÃÖ´ë ÇÇÇØ °Å¸®
-    //    _bulletData._outerRadius,       // ÃÖ¼Ò ÇÇÇØ °Å¸®
-    //    1.0f,                           // °Å¸®¿¡ ºñ·ÊÇÏ¿© ÇÇÇØ °¨¼Ò
+    //    _bulletData._explosionDamage,   // ì¤‘ì‹¬ í­ë°œ í”¼í•´
+    //    0.f,                            // ìµœì†Œ í”¼í•´
+    //    GetActorLocation(),             // í­ë°œ ìœ„ì¹˜
+    //    _bulletData._innerRadius,       // ìµœëŒ€ í”¼í•´ ê±°ë¦¬
+    //    _bulletData._outerRadius,       // ìµœì†Œ í”¼í•´ ê±°ë¦¬
+    //    1.0f,                           // ê±°ë¦¬ì— ë¹„ë¡€í•˜ì—¬ í”¼í•´ ê°ì†Œ
     //    UDamageType::StaticClass(),     
-    //    TArray<AActor*>(),              // ¹«½Ã ¾×ÅÍ ¸ñ·Ï
+    //    TArray<AActor*>(),              // ë¬´ì‹œ ì•¡í„° ëª©ë¡
     //    this,
     //    GetInstigatorController(),
     //    ECC_Visibility
     //);
 
-    //// µğ¹ö±ë¿ë
+    //// ë””ë²„ê¹…ìš©
     //FColor drawColor = FColor::Red;
     //DrawDebugSphere(GetWorld(), GetActorLocation(), _bulletData._innerRadius, 10, drawColor, false, 1.0f);
     //DrawDebugSphere(GetWorld(), GetActorLocation(), _bulletData._outerRadius, 10, drawColor, false, 1.0f);
@@ -271,27 +271,27 @@ float AGunBulletBase::CalculateSpeedFalloffMultiplier(float distance)
 {
     float falloff = 0.0f;
 
-    if (distance <= 25.f) // 25m±îÁö
+    if (distance <= 25.f) // 25mê¹Œì§€
     {
         float alpha = distance / 25.0f;
         falloff = FMath::Lerp(0.0f, _projectileData._falloff25, alpha);
     }
-    else if (distance <= 50.f) // 50m±îÁö
+    else if (distance <= 50.f) // 50mê¹Œì§€
     {
         float alpha = (distance - 25.0f) / 25.0f;
         falloff = FMath::Lerp(_projectileData._falloff25, _projectileData._falloff50, alpha);
     }
-    else if (distance <= 100.f) // 100m±îÁö
+    else if (distance <= 100.f) // 100mê¹Œì§€
     {
         float alpha = (distance - 50.0f) / 50.0f;
         falloff = FMath::Lerp(_projectileData._falloff50, _projectileData._falloff100, alpha);
     }
     else
     {
-        // 50~100m ±¸°£ÀÇ °¨¼Ó ±â¿ï±â
+        // 50~100m êµ¬ê°„ì˜ ê°ì† ê¸°ìš¸ê¸°
         float perMeterFalloff = (_projectileData._falloff100 - _projectileData._falloff50) / 50.0f;
 
-        // 100m ÀÌÈÄºÎÅÍ´Â 50~100m ±¸°£ÀÇ °¨¼Ó ±â¿ï±â »ç¿ë
+        // 100m ì´í›„ë¶€í„°ëŠ” 50~100m êµ¬ê°„ì˜ ê°ì† ê¸°ìš¸ê¸° ì‚¬ìš©
         float extraFalloff = perMeterFalloff * ((distance - 100.f));
         falloff = _projectileData._falloff100 + extraFalloff;
     }
@@ -300,27 +300,27 @@ float AGunBulletBase::CalculateSpeedFalloffMultiplier(float distance)
     return 1.0f - falloff;
 }
 
-// ÅºÈ¯ÀÌ Ãæµ¹ÇÑ ºÎÀ§ ±âÁØÀ¸·Î ¹æ¾î·ÂÀ» Á¶È¸ÇØ ¸íÁßÇÑ ºÎÀ§¿Í °üÅë °è»êÀÌ ÀÏÄ¡ÇÏµµ·Ï ÇÑ´Ù.
+// íƒ„í™˜ì´ ì¶©ëŒí•œ ë¶€ìœ„ ê¸°ì¤€ìœ¼ë¡œ ë°©ì–´ë ¥ì„ ì¡°íšŒí•´ ëª…ì¤‘í•œ ë¶€ìœ„ì™€ ê´€í†µ ê³„ì‚°ì´ ì¼ì¹˜í•˜ë„ë¡ í•œë‹¤.
 EHitOutcome AGunBulletBase::CalculateHitOutcome(int32 AV, const FHitResult& SweepResult, int32& AP)
 {
-    FVector incidentVec = (-_projectileMovement->Velocity).GetSafeNormal(); // ÀÔ»ç º¤ÅÍ
-    FVector normalVec = SweepResult.ImpactNormal.GetSafeNormal(); // ³ë¸» º¤ÅÍ
+    FVector incidentVec = (-_projectileMovement->Velocity).GetSafeNormal(); // ì…ì‚¬ ë²¡í„°
+    FVector normalVec = SweepResult.ImpactNormal.GetSafeNormal(); // ë…¸ë§ ë²¡í„°
     float cos = FMath::Clamp(FVector::DotProduct(incidentVec, normalVec), -1.f, 1.f);
-    float IncidenceDeg = FMath::RadiansToDegrees(FMath::Acos(cos)); // ÀÔ»ç°¢
+    float IncidenceDeg = FMath::RadiansToDegrees(FMath::Acos(cos)); // ì…ì‚¬ê°
 
-    // ÀÔ»ç°¢¿¡ µû¸¥ °üÅë·Â Á¤µµ
+    // ì…ì‚¬ê°ì— ë”°ë¥¸ ê´€í†µë ¥ ì •ë„
     FArmorPenetration armorPenetration = _projectileData._armorPenetration;
     if (IncidenceDeg < 25.f)            AP = armorPenetration._direct;   
     else if (IncidenceDeg < 60.f)       AP = armorPenetration._slightAngle;     
     else if (IncidenceDeg < 80.f)       AP = armorPenetration._largeAngle;    
     else                                AP = armorPenetration._extremeAngle;
 
-    AP -= _penetrationCount; // ÇÑ ¹ø °üÅëÇÒ ¶§¸¶´Ù °üÅë·Â °¨¼Ò
+    AP -= _penetrationCount; // í•œ ë²ˆ ê´€í†µí•  ë•Œë§ˆë‹¤ ê´€í†µë ¥ ê°ì†Œ
 
-    if (AP > AV + 1) return EHitOutcome::OverPenetrating; // 2´Ü°è ÀÌ»ó ¸¹À¸¸é °ú°üÅë
-    else if (AP > AV) return EHitOutcome::FullPenetrate; // 1´Ü°è ¸¹À¸¸é ¿ÏÀü °üÅë
-    else if (AP == AV) return EHitOutcome::Penetrate;   // °°À¸¸é °üÅë
-    else return EHitOutcome::Ricochet;                  // ÀûÀ¸¸é µµÅº
+    if (AP > AV + 1) return EHitOutcome::OverPenetrating; // 2ë‹¨ê³„ ì´ìƒ ë§ìœ¼ë©´ ê³¼ê´€í†µ
+    else if (AP > AV) return EHitOutcome::FullPenetrate; // 1ë‹¨ê³„ ë§ìœ¼ë©´ ì™„ì „ ê´€í†µ
+    else if (AP == AV) return EHitOutcome::Penetrate;   // ê°™ìœ¼ë©´ ê´€í†µ
+    else return EHitOutcome::Ricochet;                  // ì ìœ¼ë©´ ë„íƒ„
 }
 
 void AGunBulletBase::ProcessHitOutcome(EHitOutcome outcome, const FHitResult& SweepResult)
@@ -330,7 +330,7 @@ void AGunBulletBase::ProcessHitOutcome(EHitOutcome outcome, const FHitResult& Sw
     case EHitOutcome::OverPenetrating:
     {
         _penetrationCount++;
-        _baseSpeed *= (1.f - _projectileData._falloffPenetration); // ±âº» ¼Óµµ °¨¼Ò
+        _baseSpeed *= (1.f - _projectileData._falloffPenetration); // ê¸°ë³¸ ì†ë„ ê°ì†Œ
         FVector newVelocity = _projectileMovement->Velocity * (1.f - _projectileData._falloffPenetration);
         _projectileMovement->Velocity = newVelocity;
         _projectileMovement->MaxSpeed = newVelocity.Size();
@@ -348,7 +348,7 @@ void AGunBulletBase::ProcessHitOutcome(EHitOutcome outcome, const FHitResult& Sw
     {
         FVector vector = _projectileMovement->Velocity;
         FVector normalVec = SweepResult.ImpactNormal.GetSafeNormal();
-        FVector reflected = FMath::GetReflectionVector(vector, normalVec);  // ¹İ»ç°¢ °è»ê
+        FVector reflected = FMath::GetReflectionVector(vector, normalVec);  // ë°˜ì‚¬ê° ê³„ì‚°
         _projectileMovement->Velocity = reflected * 0.6f;
         _projectileMovement->UpdateComponentVelocity();
         break;

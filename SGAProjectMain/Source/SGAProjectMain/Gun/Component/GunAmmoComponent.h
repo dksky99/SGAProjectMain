@@ -34,7 +34,7 @@ public:
 
 	virtual bool CanReload();
 	virtual void Reload();
-	virtual void OnReloadSectionEnded(); // ÀåÀü ¸ùÅ¸ÁÖ ³¡³¯ ¶§¸¶´Ù È£Ãâ
+	virtual void OnReloadSectionEnded(); // ì¥ì „ ëª½íƒ€ì£¼ ëë‚  ë•Œë§ˆë‹¤ í˜¸ì¶œ
 	void OnReloadMontageEnded(class UAnimMontage* Montage, bool bInterrupted);
 	void CancelReload();
 	void FinishReload();
@@ -59,7 +59,7 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Gun")
 	EReloadType _reloadType = EReloadType::Magazine;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Gun")
-	bool _needAmmoBag = false; // ÀçÀåÀüÇÒ ¶§ °¡¹æÀÌ ÇÊ¿äÇÑÁö
+	bool _needAmmoBag = false; // ì¬ì¥ì „í•  ë•Œ ê°€ë°©ì´ í•„ìš”í•œì§€
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Gun")
 	EReloadStage _reloadStage = EReloadStage::Idle;
@@ -72,10 +72,10 @@ protected:
 
 	int32 _maxSpare;
 	int32 _curSpare;
-	int32 _refillSpareAmount; // ÅºÃ¢ º¸Ãæ·®
+	int32 _refillSpareAmount; // íƒ„ì°½ ë³´ì¶©ëŸ‰
 
 	UPROPERTY(VisibleAnywhere, Category = "Game/Gun")
-	bool _isChamberLoaded = false; // ¾à½Ç¿¡ ÅºÀÌ ³²¾Ò´ÂÁö
+	bool _isChamberLoaded = false; // ì•½ì‹¤ì— íƒ„ì´ ë‚¨ì•˜ëŠ”ì§€
 
 	
 };

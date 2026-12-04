@@ -72,7 +72,7 @@ void UShopWidgetBase::SetPlayerCurrencyDisplay(FPlayerCurrency currency)
 
 void UShopWidgetBase::OnSlotPicked(UShopSlotWidgetBase* slot)
 {
-	// ÀÌÀü¿¡ ¼±ÅÃµÈ ½½·ÔÀÌ ÀÖÀ¸¸é ¼±ÅÃ ÇØÁ¦
+	// ì´ì „ì— ì„ íƒëœ ìŠ¬ë¡¯ì´ ìžˆìœ¼ë©´ ì„ íƒ í•´ì œ
     if (_selectedSlot)
         _selectedSlot->SetSelected(false);
 
@@ -85,7 +85,7 @@ void UShopWidgetBase::OnSlotPicked(UShopSlotWidgetBase* slot)
         return;
     }
         
-	// »õ·Î ¼±ÅÃµÈ ½½·Ô ¼³Á¤
+	// ìƒˆë¡œ ì„ íƒëœ ìŠ¬ë¡¯ ì„¤ì •
     _selectedSlot = slot;
     _selectedItemID = slot->GetItemID();
     slot->SetSelected(true);
@@ -183,18 +183,18 @@ void UShopWidgetBase::PurchaseItem()
 
     if (success)
     {
-        // ±¸¸Å ¼º°ø ½Ã ½½·Ô »óÅÂ °»½Å
+        // êµ¬ë§¤ ì„±ê³µ ì‹œ ìŠ¬ë¡¯ ìƒíƒœ ê°±ì‹ 
         for (auto& slot : _shopSlots)
         {
 			shopType = slot->GetShopType();
             auto data = GI->GetShopItemByID(shopType, slot->GetItemID());
 			slot->InitializeSlot(data);
-			// ¼±ÅÃµÈ ½½·ÔÀÌ¸é ´Ù½Ã ¼±ÅÃ »óÅÂ·Î ¼³Á¤
+			// ì„ íƒëœ ìŠ¬ë¡¯ì´ë©´ ë‹¤ì‹œ ì„ íƒ ìƒíƒœë¡œ ì„¤ì •
             if (slot == _selectedSlot)
                 slot->SetSelected(true);
 			
 		}
-		// ÇÃ·¹ÀÌ¾î ÀçÈ­ Ç¥½Ã °»½Å
+		// í”Œë ˆì´ì–´ ìž¬í™” í‘œì‹œ ê°±ì‹ 
 		SetPlayerCurrencyDisplay(GI->GetCurrentCurrency());
     }
 }
@@ -205,7 +205,7 @@ void UShopWidgetBase::OnESC(const FInputActionValue& value)
     if (!PC) return;
 
     if (auto* subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))
-    { // IMC ±³Ã¼
+    { // IMC êµì²´
         subsystem->RemoveMappingContext(_widgetIMC);
         subsystem->AddMappingContext(_gameIMC, 0);
     }

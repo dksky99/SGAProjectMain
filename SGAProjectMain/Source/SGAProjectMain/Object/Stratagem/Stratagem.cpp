@@ -30,7 +30,7 @@ void AStratagem::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	// 1) ¾ÆÁ÷ ETA°¡ ÁØºñ ¾È µÆÀ¸¸é, ¸ùÅ¸ÁÖÀÇ ÇöÀç ¼½¼ÇÀÌ LoopÀÎÁö È®ÀÎ
+	// 1) ì•„ì§ ETAê°€ ì¤€ë¹„ ì•ˆ ëìœ¼ë©´, ëª½íƒ€ì£¼ì˜ í˜„ì¬ ì„¹ì…˜ì´ Loopì¸ì§€ í™•ì¸
 	if (!_isEtaReady && BeaconState >= EBeaconState::Anchored)
 	{
 		if (_animMontage && _mesh)
@@ -55,7 +55,7 @@ void AStratagem::Tick(float DeltaTime)
 
 		if (_impactRemain <= 0.0f)
 		{
-			// °ø°İÇü: Ã¹ Æø°İ±îÁö ³¡³µ°í, Æø°İ ±¸°£ ½Ã°£ÀÌ ³²¾Æ ÀÖ´Ù¸é ÇÑ ¹ø¸¸ ±³Ã¼
+			// ê³µê²©í˜•: ì²« í­ê²©ê¹Œì§€ ëë‚¬ê³ , í­ê²© êµ¬ê°„ ì‹œê°„ì´ ë‚¨ì•„ ìˆë‹¤ë©´ í•œ ë²ˆë§Œ êµì²´
 			if (_type == EStratagemType::Offensive && _bombardRemain > 0.0f)
 			{
 				_impactRemain = _bombardRemain;
@@ -63,7 +63,7 @@ void AStratagem::Tick(float DeltaTime)
 			}
 		}
 
-		// ³²Àº ½Ã°£ÀÌ ¿ÏÀüÈ÷ 0ÀÌ µÇ¸é Á¦°Å
+		// ë‚¨ì€ ì‹œê°„ì´ ì™„ì „íˆ 0ì´ ë˜ë©´ ì œê±°
 		if (_impactRemain <= 0.0f && BeaconState == EBeaconState::Deployed)
 		{
 			DestroySelf();
@@ -171,7 +171,7 @@ void AStratagem::ShowEtaAtScreenPosition(const FVector2D& screenPosition, int32 
 	{
 		if (!_etaWidgetClass)
 		{
-			// Å¬·¡½º°¡ ¼¼ÆÃµÇÁö ¾Ê¾Ò´Ù¸é ¾Æ¹«°Íµµ ÇÏÁö ¾ÊÀ½
+			// í´ë˜ìŠ¤ê°€ ì„¸íŒ…ë˜ì§€ ì•Šì•˜ë‹¤ë©´ ì•„ë¬´ê²ƒë„ í•˜ì§€ ì•ŠìŒ
 			return;
 		}
 
@@ -208,20 +208,20 @@ bool AStratagem::IsSurfaceAttachable(const FHitResult& Hit) const
 
 float AStratagem::ComputeNonAttackTotalLifetime(const FVector& targetLocation) const
 {
-	// µå¶øÆ÷µå ½ºÆù À§Ä¡: Å¸±ê À§Ä¡ À§·Î _dropHeight ¸¸Å­
+	// ë“œëí¬ë“œ ìŠ¤í° ìœ„ì¹˜: íƒ€ê¹ƒ ìœ„ì¹˜ ìœ„ë¡œ _dropHeight ë§Œí¼
 	const FVector spawnLocation = targetLocation + FVector(0.0f, 0.0f, _dropHeight);
 
 	const float speed = FMath::Max(_dropSpeed, 1.0f);
 	const float distance = FVector::Dist(spawnLocation, targetLocation);
 	const float travelTime = distance / speed;
 
-	// ºÎÂø ½ÃÁ¡ ±âÁØ: _deployDelay ´ë±â + travelTime ³«ÇÏ
+	// ë¶€ì°© ì‹œì  ê¸°ì¤€: _deployDelay ëŒ€ê¸° + travelTime ë‚™í•˜
 	return FMath::Max(0.f, _deployDelay) + travelTime;
 }
 
 bool AStratagem::SpawnNonAttackDropPod(const FVector& targetLocation, const FActorSpawnParameters& sp)
 {
-	// ºñ°ø°İÇü: ½ÅÈ£±â ¹Ù·Î À§¿¡¼­ ¶³¾î¶ß¸²
+	// ë¹„ê³µê²©í˜•: ì‹ í˜¸ê¸° ë°”ë¡œ ìœ„ì—ì„œ ë–¨ì–´ëœ¨ë¦¼
 	const FVector spawnLocation = targetLocation + FVector(0.0f, 0.0f, _dropHeight);
 
 	const FVector direction = (targetLocation - spawnLocation).GetSafeNormal();
@@ -245,43 +245,43 @@ void AStratagem::SetupOffensiveStratagem(const FVector& targetLocation, const FA
 	const FVector spawnLocation = targetLocation;
 	const FRotator spawnRotation = FRotator::ZeroRotator;
 
-	// ÀÏ´Ü ¾×ÅÍ·Î ½ºÆù
+	// ì¼ë‹¨ ì•¡í„°ë¡œ ìŠ¤í°
 	AActor* spawned = GetWorld()->SpawnActor<AActor>(_objectToSpawn, spawnLocation, spawnRotation, sp);
 	if (!spawned)
 	{
 		return;
 	}
 
-	// ¸ÕÀú ±Ëµµ Æø°İ ÄÁÆ®·Ñ·¯ÀÎÁö È®ÀÎ
+	// ë¨¼ì € ê¶¤ë„ í­ê²© ì»¨íŠ¸ë¡¤ëŸ¬ì¸ì§€ í™•ì¸
 	if (ABombardmentController* bc = Cast<ABombardmentController>(spawned))
 	{
-		// _deployDelay ÈÄ Æø°İ ½ÃÀÛ
+		// _deployDelay í›„ í­ê²© ì‹œì‘
         const auto* GameMode = GetWorld()->GetAuthGameMode<AMainGameMode>();
         bc->InitializeBombardment(_deployDelay, GameMode ? GameMode->GetSuperDestroyer() : nullptr);
 
 		const float firstImpactDelay = bc->GetEstimatedFirstImpactDelay();
 		const float bombardDuration = bc->GetEstimatedBombardDuration();
 
-		// 1´Ü°è: Ã¹ Æø°İ±îÁö
+		// 1ë‹¨ê³„: ì²« í­ê²©ê¹Œì§€
 		_impactRemain = firstImpactDelay;
 
-		// 2´Ü°è: Æø°İ ±¸°£
+		// 2ë‹¨ê³„: í­ê²© êµ¬ê°„
 		_bombardRemain = bombardDuration;
 
 		return;
 	}
 
-	// ±Ëµµ Æø°İÀÌ ¾Æ´Ï¶ó¸é, ÀÌ±Û ÄÁÆ®·Ñ·¯ÀÎÁö È®ÀÎ
+	// ê¶¤ë„ í­ê²©ì´ ì•„ë‹ˆë¼ë©´, ì´ê¸€ ì»¨íŠ¸ë¡¤ëŸ¬ì¸ì§€ í™•ì¸
 	if (AEagleStrikeController* ec = Cast<AEagleStrikeController>(spawned))
 	{
-		// ÀÌ±Û °ø°İ ÃÊ±âÈ­
+		// ì´ê¸€ ê³µê²© ì´ˆê¸°í™”
 		ec->InitializeStrike(_deployDelay);
 
-		// Ã¹ ÆøÅº ETA
+		// ì²« í­íƒ„ ETA
 		const float firstImpactDelay = ec->ComputeEtaToFirstImpact();
 
 		_impactRemain = firstImpactDelay;
-		_bombardRemain = 0.0f; // ÀÌ±ÛÀº "Áö¼Ó Æø°İ ½Ã°£" °³³äÀÌ º°µµ·Î ¾øÀ¸¸é 0.0f
+		_bombardRemain = 0.0f; // ì´ê¸€ì€ "ì§€ì† í­ê²© ì‹œê°„" ê°œë…ì´ ë³„ë„ë¡œ ì—†ìœ¼ë©´ 0.0f
 
 		return;
 	}

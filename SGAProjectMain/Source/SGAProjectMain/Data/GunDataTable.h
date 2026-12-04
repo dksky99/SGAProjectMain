@@ -94,7 +94,7 @@ struct FShotgunData
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	int32 _pelletCount = 1;
 
-	// Æç·¿ ºĞ»ê Á¤µµ
+	// í ë › ë¶„ì‚° ì •ë„
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float _horizontalSpread = 0.f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
@@ -110,81 +110,81 @@ struct FGunData : public FTableRowBase
 	FText _name = FText::FromString(TEXT("gun"));
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	EGunGripType _gripType = EGunGripType::TwoHanded; // ÇÑ¼Õ È¤Àº µÎ¼Õ
+	EGunGripType _gripType = EGunGripType::TwoHanded; // í•œì† í˜¹ì€ ë‘ì†
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	EGunSlotType _slotType = EGunSlotType::Primary; // ¾î´À ½½·Ô¿¡ ÀåÂøµÇ´ÂÁö
+	EGunSlotType _slotType = EGunSlotType::Primary; // ì–´ëŠ ìŠ¬ë¡¯ì— ì¥ì°©ë˜ëŠ”ì§€
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	EGunCategory _category = EGunCategory::AssaultRifle; // ÃÑÀÇ Á¾·ù
+	EGunCategory _category = EGunCategory::AssaultRifle; // ì´ì˜ ì¢…ë¥˜
 
 
-	// µ¥¹ÌÁö ¿ä¼Ò
+	// ë°ë¯¸ì§€ ìš”ì†Œ
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TSubclassOf<class UGunDamageComponent> _damageComponentClass;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	float _baseDamage = 80.0f; // ±âº» µ¥¹ÌÁö
+	float _baseDamage = 80.0f; // ê¸°ë³¸ ë°ë¯¸ì§€
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	float _vsDurableDamage = 15.0f; // ³»±¸ µ¥¹ÌÁö
+	float _vsDurableDamage = 15.0f; // ë‚´êµ¬ ë°ë¯¸ì§€
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	EPenetrateTrait _penetrateTrait = EPenetrateTrait::Light; // °üÅë·Â
+	EPenetrateTrait _penetrateTrait = EPenetrateTrait::Light; // ê´€í†µë ¥
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	FShotgunData _shotgunData;		// ¼¦°Ç¿¡ ÇÊ¿äÇÑ µ¥ÀÌÅÍ
+	FShotgunData _shotgunData;		// ìƒ·ê±´ì— í•„ìš”í•œ ë°ì´í„°
 
-	// ÃÑ¾Ë
+	// ì´ì•Œ
 	/*UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TSubclassOf<class AGunBulletBase> _projectileClass;*/
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	class UGunProjectileDataAsset* _projectileDataAsset = nullptr;
 
-	// ¹ß»ç °£°İ
+	// ë°œì‚¬ ê°„ê²©
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float _fireInterval = 60.0f / 640.0f;
 
 
-	// ÀçÀåÀü ¿ä¼Ò
+	// ì¬ì¥ì „ ìš”ì†Œ
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TSubclassOf<class UGunAmmoComponent> _ammoComponentClass;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	EReloadType _reloadType = EReloadType::Magazine;	// ÀçÀåÀü ¹æ½Ä
+	EReloadType _reloadType = EReloadType::Magazine;	// ì¬ì¥ì „ ë°©ì‹
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	bool _needAmmoBag = false;	// ÀçÀåÀüÇÒ ¶§ °¡¹æÀÌ ÇÊ¿äÇÑÁö
+	bool _needAmmoBag = false;	// ì¬ì¥ì „í•  ë•Œ ê°€ë°©ì´ í•„ìš”í•œì§€
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	bool _isStationaryReload = false; // ÀçÀåÀü ½Ã Á¤ÁöÇØ¾ß ÇÏ´ÂÁö
+	bool _isStationaryReload = false; // ì¬ì¥ì „ ì‹œ ì •ì§€í•´ì•¼ í•˜ëŠ”ì§€
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	int32 _maxAmmo = 45;		// Åº¾à
+	int32 _maxAmmo = 45;		// íƒ„ì•½
 							
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	int32 _initialSpare = 6;	// ÃÊ±â ÅºÃ¢ È¤Àº ¿©ºĞÀÇ Åº¾à
+	int32 _initialSpare = 6;	// ì´ˆê¸° íƒ„ì°½ í˜¹ì€ ì—¬ë¶„ì˜ íƒ„ì•½
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	int32 _maxSpare = 8;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	int32 _refillAmount = 4;
 
-	// ÀÎÃ¼°øÇĞ¼º
+	// ì¸ì²´ê³µí•™ì„±
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Handling", meta = (ClampMin = "0", ClampMax = "100"))
 	float Ergonomics = 50.f;
 
 
-	// ¹İµ¿
+	// ë°˜ë™
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float _recoil = 14.f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	float _verticalRecoil = 5.f;        // ¼öÁ÷ ¹İµ¿
+	float _verticalRecoil = 5.f;        // ìˆ˜ì§ ë°˜ë™
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	float _horizontalRecoil = 6.f;      // ¼öÆò ¹İµ¿
+	float _horizontalRecoil = 6.f;      // ìˆ˜í‰ ë°˜ë™
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	float _shakeAmount = 4.f;           // ÅºÆÛÁü
+	float _shakeAmount = 4.f;           // íƒ„í¼ì§
 
 
-	// °Å¸®¿¡ µû¸¥ µ¥¹ÌÁö °¨¼Ò·®
+	// ê±°ë¦¬ì— ë”°ë¥¸ ë°ë¯¸ì§€ ê°ì†ŒëŸ‰
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float _falloff25 = 0.04f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
@@ -192,17 +192,17 @@ struct FGunData : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float _falloff100 = 0.133f;
 
-	// ¹ß»ç ¸ğµå °ü·Ã ¿ä¼Ò
+	// ë°œì‚¬ ëª¨ë“œ ê´€ë ¨ ìš”ì†Œ
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TSubclassOf<class UGunFireComponent> _fireComponentClass;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TArray<EFireMode> _fireModes = { EFireMode::FireAuto };
 
-	// ºÎÂø¹°
+	// ë¶€ì°©ë¬¼
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TArray<TSubclassOf<class UGunAttachmentComponent>> _attachmentComponentClasses;
 
-	// Å¬·¡½º³ª ºí·çÇÁ¸°Æ® ÁöÁ¤
+	// í´ë˜ìŠ¤ë‚˜ ë¸”ë£¨í”„ë¦°íŠ¸ ì§€ì •
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TSubclassOf<class AGunBase> _gunClass;
 

@@ -53,7 +53,7 @@ void APlanetOperationSite::BeginPlay()
 		const auto missions = _operationData->GetMissions();
         const int32 missionCount = missions.Num();
 
-        // ÃÖ´ë 3°³ Á¦ÇÑ
+        // ìµœëŒ€ 3ê°œ ì œí•œ
         _bUseA = missionCount >= 1;
         _bUseB = missionCount >= 2;
         _bUseC = missionCount >= 3;
@@ -68,7 +68,7 @@ void APlanetOperationSite::BeginPlay()
                 }
 			};
 
-        // ¹Ì¼Ç µ¥ÀÌÅÍ Çª½Ã
+        // ë¯¸ì…˜ ë°ì´í„° í‘¸ì‹œ
         if (_bUseA && missions.IsValidIndex(0))
             InitIcon(_iconA, missions[0], 0);
         if (_bUseB && missions.IsValidIndex(1))
@@ -89,7 +89,7 @@ void APlanetOperationSite::Tick(float DeltaTime)
 
 void APlanetOperationSite::ChangeToFocusMode()
 {
-    // ¸ÞÀÎ¾ÆÀÌÄÜ Ãæµ¹ ºñÈ°¼ºÈ­
+    // ë©”ì¸ì•„ì´ì½˜ ì¶©ëŒ ë¹„í™œì„±í™”
     if (auto icon = _mainIcon->GetChildActor())
     {
         icon->SetActorHiddenInGame(true);
@@ -102,7 +102,7 @@ void APlanetOperationSite::ChangeToFocusMode()
 
 void APlanetOperationSite::ChangeToBrowseMode()
 {
-    // ¸ÞÀÎ¾ÆÀÌÄÜ Ãæµ¹ È°¼ºÈ­
+    // ë©”ì¸ì•„ì´ì½˜ ì¶©ëŒ í™œì„±í™”
     if (auto icon = _mainIcon->GetChildActor())
     {
         icon->SetActorHiddenInGame(false);

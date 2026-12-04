@@ -42,7 +42,7 @@ bool UBehaviorControlComponent::CheckUnitType(EUnitState InType)
 	return  GetCurUnitType() == InType;
 }
 
-// »óÀ§ °æ°è »óÅÂ¸¦ Pawn¿¡ Àû¿ëÇÏ´Â °æ·Î¿¡¼­ °¨Áö °»½Åµµ ÀÏ¾î³ª¹Ç·Î ºí·¢º¸µå¿Í »óÅÂ ÁøÀÔÀÌ ÇÔ²² ¿òÁ÷ÀÎ´Ù.
+// ìƒìœ„ ê²½ê³„ ìƒíƒœë¥¼ Pawnì— ì ìš©í•˜ëŠ” ê²½ë¡œì—ì„œ ê°ì§€ ê°±ì‹ ë„ ì¼ì–´ë‚˜ë¯€ë¡œ ë¸”ë™ë³´ë“œì™€ ìƒíƒœ ì§„ì…ì´ í•¨ê»˜ ì›€ì§ì¸ë‹¤.
 void UBehaviorControlComponent::ChangeUnitType(EUnitState InType)
 {
     if (_ownerPawn && _ownerController && _ownerController->GetBlackboardComponent())
@@ -60,8 +60,8 @@ bool UBehaviorControlComponent::CheckBattleType(EBattleState InType)
 
 void UBehaviorControlComponent::ChangeBattleType(EBattleState InType)
 {
-	EBattleState type = GetCurBattleType(); // Çàµ¿ÀüÈ¯½Ã Ãß°¡ ÀÌº¥Æ®°¡ ÀÖ´Â °æ¿ì ´ëºñ
-	_ownerController->GetBlackboardComponent()->SetValueAsEnum(_battleStateKey, (uint8)InType); // ºí·¢º¸µå¿¡ Å°¿Í °ª ³Ö±â
+	EBattleState type = GetCurBattleType(); // í–‰ë™ì „í™˜ì‹œ ì¶”ê°€ ì´ë²¤íŠ¸ê°€ ìˆëŠ” ê²½ìš° ëŒ€ë¹„
+	_ownerController->GetBlackboardComponent()->SetValueAsEnum(_battleStateKey, (uint8)InType); // ë¸”ë™ë³´ë“œì— í‚¤ì™€ ê°’ ë„£ê¸°
 }
 
 EUnitState UBehaviorControlComponent::GetCurUnitType()

@@ -76,7 +76,7 @@ void ADropPod::ApplyDescentImpact(AActor* Actor, UPrimitiveComponent* Component,
         return;
     }
 
-    // ÇÑ ¹øÀÇ ³«ÇÏ¿¡¼­ Ä¸½¶°ú ºÎÀ§ È÷Æ®¹Ú½º ¶Ç´Â ¿©·¯ ÄÄÆ÷³ÍÆ®°¡ °ãÃÄµµ ÇÑ ¹ø¸¸ ÇÇÇØ¸¦ ÁØ´Ù.
+    // í•œ ë²ˆì˜ ë‚™í•˜ì—ì„œ ìº¡ìŠê³¼ ë¶€ìœ„ íˆíŠ¸ë°•ìŠ¤ ë˜ëŠ” ì—¬ëŸ¬ ì»´í¬ë„ŒíŠ¸ê°€ ê²¹ì³ë„ í•œ ë²ˆë§Œ í”¼í•´ë¥¼ ì¤€ë‹¤.
     bool bAlreadyDamaged = false;
     DamagedActors.Add(TWeakObjectPtr<AActor>(Actor), &bAlreadyDamaged);
     if (bAlreadyDamaged)
@@ -119,7 +119,7 @@ bool ADropPod::IsLandableSurface(const AActor* OtherActor, const UPrimitiveCompo
         return false;
     }
 
-    // ¾ß¿Ü´Â Landscape Ãæµ¹À» ¹Ù´ÚÀ¸·Î »ç¿ëÇÑ´Ù. ÀÎ°ø Âø·úÀåÀº ÅÂ±×·Î ¸í½ÃÇÑ´Ù.
+    // ì•¼ì™¸ëŠ” Landscape ì¶©ëŒì„ ë°”ë‹¥ìœ¼ë¡œ ì‚¬ìš©í•œë‹¤. ì¸ê³µ ì°©ë¥™ì¥ì€ íƒœê·¸ë¡œ ëª…ì‹œí•œë‹¤.
     const FName LandingTag(TEXT("HellpodLandingSurface"));
     return OtherComp->IsA<ULandscapeHeightfieldCollisionComponent>()
         || OtherComp->ComponentHasTag(LandingTag) || OtherActor->ActorHasTag(LandingTag);
@@ -135,13 +135,13 @@ void ADropPod::LaunchOverlappedActors(const FVector& hitPoint)
 	FCollisionQueryParams params;
 	params.AddIgnoredActor(this);
 
-	// ÀÌ¹Ì Æ¨°Ü³½ ¾×ÅÍ ÀúÀå¿ë
+	// ì´ë¯¸ íŠ•ê²¨ë‚¸ ì•¡í„° ì €ì¥ìš©
 	TSet<AActor*> ejectedActors;
 
-	// ÇïÆ÷µå ÀüÃ¼ ³ôÀÌ °è»ê (cm ´ÜÀ§)
+	// í—¬í¬ë“œ ì „ì²´ ë†’ì´ ê³„ì‚° (cm ë‹¨ìœ„)
 	float hellpodHeight = extent.Z * 2.0f;
-	constexpr float g = 980.f;  // Áß·Â °¡¼Óµµ(cm/s©÷)
-	// ÇïÆ÷µå ³ôÀÌ¿¡ µµ´ŞÇÏ±â À§ÇÑ ÃÖ¼Ò ÃÊ±â¼Óµµ
+	constexpr float g = 980.f;  // ì¤‘ë ¥ ê°€ì†ë„(cm/sÂ²)
+	// í—¬í¬ë“œ ë†’ì´ì— ë„ë‹¬í•˜ê¸° ìœ„í•œ ìµœì†Œ ì´ˆê¸°ì†ë„
 	float minVelocity = FMath::Sqrt(2.f * g * hellpodHeight);
 
 	ECollisionChannel channelsToCheck[] = { ECC_Pawn, ECC_PhysicsBody };
@@ -157,22 +157,22 @@ void ADropPod::LaunchOverlappedActors(const FVector& hitPoint)
 				UPrimitiveComponent* primComp = Cast<UPrimitiveComponent>(result.Component.Get());
 				if (!primComp) continue;
 
-				// ÀÌ¹Ì Ã³¸®ÇÑ ¾×ÅÍ´Â ½ºÅµ
+				// ì´ë¯¸ ì²˜ë¦¬í•œ ì•¡í„°ëŠ” ìŠ¤í‚µ
 				if (ejectedActors.Contains(overlappedActor))
 					continue;
 
-				// ¦¡¦¡ Ä³¸¯ÅÍ Ã³¸®: È÷Æ®¹Ú½º ÄÄÆ÷³ÍÆ®ÀÎÁö È®ÀÎ ¦¡¦¡
+				// â”€â”€ ìºë¦­í„° ì²˜ë¦¬: íˆíŠ¸ë°•ìŠ¤ ì»´í¬ë„ŒíŠ¸ì¸ì§€ í™•ì¸ â”€â”€
 				if (ACharacter* character = Cast<ACharacter>(overlappedActor))
 				{
 					const bool bIsHitBoxProfile = (primComp->GetCollisionProfileName() == FName(TEXT("HitBox")));
 
-					// È÷Æ®¹Ú½º°¡ ¾Æ´Ï¸é Ä³¸¯ÅÍ´Â Æ¨±âÁö ¾ÊÀ½
+					// íˆíŠ¸ë°•ìŠ¤ê°€ ì•„ë‹ˆë©´ ìºë¦­í„°ëŠ” íŠ•ê¸°ì§€ ì•ŠìŒ
 					if (!(bIsHitBoxProfile)) continue;
 
-					// Áßº¹ ¹æÁö ¸¶Å·
+					// ì¤‘ë³µ ë°©ì§€ ë§ˆí‚¹
 					ejectedActors.Add(overlappedActor);
 
-					// ±âÁ¸ Áú·®¿ª¼ö ¹æ½Ä ¼Óµµ + ÃÖ¼Ò º¸Àå ¼Óµµ
+					// ê¸°ì¡´ ì§ˆëŸ‰ì—­ìˆ˜ ë°©ì‹ ì†ë„ + ìµœì†Œ ë³´ì¥ ì†ë„
 					const float mass = FMath::Max(primComp->GetMass(), 1.0f);
 					float rawVelocity = 800.0f / mass;
 					float finalVelocityZ = FMath::Max(rawVelocity, minVelocity);
@@ -181,7 +181,7 @@ void ADropPod::LaunchOverlappedActors(const FVector& hitPoint)
 					continue;
 				}
 
-				// ¦¡¦¡ ¹°¸® ¿ÀºêÁ§Æ®(¾ÆÀÌÅÛ) Æ¨±è ¦¡¦¡
+				// â”€â”€ ë¬¼ë¦¬ ì˜¤ë¸Œì íŠ¸(ì•„ì´í…œ) íŠ•ê¹€ â”€â”€
 				if (primComp->IsSimulatingPhysics())
 				{
 					ejectedActors.Add(overlappedActor);
@@ -209,7 +209,7 @@ void ADropPod::SpawnInternalActor(const FVector& SpawnLocation)
 	spawnParams.Instigator = GetInstigator();
 	spawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
-	// ÇïÆ÷µå¸é: ³ôÀÌ¸¸Å­ ¾Æ·¡¿¡¼­ ½ºÆù ÁØºñ
+	// í—¬í¬ë“œë©´: ë†’ì´ë§Œí¼ ì•„ë˜ì—ì„œ ìŠ¤í° ì¤€ë¹„
 	if (_dropPodToSpawn->IsChildOf(AHellPodBase::StaticClass()))
 	{
 		float hellHeight = 0.0f;
@@ -221,12 +221,12 @@ void ADropPod::SpawnInternalActor(const FVector& SpawnLocation)
 			}
 		}
 		if (hellHeight <= 0.0f)
-			hellHeight = 200.0f;  // ¾ÈÀü°ª
+			hellHeight = 200.0f;  // ì•ˆì „ê°’
 
-		// ¾Æ·¡·Î ³»¸° ½ÃÀÛ À§Ä¡ °è»ê
+		// ì•„ë˜ë¡œ ë‚´ë¦° ì‹œì‘ ìœ„ì¹˜ ê³„ì‚°
 		const FVector startBelow = SpawnLocation - FVector::UpVector * hellHeight;
 
-		// Äİ¸®Àü ²ô°í ¾Æ·¡¿¡¼­ ½ºÆù
+		// ì½œë¦¬ì „ ë„ê³  ì•„ë˜ì—ì„œ ìŠ¤í°
 		AActor* spawned = GetWorld()->SpawnActorDeferred<AActor>(
 			_dropPodToSpawn,
 			FTransform(GetActorRotation(), startBelow),
@@ -240,7 +240,7 @@ void ADropPod::SpawnInternalActor(const FVector& SpawnLocation)
 
 		if (UPrimitiveComponent* rootPrim = Cast<UPrimitiveComponent>(spawned->GetRootComponent()))
 		{
-			rootPrim->SetCollisionEnabled(ECollisionEnabled::NoCollision);  // ¹Ù´Ú°ú Ãæµ¹ ¹æÁö
+			rootPrim->SetCollisionEnabled(ECollisionEnabled::NoCollision);  // ë°”ë‹¥ê³¼ ì¶©ëŒ ë°©ì§€
 		}
 
 		UGameplayStatics::FinishSpawningActor(spawned, spawned->GetActorTransform());
@@ -248,7 +248,7 @@ void ADropPod::SpawnInternalActor(const FVector& SpawnLocation)
 		return; 
 	}
 
-	// ÇïÆ÷µå°¡ ¾Æ´Ï¸é ¿ø·¡ À§Ä¡¿¡ ¹Ù·Î ½ºÆù
+	// í—¬í¬ë“œê°€ ì•„ë‹ˆë©´ ì›ë˜ ìœ„ì¹˜ì— ë°”ë¡œ ìŠ¤í°
 	GetWorld()->SpawnActor<AActor>(_dropPodToSpawn, SpawnLocation, GetActorRotation(), spawnParams);
 }
 
@@ -259,7 +259,7 @@ void ADropPod::HandleGroundLanding(const FVector& hitPoint)
         return;
     }
     _isGrounded = true;
-	// Æ÷µå¸¦ ÂøÁö ÁöÁ¡À¸·Î ÀÌµ¿ (È¸ÀüÀº ±×´ë·Î: ¼öÁ÷ À¯Áö)
+	// í¬ë“œë¥¼ ì°©ì§€ ì§€ì ìœ¼ë¡œ ì´ë™ (íšŒì „ì€ ê·¸ëŒ€ë¡œ: ìˆ˜ì§ ìœ ì§€)
 	_projectile->StopMovementImmediately();
 	_projectile->SetComponentTickEnabled(false);
 	SetActorLocation(hitPoint, false);
@@ -273,5 +273,5 @@ void ADropPod::HandleGroundLanding(const FVector& hitPoint)
 
 void ADropPod::DestroySelf()
 {
-	SetLifeSpan(1.0f); // ÀÚ±â ÀÚ½ÅÀ» 1ÃÊµÚ¿¡ Áö¿î´Ù
+	SetLifeSpan(1.0f); // ìê¸° ìì‹ ì„ 1ì´ˆë’¤ì— ì§€ìš´ë‹¤
 }

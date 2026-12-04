@@ -14,7 +14,7 @@ AEaglePlane::AEaglePlane()
 
 	_bombSocketName = TEXT("Bomb_Socket");
 
-	// ±âº» »óÅÂ: ¾È º¸ÀÌ°í, Ãæµ¹ ¾øÀ½
+	// ê¸°ë³¸ ìƒíƒœ: ì•ˆ ë³´ì´ê³ , ì¶©ëŒ ì—†ìŒ
 	SetActorHiddenInGame(true);
 
 	_meshComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -44,14 +44,14 @@ void AEaglePlane::Tick(float DeltaTime)
 
 	_elapsedTime += DeltaTime;
 
-	// 0.0f ~ 1.0f »çÀÌ Á¤±ÔÈ­ ÁøÇàµµ
+	// 0.0f ~ 1.0f ì‚¬ì´ ì •ê·œí™” ì§„í–‰ë„
 	const float t = FMath::Clamp(_elapsedTime / _totalRunDuration, 0.0f, 1.0f);
 
-	// °æ·Î »ó À§Ä¡ °è»ê
+	// ê²½ë¡œ ìƒ ìœ„ì¹˜ ê³„ì‚°
 	const FVector newLocation = GetPositionAtNormalizedT(t);
 	SetActorLocation(newLocation);
 
-	// ÀÌµ¿ ¹æÇâÀ¸·Î È¸Àü Á¤·Ä
+	// ì´ë™ ë°©í–¥ìœ¼ë¡œ íšŒì „ ì •ë ¬
 	const float nextT = FMath::Clamp(t + 0.01f, 0.0f, 1.0f);
 	const FVector nextLocation = GetPositionAtNormalizedT(nextT);
 	const FVector forward = (nextLocation - newLocation).GetSafeNormal();
@@ -62,7 +62,7 @@ void AEaglePlane::Tick(float DeltaTime)
 		SetActorRotation(newRotation);
 	}
 
-	// ºñÇà Á¾·á
+	// ë¹„í–‰ ì¢…ë£Œ
 	if (t >= 1.0f)
 	{
 		_isActive = false;
@@ -84,7 +84,7 @@ void AEaglePlane::InitializeFlight(const FVector& targetLocation, const FVector&
 	_totalRunDuration = FMath::Max(_totalRunDuration, 0.01f);
 	_elapsedTime = 0.0f;
 
-	// °æ·Î ±âÁØÁ¡ °è»ê
+	// ê²½ë¡œ ê¸°ì¤€ì  ê³„ì‚°
 	const float targetZ = _targetLocation.Z;
 	const float centerZ = targetZ + _dropAltitude;
 
@@ -102,11 +102,11 @@ void AEaglePlane::InitializeFlight(const FVector& targetLocation, const FVector&
 	_centerLocation = FVector(_targetLocation.X, _targetLocation.Y, centerZ);
 	_exitLocation = FVector(exitXY.X, exitXY.Y, centerZ + _extraHeight);
 
-	// ½ÃÀÛ À§Ä¡·Î ¼¼ÆÃ
+	// ì‹œì‘ ìœ„ì¹˜ë¡œ ì„¸íŒ…
 	SetActorLocation(_startLocation);
 
 	FTimerHandle startTimer;
-	// _startDelay ÈÄ¿¡ ºñÇà ½ÃÀÛ
+	// _startDelay í›„ì— ë¹„í–‰ ì‹œì‘
 	GetWorldTimerManager().SetTimer(
 		startTimer,
 		this,
@@ -118,16 +118,16 @@ void AEaglePlane::InitializeFlight(const FVector& targetLocation, const FVector&
 
 FVector AEaglePlane::GetPositionAtNormalizedT(float t) const
 {
-	// 0.0f ~ 1.0f ¹üÀ§·Î Å¬·¥ÇÁ
+	// 0.0f ~ 1.0f ë²”ìœ„ë¡œ í´ë¨í”„
 	const float clampedT = FMath::Clamp(t, 0.0f, 1.0f);
 	const float u = 1.0f - clampedT;
 
-	// °æ·Î ±âÁØÁ¡µé: ½ÃÀÛ / Áß¾Ó(ÃÖÀú °íµµ) / ÀÌÅ»
+	// ê²½ë¡œ ê¸°ì¤€ì ë“¤: ì‹œì‘ / ì¤‘ì•™(ìµœì € ê³ ë„) / ì´íƒˆ
 	const FVector p0 = _startLocation;
 	const FVector p1 = _centerLocation;
 	const FVector p2 = _exitLocation;
 
-	// 2Â÷ Bezier °î¼±: P(t) = (1 - t)^2 * P0 + 2(1 - t) * t * P1 + t^2 * P2
+	// 2ì°¨ Bezier ê³¡ì„ : P(t) = (1 - t)^2 * P0 + 2(1 - t) * t * P1 + t^2 * P2
 	const FVector result =
 		u * u * p0 +
 		2.0f * u * clampedT * p1 +
@@ -138,21 +138,21 @@ FVector AEaglePlane::GetPositionAtNormalizedT(float t) const
 
 FVector AEaglePlane::GetBombSpawnLocationAtNormalizedT(float t) const
 {
-	// t ½ÃÁ¡¿¡¼­ÀÇ ±âÃ¼ Áß½É À§Ä¡
+	// t ì‹œì ì—ì„œì˜ ê¸°ì²´ ì¤‘ì‹¬ ìœ„ì¹˜
 	const float clampedT = FMath::Clamp(t, 0.0f, 1.0f);
 	const FVector planePos = GetPositionAtNormalizedT(clampedT);
 
-	// ¸Ş½¬³ª ¼ÒÄÏÀÌ ¾øÀ¸¸é ±âÃ¼ À§Ä¡¸¦ ±×´ë·Î »ç¿ë
+	// ë©”ì‰¬ë‚˜ ì†Œì¼“ì´ ì—†ìœ¼ë©´ ê¸°ì²´ ìœ„ì¹˜ë¥¼ ê·¸ëŒ€ë¡œ ì‚¬ìš©
 	if (!_meshComponent || _bombSocketName.IsNone() || !_meshComponent->DoesSocketExist(_bombSocketName))
 	{
 		return planePos;
 	}
 
-	// ¼ÒÄÏÀÇ "ÄÄÆ÷³ÍÆ® °ø°£" À§Ä¡ (¸Ş½¬ ·ÎÄÃ ±âÁØ)
+	// ì†Œì¼“ì˜ "ì»´í¬ë„ŒíŠ¸ ê³µê°„" ìœ„ì¹˜ (ë©”ì‰¬ ë¡œì»¬ ê¸°ì¤€)
 	const FTransform socketLocalTM = _meshComponent->GetSocketTransform(_bombSocketName, RTS_Component);
 	const FVector localOffset = socketLocalTM.GetLocation();
 
-	// t ½ÃÁ¡¿¡¼­ÀÇ È¸Àü ¹æÇâ(¾Õ ¹æÇâ) ¿¹Ãø: Bezier °æ·Î¸¦ µû¶ó ¾ÕÀ» º¸°Ô ÇÔ
+	// t ì‹œì ì—ì„œì˜ íšŒì „ ë°©í–¥(ì• ë°©í–¥) ì˜ˆì¸¡: Bezier ê²½ë¡œë¥¼ ë”°ë¼ ì•ì„ ë³´ê²Œ í•¨
 	const float nextT = FMath::Clamp(clampedT + 0.01f, 0.0f, 1.0f);
 	const FVector posNow = GetPositionAtNormalizedT(clampedT);
 	const FVector posNext = GetPositionAtNormalizedT(nextT);
@@ -185,7 +185,7 @@ FVector AEaglePlane::GetBombSpawnLocation() const
 		return socketTM.GetLocation();
 	}
 
-	// ¼ÒÄÏÀÌ ¾øÀ¸¸é ÀÏ´Ü ¾×ÅÍ À§Ä¡ »ç¿ë
+	// ì†Œì¼“ì´ ì—†ìœ¼ë©´ ì¼ë‹¨ ì•¡í„° ìœ„ì¹˜ ì‚¬ìš©
 	return GetActorLocation();
 }
 

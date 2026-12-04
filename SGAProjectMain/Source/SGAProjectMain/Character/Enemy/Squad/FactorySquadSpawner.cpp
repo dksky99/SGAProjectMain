@@ -3,6 +3,12 @@
 
 #include "FactorySquadSpawner.h"
 #include "../EnemySquad.h"
+#include "../Enemy.h"
+#include "../../../Controller/EnemyController.h"
+#include "Components/CapsuleComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "NavFilters/NavigationQueryFilter.h"
+#include "NavigationSystem.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #if WITH_EDITOR
@@ -27,8 +33,138 @@ AFactorySquadSpawner::AFactorySquadSpawner():Super()
 }
 void AFactorySquadSpawner::BeginPlay()
 {
-
     Super::BeginPlay();
+
+    for (UPrimitiveComponent* Part : TInlineComponentArray<UPrimitiveComponent*>(this))
+    {
+        if (Part->GetFName() == TEXT("Plane"))
+        {
+            EntrancePlane = Part;
+        }
+        else if (Part->GetFName() == TEXT("Outer"))
+        {
+            // íŒŒê´´ íŒì •ì€ ìœ ì§€í•˜ë˜ ë³´ì´ì§€ ì•ŠëŠ” êµ¬ì²´ê°€ AI ì‹œì•¼ì™€ ì¹´ë©”ë¼ ì¡°ì¤€ì„ ê°€ë¦¬ì§€ ì•Šê²Œ í•œë‹¤.
+            Part->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore);
+        }
+    }
+}
+
+FVector AFactorySquadSpawner::GetEmergenceStart() const
+{
+    return _spawnPoint ? _spawnPoint->GetComponentLocation() : GetActorLocation();
+}
+
+FVector AFactorySquadSpawner::GetEmergenceDirection() const
+{
+    if (const USceneComponent* Plane = EntrancePlane.Get())
+    {
+        // Proto3ì˜ SpawnPointëŠ” íšŒì „ì´ ì…êµ¬ ë°©í–¥ê³¼ ì¼ì¹˜í•˜ì§€ ì•ŠëŠ” ì¸ìŠ¤í„´ìŠ¤ê°€ ìˆë‹¤.
+        const FVector Outward = Plane->GetUpVector().GetSafeNormal2D();
+        if (!Outward.IsNearlyZero())
+        {
+            return Outward;
+        }
+    }
+    const FVector Offset = _spawnPoint ? (_spawnPoint->GetComponentLocation() - GetActorLocation()).GetSafeNormal2D()
+        : FVector::ZeroVector;
+    return Offset.IsNearlyZero() ? GetActorForwardVector().GetSafeNormal2D() : Offset;
+}
+
+bool AFactorySquadSpawner::FindEmergenceExit(AEnemy& Unit, FVector& OutLocation)
+{
+    UWorld* World = GetWorld();
+    UNavigationSystemV1* Navigation = UNavigationSystemV1::GetCurrent(World);
+    const FVector Origin = GetEmergenceStart();
+    const ANavigationData* NavData = Navigation ? Navigation->GetNavDataForProps(Unit.GetNavAgentPropertiesRef(), Origin) : nullptr;
+    const UCapsuleComponent* Capsule = Unit.GetCapsuleComponent();
+    if (!NavData || !Capsule || !Unit.GetCharacterMovement())
+    {
+        return false;
+    }
+
+    const AEnemyController* Controller = Unit.GetCachedController();
+    const auto Filter = Controller ? UNavigationQueryFilter::GetQueryFilter(
+        *NavData, Controller, Controller->GetDefaultNavigationFilterClass()) : NavData->GetDefaultQueryFilter();
+    const double Radius = Capsule->GetScaledCapsuleRadius();
+    const double HalfHeight = Capsule->GetScaledCapsuleHalfHeight();
+    const ECollisionChannel Channel = Capsule->GetCollisionObjectType();
+    const FCollisionShape Shape = FCollisionShape::MakeCapsule(Radius, HalfHeight);
+    FCollisionResponseParams FloorResponse(Capsule->GetCollisionResponseToChannels());
+    FloorResponse.CollisionResponse.SetResponse(ECC_Pawn, ECR_Ignore);
+    const FCollisionQueryParams Query(SCENE_QUERY_STAT(FactoryEmergence), false, &Unit);
+    const FVector Outward = GetEmergenceDirection();
+    const FVector Side = FVector::CrossProduct(FVector::UpVector, Outward);
+    const FVector FloorOrigin = Origin - FVector::UpVector * HalfHeight;
+    double BestDistance = TNumericLimits<double>::Max();
+
+    // ì´ ë°°ì¹˜ì—ì„œ ì‹¤ì œ ì‚¬ìš©í•  ìœ ë‹› í¬ê¸°ë¡œ, ê°™ì€ ì¸µì˜ ì…êµ¬ ì•ìª½ì„ ê°€ê¹Œìš´ í›„ë³´ë¶€í„° í™•ì¸í•œë‹¤.
+    for (const double Forward : {50., 140., 245., 365., 500., 640.})
+    {
+        for (const double Lateral : {0., -1., 1., -2., 2.})
+        {
+            const FVector Sample = FloorOrigin + Outward * Forward + Side * (Lateral * (Radius + 35.));
+            FNavLocation Projected;
+            if (!Navigation->ProjectPointToNavigation(Sample, Projected, FVector(95., 95., 280.), NavData, Filter))
+            {
+                continue;
+            }
+
+            const FVector Offset = Projected.Location - FloorOrigin;
+            const double Distance = Offset.SizeSquared();
+            if (Distance >= BestDistance || Distance > FMath::Square(780.)
+                || FVector::DotProduct(Offset, Outward) < 12.)
+            {
+                continue;
+            }
+
+            FHitResult Floor;
+            const FVector Nominal = Projected.Location + FVector::UpVector * HalfHeight;
+            if (!World->SweepSingleByChannel(Floor, Nominal + FVector::UpVector * 85., Nominal - FVector::UpVector * 85.,
+                FQuat::Identity, Channel, Shape, Query, FloorResponse)
+                || Floor.bStartPenetrating || Floor.GetActor() == this || !Unit.GetCharacterMovement()->IsWalkable(Floor))
+            {
+                continue;
+            }
+            const FVector Center = Floor.Location + FVector::UpVector * 2.;
+            if (!Unit.IsFactoryExitClear(Center))
+            {
+                continue;
+            }
+
+            BestDistance = Distance;
+            OutLocation = Center;
+        }
+    }
+    return BestDistance < TNumericLimits<double>::Max();
+}
+
+EPatrolSpawnResult AFactorySquadSpawner::TrySpawnNextUnit(AEnemySquad& Squad)
+{
+    // Only bug-hole Blueprints have an entrance plane; ordinary factories keep their spawn flow.
+    if (!EntrancePlane.IsValid())
+    {
+        return Super::TrySpawnNextUnit(Squad);
+    }
+
+    const EPatrolSpawnResult Result = Squad.TrySpawnFactoryUnit(*this);
+    if (Result != EPatrolSpawnResult::WaitingForNavigation)
+    {
+        ExitWaitStartedAt = -1.0;
+        return Result;
+    }
+
+    // ë™ì ìœ¼ë¡œ ìƒì„±ë˜ëŠ” íƒ€ì¼ì´ë‚˜ ì•ì„œ ë‚˜ì˜¨ ìœ ë‹› ë•Œë¬¸ì— ì ì‹œ ë§‰íŒ ìë¦¬ëŠ” ê°™ì€ ë°°ì¹˜ì—ì„œ ì¬ì‹œë„í•œë‹¤.
+    const double Now = GetWorld()->GetTimeSeconds();
+    if (ExitWaitStartedAt < 0.0)
+    {
+        ExitWaitStartedAt = Now;
+    }
+    if (Now - ExitWaitStartedAt > 6.0)
+    {
+        ExitWaitStartedAt = -1.0;
+        return EPatrolSpawnResult::NoReadyUnit;
+    }
+    return Result;
 }
 void AFactorySquadSpawner::Tick(float DeltaTime)
 {
@@ -53,6 +189,7 @@ void AFactorySquadSpawner::ActivateSpawner(AEnemySquad* Squad, FVector Location)
 void AFactorySquadSpawner::DeactivateSpawner()
 {
     SetActorTickEnabled(false);
+    ExitWaitStartedAt = -1.0;
     Super::DeactivateSpawner();
 }
 
@@ -63,7 +200,7 @@ void AFactorySquadSpawner::CheckDistanceToTarget()
         return;
     }
 
-    // ÀÎµ¦½º 0Àº Ç×»ó Ã¹ ¹øÂ° ·ÎÄÃ ÇÃ·¹ÀÌ¾îÀÔ´Ï´Ù.
+    // ì¸ë±ìŠ¤ 0ì€ í•­ìƒ ì²« ë²ˆì§¸ ë¡œì»¬ í”Œë ˆì´ì–´ì…ë‹ˆë‹¤.
     APlayerController* PlayerController0 = UGameplayStatics::GetPlayerController(
         GetWorld(),
         0 
@@ -106,7 +243,7 @@ void AFactorySquadSpawner::ProcessDamage(const FCDamageEvent* DamageEvent)
     }
 }
 
-// °øÀåÀÌ ÆÄ±«µÉ ¶§ ÁøÇà ÁßÀÎ ¹èÄ¡¿Í ºĞ´ë ¿¬°áÀ» Á¤¸®ÇØ ÆÄ±« ÈÄ Ãß°¡ »ı¼ºÀÌ ÀÌ¾îÁöÁö ¾Ê°Ô ÇÑ´Ù.
+// ê³µì¥ì´ íŒŒê´´ë  ë•Œ ì§„í–‰ ì¤‘ì¸ ë°°ì¹˜ì™€ ë¶„ëŒ€ ì—°ê²°ì„ ì •ë¦¬í•´ íŒŒê´´ í›„ ì¶”ê°€ ìƒì„±ì´ ì´ì–´ì§€ì§€ ì•Šê²Œ í•œë‹¤.
 void AFactorySquadSpawner::DestroyFactory()
 {
     if (!bFactoryDestroyed)
@@ -136,7 +273,7 @@ void AFactorySquadSpawner::ApplyBugHoleCollapse()
         return;
 
 #if WITH_EDITOR
-    // ÆíÁı±â¿¡¼­ »õ ¸Ş½Ã¸¦ Ã³À½ ¿­ ¶§ ºôµå ÁßÀÌ¸é ¹°¸® ¹Ùµğ ¾øÀÌ µî·ÏµÉ ¼ö ÀÖ´Ù.
+    // í¸ì§‘ê¸°ì—ì„œ ìƒˆ ë©”ì‹œë¥¼ ì²˜ìŒ ì—´ ë•Œ ë¹Œë“œ ì¤‘ì´ë©´ ë¬¼ë¦¬ ë°”ë”” ì—†ì´ ë“±ë¡ë  ìˆ˜ ìˆë‹¤.
     TArray<UStaticMesh*> PendingMeshes;
     if (CollapsedBaseMesh->IsCompiling())
         PendingMeshes.Add(CollapsedBaseMesh);
@@ -156,7 +293,7 @@ void AFactorySquadSpawner::ApplyBugHoleCollapse()
     const FTransform EntranceTransform = Entrance->GetComponentTransform();
     const FVector Opening = Glow ? Glow->GetComponentLocation() : EntranceTransform.GetLocation();
 
-    // ¿øº»ÀÌ StaticÀÌ¸é ÇÃ·¹ÀÌ Áß ¸Ş½Ã¸¦ ±³Ã¼ÇÒ ¼ö ¾ø¾î, °°Àº À§Ä¡¿¡ ÇÏºÎ ¸Ş½Ã¸¦ µî·ÏÇÑ´Ù.
+    // ì›ë³¸ì´ Staticì´ë©´ í”Œë ˆì´ ì¤‘ ë©”ì‹œë¥¼ êµì²´í•  ìˆ˜ ì—†ì–´, ê°™ì€ ìœ„ì¹˜ì— í•˜ë¶€ ë©”ì‹œë¥¼ ë“±ë¡í•œë‹¤.
     auto* Base = NewObject<UStaticMeshComponent>(this, TEXT("CollapsedBugHoleBase"));
     Base->SetupAttachment(GetRootComponent());
     Base->SetMobility(EComponentMobility::Movable);
@@ -177,7 +314,7 @@ void AFactorySquadSpawner::ApplyBugHoleCollapse()
             Collider->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     }
 
-    // ÀÜÇØ´Â ÁöÇü°ú¸¸ ¹°¸® Ãæµ¹À» ÇÏ°í, Ä³¸¯ÅÍ ÀÌµ¿ÀÌ³ª ³»ºñ¸Ş½Ã¿¡ ¿µÇâÀ» ÁÖÁö ¾Ê´Â´Ù.
+    // ì”í•´ëŠ” ì§€í˜•ê³¼ë§Œ ë¬¼ë¦¬ ì¶©ëŒì„ í•˜ê³ , ìºë¦­í„° ì´ë™ì´ë‚˜ ë‚´ë¹„ë©”ì‹œì— ì˜í–¥ì„ ì£¼ì§€ ì•ŠëŠ”ë‹¤.
     for (UStaticMesh* Rim : RimFragmentMeshes)
     {
         if (!IsValid(Rim))

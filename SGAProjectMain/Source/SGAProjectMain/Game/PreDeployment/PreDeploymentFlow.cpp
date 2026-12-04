@@ -73,7 +73,7 @@ void UPreDeploymentFlow::HandleLaunch()
     bLaunchRequested = true;
 
     if (auto* subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))
-    { // IMC ±³Ã¼
+    { // IMC êµì²´
         subsystem->RemoveMappingContext(_preDeployWidgetIMC);
         subsystem->AddMappingContext(_gameIMC, 0);
     }

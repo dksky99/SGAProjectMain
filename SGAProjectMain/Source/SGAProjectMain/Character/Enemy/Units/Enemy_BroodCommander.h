@@ -7,7 +7,7 @@
 #include "Enemy_BroodCommander.generated.h"
 
 /**
- *  1. º´·Â¼ÒÈ¯, 
+ *  1. ë³‘ë ¥ì†Œí™˜, 
  */
 UCLASS()
 class SGAPROJECTMAIN_API AEnemy_BroodCommander : public AEnemy_Warrior

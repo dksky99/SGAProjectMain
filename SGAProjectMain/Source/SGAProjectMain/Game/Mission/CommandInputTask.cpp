@@ -46,7 +46,7 @@ void UCommandInputTask::ReceiveInput(FKey key)
 
 void UCommandInputTask::CheckInputCombo()
 {
-	// ¿ÏÀü ÀÏÄ¡ ¡æ Àåºñ
+	// ì™„ì „ ì¼ì¹˜ â†’ ì¥ë¹„
 	if (_playerInputBuffer == _command)
 	{
 		EndTask();
@@ -54,13 +54,13 @@ void UCommandInputTask::CheckInputCombo()
 		return;
 	}
 	
-	// ÀÔ·ÂÀÌ ³¡³ªÁö ¾ÊÀº µ¿¾È¿¡´Â
+	// ì…ë ¥ì´ ëë‚˜ì§€ ì•Šì€ ë™ì•ˆì—ëŠ”
 	bool bPrefixMatch = true;
 	if (_playerInputBuffer.Num() <= _command.Num())
 	{
 		for (int32 i = 0; i < _playerInputBuffer.Num(); ++i)
 		{
-			if (_playerInputBuffer[i] != _command[i]) // ÀÔ·ÂÀÌ Æ²¸²
+			if (_playerInputBuffer[i] != _command[i]) // ì…ë ¥ì´ í‹€ë¦¼
 			{
 				bPrefixMatch = false;
 				break;

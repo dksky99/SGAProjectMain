@@ -52,13 +52,13 @@ public:
 
 };
 /**
- *  Å©¶ó¿ìÄ¡´Â ÇÃ·¹ÀÌ¾î´Â ±âº»À¸·Î °®Áö¸¸ Àû À¯´ÖµéÀº ¾²°Å³ª ¾È¾¸. ¾²´Â°æ¿ì´Â ºÎ»óÀ¸·Î ´Ù¸®¸¦ Àı°íÀÖÀ»¶§. ´Ù¸® ÆÄ¼Õ½Ã È¤Àº ºÎ»óÀ¸·Î °È±âº¸´Ù ´À·ÁÁú°æ¿ì »ç¿ëÇÒ ¿¹Á¤
- *  ±âº»Àº walk 
- *  ±¤ÆøÀÌ³ª ¿©·¯ ¹æ½ÄÀ¸·Î °¡¼ÓÇÑ´Ù¸é jog
+ *  í¬ë¼ìš°ì¹˜ëŠ” í”Œë ˆì´ì–´ëŠ” ê¸°ë³¸ìœ¼ë¡œ ê°–ì§€ë§Œ ì  ìœ ë‹›ë“¤ì€ ì“°ê±°ë‚˜ ì•ˆì”€. ì“°ëŠ”ê²½ìš°ëŠ” ë¶€ìƒìœ¼ë¡œ ë‹¤ë¦¬ë¥¼ ì ˆê³ ìˆì„ë•Œ. ë‹¤ë¦¬ íŒŒì†ì‹œ í˜¹ì€ ë¶€ìƒìœ¼ë¡œ ê±·ê¸°ë³´ë‹¤ ëŠë ¤ì§ˆê²½ìš° ì‚¬ìš©í•  ì˜ˆì •
+ *  ê¸°ë³¸ì€ walk 
+ *  ê´‘í­ì´ë‚˜ ì—¬ëŸ¬ ë°©ì‹ìœ¼ë¡œ ê°€ì†í•œë‹¤ë©´ jog
  * 
  */
 UCLASS()
-// °øÅë ·¹ÀÌ¾î´Â Æ÷Áî ¼±ÅÃ°ú Àç»ıÀ» ¸Ã°í Çï´ÙÀÌ¹ö Àü¿ë Á¶ÁØ ÀÔ·ÂÀº ÀÚ½Ä ·¹ÀÌ¾î¿¡¼­ ÀĞ´Â´Ù.
+// ê³µí†µ ë ˆì´ì–´ëŠ” í¬ì¦ˆ ì„ íƒê³¼ ì¬ìƒì„ ë§¡ê³  í—¬ë‹¤ì´ë²„ ì „ìš© ì¡°ì¤€ ì…ë ¥ì€ ìì‹ ë ˆì´ì–´ì—ì„œ ì½ëŠ”ë‹¤.
 class SGAPROJECTMAIN_API UCharacterAnimLayerInstance : public UAnimInstance
 {
 	GENERATED_BODY()
@@ -77,20 +77,20 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Game/Animation/Idle", meta = (BlueprintThreadSafe))
 	ELocomotionDirections GetProneDirection();
 
-	//¿òÁ÷ÀÓ ¸ØÃã.
+	//ì›€ì§ì„ ë©ˆì¶¤.
 	UFUNCTION(BlueprintCallable, Category = "Game/Animation/Stop", meta = (BlueprintThreadSafe))
 	void SetupStopAnims(const struct FAnimUpdateContext& Context, const struct FAnimNodeReference& Node);
 	UFUNCTION(BlueprintCallable, Category = "Game/Animation/Stop", meta = (BlueprintThreadSafe))
 	void UpdateStopAnims(const struct FAnimUpdateContext& Context, const struct FAnimNodeReference& Node);
 
-	//¿òÁ÷ÀÓ ½ÃÀÛ 
+	//ì›€ì§ì„ ì‹œì‘ 
 	UFUNCTION(BlueprintCallable, Category = "Game/Animation/Start", meta = (BlueprintThreadSafe))
 	void SetupStartAnims(const struct FAnimUpdateContext& Context, const struct FAnimNodeReference& Node);
 	UFUNCTION(BlueprintCallable, Category = "Game/Animation/Start", meta = (BlueprintThreadSafe))
 	void UpdateStartAnims(const struct FAnimUpdateContext& Context, const struct FAnimNodeReference& Node);
 
 
-	//¿ª¹æÇâÀ¸·Î °©ÀÛ½º·± ¹æÇâÀüÈ¯
+	//ì—­ë°©í–¥ìœ¼ë¡œ ê°‘ì‘ìŠ¤ëŸ° ë°©í–¥ì „í™˜
 	UFUNCTION(BlueprintCallable, Category = "Game/Animation/Pivot", meta = (BlueprintThreadSafe))
 	class UAnimSequenceBase* SelectedPivotAnim();
 	UFUNCTION(BlueprintCallable, Category = "Game/Animation/Pivot", meta = (BlueprintThreadSafe))
@@ -99,7 +99,7 @@ public:
 	void UpdatePivotAnims(const struct FAnimUpdateContext& Context, const struct FAnimNodeReference& Node);
 
 
-	//Á¦ÀÚ¸®¿¡¼­ È¸Àü
+	//ì œìë¦¬ì—ì„œ íšŒì „
 	UFUNCTION(BlueprintCallable, Category = "Game/Animation/TurnInPlace", meta = (BlueprintThreadSafe))
 	void SetupTurnInPlaceEntryState(const struct FAnimUpdateContext& Context, const struct FAnimNodeReference& Node);
 	UFUNCTION(BlueprintCallable, Category = "Game/Animation/TurnInPlace", meta = (BlueprintThreadSafe))
@@ -109,7 +109,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Game/Animation/TurnInPlace", meta = (BlueprintThreadSafe))
 	void UpdateTurnInPlaceEntryAnims(const struct FAnimUpdateContext& Context, const struct FAnimNodeReference& Node);
 
-	//Á¡ÇÁ ¾Ö´Ï¸ŞÀÌ¼Ç.
+	//ì í”„ ì• ë‹ˆë©”ì´ì…˜.
 	UFUNCTION(BlueprintCallable, Category = "Game/Animation/Jump", meta = (BlueprintThreadSafe))
 	void SetupJumpFallLandAnim(const struct FAnimUpdateContext& Context, const struct FAnimNodeReference& Node);
 	UFUNCTION(BlueprintCallable, Category = "Game/Animation/Jump", meta = (BlueprintThreadSafe))

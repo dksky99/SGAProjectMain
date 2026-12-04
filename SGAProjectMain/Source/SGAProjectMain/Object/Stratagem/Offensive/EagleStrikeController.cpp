@@ -3,7 +3,7 @@
 
 #include "EagleStrikeController.h"
 #include "EaglePlane.h"
-// ÆøÅº Å¸ÀÔÀÇ Á¤ÀÇ¸¦ Á÷Á¢ Æ÷ÇÔÇØ ´Ù¸¥ Çì´õÀÇ °£Á¢ Æ÷ÇÔ ¼ø¼­¿¡ ÀÇÁ¸ÇÏÁö ¾Ê°Ô ÇÑ´Ù.
+// í­íƒ„ íƒ€ì…ì˜ ì •ì˜ë¥¼ ì§ì ‘ í¬í•¨í•´ ë‹¤ë¥¸ í—¤ë”ì˜ ê°„ì ‘ í¬í•¨ ìˆœì„œì— ì˜ì¡´í•˜ì§€ ì•Šê²Œ í•œë‹¤.
 #include "../../Explosive/Bomb/BombProjectile.h"
 #include "GameFramework/ProjectileMovementComponent.h"
 
@@ -13,7 +13,7 @@ AEagleStrikeController::AEagleStrikeController()
  	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
 	PrimaryActorTick.bCanEverTick = true;
 
-	// ±âº» ÁøÀÔ ¹æÇâÀº +X
+	// ê¸°ë³¸ ì§„ì… ë°©í–¥ì€ +X
 	_approachDirection = FVector::ForwardVector;
 
 }
@@ -33,7 +33,7 @@ void AEagleStrikeController::Tick(float DeltaTime)
 	if (!IsValid(_eagleInstance))
 		return;
 
-	// ÀÌ±Û ºñÇà ÁøÇàµµ (0.0f ~ 1.0f)
+	// ì´ê¸€ ë¹„í–‰ ì§„í–‰ë„ (0.0f ~ 1.0f)
 	const float flightProgress = _eagleInstance->GetFlightProgress();
 
 	UpdateBombing(flightProgress);
@@ -43,7 +43,7 @@ void AEagleStrikeController::InitializeStrike(float startDelay)
 {
 	_startDelay = startDelay;
 
-	// ÁøÀÔ ¹æÇâ °è»ê
+	// ì§„ì… ë°©í–¥ ê³„ì‚°
 	_approachDirection = SelectApproachDirection();
 	_approachDirection.Z = 0.0f;
 	if (!_approachDirection.Normalize())
@@ -51,18 +51,18 @@ void AEagleStrikeController::InitializeStrike(float startDelay)
 		_approachDirection = FVector::ForwardVector;
 	}
 
-	// ÆøÅº ÆĞÅÏ / µå·Ó Å¸ÀÌ¹Ö °è»ê
+	// í­íƒ„ íŒ¨í„´ / ë“œë¡­ íƒ€ì´ë° ê³„ì‚°
 	BuildBombImpactPattern();
 	BuildDropTimingPattern();
 
-	// ÀÌ±Û ½ºÆù + ºñÇà Á¤º¸ ³Ñ±â±â
+	// ì´ê¸€ ìŠ¤í° + ë¹„í–‰ ì •ë³´ ë„˜ê¸°ê¸°
 	UWorld* world = GetWorld();
 	if (!world || !_eaglePlaneClass)
 	{
 		return;
 	}
 
-	const FVector targetLocation = GetActorLocation(); // ÄÁÆ®·Ñ·¯(=½ºÆ®¶óÅ¸Áª) À§Ä¡°¡ Å¸°Ù
+	const FVector targetLocation = GetActorLocation(); // ì»¨íŠ¸ë¡¤ëŸ¬(=ìŠ¤íŠ¸ë¼íƒ€ì ¬) ìœ„ì¹˜ê°€ íƒ€ê²Ÿ
 
 	FActorSpawnParameters spawnParams;
 	spawnParams.Owner = this;
@@ -70,7 +70,7 @@ void AEagleStrikeController::InitializeStrike(float startDelay)
 
 	AEaglePlane* eagle = world->SpawnActor<AEaglePlane>(
 		_eaglePlaneClass,
-		targetLocation,          // ÃÊ±â À§Ä¡ (¾îÂ÷ÇÇ InitializeFlight¿¡¼­ startLocationÀ¸·Î µ¤¾î¾¸)
+		targetLocation,          // ì´ˆê¸° ìœ„ì¹˜ (ì–´ì°¨í”¼ InitializeFlightì—ì„œ startLocationìœ¼ë¡œ ë®ì–´ì”€)
 		FRotator::ZeroRotator,
 		spawnParams
 	);
@@ -80,10 +80,10 @@ void AEagleStrikeController::InitializeStrike(float startDelay)
 		return;
 	}
 
-	// ÀÌ±Û¿¡°Ô Å¸°Ù À§Ä¡ + ÁøÀÔ ¹æÇâÀ» ³Ñ°ÜÁÜ
+	// ì´ê¸€ì—ê²Œ íƒ€ê²Ÿ ìœ„ì¹˜ + ì§„ì… ë°©í–¥ì„ ë„˜ê²¨ì¤Œ
 	eagle->InitializeFlight(targetLocation, _approachDirection, _startDelay);
 
-	// Æø°İ ÁøÇà »óÅÂ ÃÊ±âÈ­
+	// í­ê²© ì§„í–‰ ìƒíƒœ ì´ˆê¸°í™”
 	_nextSalvoIndex = 0;
 
 	_eagleInstance = eagle;
@@ -91,50 +91,50 @@ void AEagleStrikeController::InitializeStrike(float startDelay)
 
 float AEagleStrikeController::ComputeEtaToFirstImpact() const
 {
-	// ÀÌ±ÛÀÌ ¾øÀ¸¸é °è»ê ºÒ°¡
+	// ì´ê¸€ì´ ì—†ìœ¼ë©´ ê³„ì‚° ë¶ˆê°€
 	if (!_eagleInstance)
 	{
 		return 0.0f;
 	}
 
-	// µå·Ó Å¸ÀÌ¹ÖÀÌ ¾øÀ¸¸é °è»ê ºÒ°¡
+	// ë“œë¡­ íƒ€ì´ë°ì´ ì—†ìœ¼ë©´ ê³„ì‚° ë¶ˆê°€
 	if (_salvoDropTimes.Num() <= 0)
 	{
 		return 0.0f;
 	}
 
-	// ÆøÅº ³«ÇÏÁöÁ¡ÀÌ ¾øÀ¸¸é °è»ê ºÒ°¡
+	// í­íƒ„ ë‚™í•˜ì§€ì ì´ ì—†ìœ¼ë©´ ê³„ì‚° ë¶ˆê°€
 	if (_bombImpactPoints.Num() <= 0)
 	{
 		return 0.0f;
 	}
 
-	// ÆøÅº ¼Óµµ°¡ 0ÀÌ¸é °è»ê ºÒ°¡
+	// í­íƒ„ ì†ë„ê°€ 0ì´ë©´ ê³„ì‚° ë¶ˆê°€
 	if (_bombSpeed <= KINDA_SMALL_NUMBER)
 	{
 		return 0.0f;
 	}
 
-	// Ã¹ ÆøÅº µå·Ó ½ÃÁ¡ (Á¤±ÔÈ­ t: 0.0f ~ 1.0f)
+	// ì²« í­íƒ„ ë“œë¡­ ì‹œì  (ì •ê·œí™” t: 0.0f ~ 1.0f)
 	const float tDrop = _salvoDropTimes[0];
 
-	// ÀÌ±Û ÀüÃ¼ ºñÇà ½Ã°£
+	// ì´ê¸€ ì „ì²´ ë¹„í–‰ ì‹œê°„
 	const float totalRunDuration = _eagleInstance->GetTotalRunDuration();
 
-	// ÀÌ±ÛÀÌ µå·Ó À§Ä¡±îÁö °¡´Â µ¥ °É¸®´Â ½Ã°£
+	// ì´ê¸€ì´ ë“œë¡­ ìœ„ì¹˜ê¹Œì§€ ê°€ëŠ” ë° ê±¸ë¦¬ëŠ” ì‹œê°„
 	const float timeToDrop = totalRunDuration * tDrop;
 
-	// ±× ½ÃÁ¡¿¡¼­ÀÇ ÀÌ±ÛÀÇ ¸ÓÁñ À§Ä¡
+	// ê·¸ ì‹œì ì—ì„œì˜ ì´ê¸€ì˜ ë¨¸ì¦ ìœ„ì¹˜
 	const FVector muzzlePos = _eagleInstance->GetBombSpawnLocationAtNormalizedT(tDrop);
 
-	// Ã¹ ¹øÂ° ÆøÅº ³«ÇÏÁöÁ¡
+	// ì²« ë²ˆì§¸ í­íƒ„ ë‚™í•˜ì§€ì 
 	const FVector impactPos = _bombImpactPoints[0];
 
-	// ÆøÅº ºñÇà ½Ã°£ (Á÷¼±, Áß·Â 0 °¡Á¤)
+	// í­íƒ„ ë¹„í–‰ ì‹œê°„ (ì§ì„ , ì¤‘ë ¥ 0 ê°€ì •)
 	const float distance = FVector::Dist(muzzlePos, impactPos);
 	const float timeFlight = distance / _bombSpeed;
 
-	// ÃÖÁ¾ ETA = µå·Ó ÁöÁ¡±îÁö ÀÌµ¿ ½Ã°£ + ÆøÅº ºñÇà ½Ã°£ + ´ë±â ½Ã°£
+	// ìµœì¢… ETA = ë“œë¡­ ì§€ì ê¹Œì§€ ì´ë™ ì‹œê°„ + í­íƒ„ ë¹„í–‰ ì‹œê°„ + ëŒ€ê¸° ì‹œê°„
 	return timeToDrop + timeFlight + _startDelay;
 }
 
@@ -145,7 +145,7 @@ FVector AEagleStrikeController::SelectApproachDirection() const
 
 	TArray<FVector> freeDirections;
 
-	// ÄÁÆ®·Ñ·¯ À§Ä¡¸¦ Å¸°Ù À§Ä¡·Î »ç¿ë
+	// ì»¨íŠ¸ë¡¤ëŸ¬ ìœ„ì¹˜ë¥¼ íƒ€ê²Ÿ ìœ„ì¹˜ë¡œ ì‚¬ìš©
 	for (const FVector& dir : directions)
 	{
 		if (!IsDirectionBlockedByTallObstacle(dir))
@@ -154,7 +154,7 @@ FVector AEagleStrikeController::SelectApproachDirection() const
 		}
 	}
 
-	// Àå¾Ö¹°ÀÌ ¾ø´Â ¹æÇâÀÌ ÇÏ³ª¶óµµ ÀÖÀ¸¸é ±× Áß ÇÏ³ª¸¦ »ç¿ë
+	// ì¥ì• ë¬¼ì´ ì—†ëŠ” ë°©í–¥ì´ í•˜ë‚˜ë¼ë„ ìˆìœ¼ë©´ ê·¸ ì¤‘ í•˜ë‚˜ë¥¼ ì‚¬ìš©
 	if (freeDirections.Num() > 0)
 	{
 		FVector chosen = freeDirections[0];
@@ -163,7 +163,7 @@ FVector AEagleStrikeController::SelectApproachDirection() const
 		return chosen;
 	}
 
-	// ¸ğµç ¹æÇâÀÌ ¸·Çô ÀÖÀ¸¸é ±âº» ¹æÇâ(+X)À» »ç¿ë
+	// ëª¨ë“  ë°©í–¥ì´ ë§‰í˜€ ìˆìœ¼ë©´ ê¸°ë³¸ ë°©í–¥(+X)ì„ ì‚¬ìš©
 	FVector fallbackDir = FVector(1.0f, 0.0f, 0.0f);
 	fallbackDir.Normalize();
 	return fallbackDir;
@@ -173,15 +173,15 @@ void AEagleStrikeController::BuildApproachDirectionArray(TArray<FVector>& outDir
 {
 	outDirections.Reset();
 
-	// µ¿, µ¿ºÏ, ºÏ, ¼­ºÏ, ¼­, ¼­³², ³², µ¿³² (XY Æò¸é)
-	outDirections.Add(FVector(1.0f, 0.0f, 0.0f));                      // µ¿
-	outDirections.Add(FVector(1.0f, 1.0f, 0.0f).GetSafeNormal());      // µ¿ºÏ
-	outDirections.Add(FVector(0.0f, 1.0f, 0.0f));                      // ºÏ
-	outDirections.Add(FVector(-1.0f, 1.0f, 0.0f).GetSafeNormal());     // ¼­ºÏ
-	outDirections.Add(FVector(-1.0f, 0.0f, 0.0f));                     // ¼­
-	outDirections.Add(FVector(-1.0f, -1.0f, 0.0f).GetSafeNormal());    // ¼­³²
-	outDirections.Add(FVector(0.0f, -1.0f, 0.0f));                     // ³²
-	outDirections.Add(FVector(1.0f, -1.0f, 0.0f).GetSafeNormal());     // µ¿³²
+	// ë™, ë™ë¶, ë¶, ì„œë¶, ì„œ, ì„œë‚¨, ë‚¨, ë™ë‚¨ (XY í‰ë©´)
+	outDirections.Add(FVector(1.0f, 0.0f, 0.0f));                      // ë™
+	outDirections.Add(FVector(1.0f, 1.0f, 0.0f).GetSafeNormal());      // ë™ë¶
+	outDirections.Add(FVector(0.0f, 1.0f, 0.0f));                      // ë¶
+	outDirections.Add(FVector(-1.0f, 1.0f, 0.0f).GetSafeNormal());     // ì„œë¶
+	outDirections.Add(FVector(-1.0f, 0.0f, 0.0f));                     // ì„œ
+	outDirections.Add(FVector(-1.0f, -1.0f, 0.0f).GetSafeNormal());    // ì„œë‚¨
+	outDirections.Add(FVector(0.0f, -1.0f, 0.0f));                     // ë‚¨
+	outDirections.Add(FVector(1.0f, -1.0f, 0.0f).GetSafeNormal());     // ë™ë‚¨
 }
 
 bool AEagleStrikeController::IsDirectionBlockedByTallObstacle(const FVector& directionXY) const
@@ -192,7 +192,7 @@ bool AEagleStrikeController::IsDirectionBlockedByTallObstacle(const FVector& dir
 		return false;
 	}
 
-	// XY Æò¸é ¹æÇâ¸¸ »ç¿ë
+	// XY í‰ë©´ ë°©í–¥ë§Œ ì‚¬ìš©
 	FVector dir = directionXY;
 	dir.Z = 0.0f;
 	if (!dir.Normalize())
@@ -200,13 +200,13 @@ bool AEagleStrikeController::IsDirectionBlockedByTallObstacle(const FVector& dir
 		return false;
 	}
 
-	// ÄÁÆ®·Ñ·¯ À§Ä¡ = Å¸°Ù À§Ä¡
+	// ì»¨íŠ¸ë¡¤ëŸ¬ ìœ„ì¹˜ = íƒ€ê²Ÿ ìœ„ì¹˜
 	const FVector targetLocation = GetActorLocation();
 
-	// "³ôÀº Àå¾Ö¹°"À» °Ë»çÇÒ Z ³ôÀÌ
+	// "ë†’ì€ ì¥ì• ë¬¼"ì„ ê²€ì‚¬í•  Z ë†’ì´
 	const float checkZ = targetLocation.Z + _tallObstacleHeight;
 
-	// Å¸°Ù À§Ä¡¿¡¼­ ÇØ´ç ¹æÇâÀ¸·Î _checkRadius¸¸Å­ ³ª°£ ÁöÁ¡±îÁö
+	// íƒ€ê²Ÿ ìœ„ì¹˜ì—ì„œ í•´ë‹¹ ë°©í–¥ìœ¼ë¡œ _checkRadiusë§Œí¼ ë‚˜ê°„ ì§€ì ê¹Œì§€
 	FVector start = targetLocation;
 	start.Z = checkZ;
 
@@ -217,7 +217,7 @@ bool AEagleStrikeController::IsDirectionBlockedByTallObstacle(const FVector& dir
 	FCollisionQueryParams params(SCENE_QUERY_STAT(EagleObstacleTrace), false);
 	params.bReturnPhysicalMaterial = false;
 
-	// WorldStatic(ÁöÇü/°Ç¹° µî)¸¸ Àå¾Ö¹°·Î Ãë±Ş
+	// WorldStatic(ì§€í˜•/ê±´ë¬¼ ë“±)ë§Œ ì¥ì• ë¬¼ë¡œ ì·¨ê¸‰
 	const bool bHit = world->LineTraceSingleByChannel(
 		hitResult,
 		start,
@@ -233,7 +233,7 @@ void AEagleStrikeController::BuildBombImpactPattern()
 {
 	_bombImpactPoints.Reset();
 
-	// ÆøÅºÀÌ ¾Æ¿¹ ¾øÀ¸¸é Á¾·á
+	// í­íƒ„ì´ ì•„ì˜ˆ ì—†ìœ¼ë©´ ì¢…ë£Œ
 	if (_totalBombCount <= 0)
 	{
 		return;
@@ -241,7 +241,7 @@ void AEagleStrikeController::BuildBombImpactPattern()
 
 	const FVector target = GetActorLocation();
 
-	// ÀÌ±Û ÁøÇà ¹æÇâ: ¹Ù±ù¿¡¼­ Å¸°ÙÀ¸·Î ÇâÇÏ´Â ¹æÇâ
+	// ì´ê¸€ ì§„í–‰ ë°©í–¥: ë°”ê¹¥ì—ì„œ íƒ€ê²Ÿìœ¼ë¡œ í–¥í•˜ëŠ” ë°©í–¥
 	FVector forward = -_approachDirection;
 	forward.Z = 0.0f;
 	if (!forward.Normalize())
@@ -249,35 +249,35 @@ void AEagleStrikeController::BuildBombImpactPattern()
 		forward = FVector(1.0f, 0.0f, 0.0f);
 	}
 
-	// ÁøÇà ¹æÇâ¿¡ Á÷±³ÇÏ´Â ¿ìÃø º¤ÅÍ
+	// ì§„í–‰ ë°©í–¥ì— ì§êµí•˜ëŠ” ìš°ì¸¡ ë²¡í„°
 	FVector right(-forward.Y, forward.X, 0.0f);
 	if (!right.Normalize())
 	{
 		right = FVector(0.0f, 1.0f, 0.0f);
 	}
 
-	// 1¹ßÀÌ¸é ±×³É Å¸°Ù Á¤Áß¾Ó¿¡ ÇÏ³ª¸¸ ¶³¾î¶ß¸³´Ï´Ù.
+	// 1ë°œì´ë©´ ê·¸ëƒ¥ íƒ€ê²Ÿ ì •ì¤‘ì•™ì— í•˜ë‚˜ë§Œ ë–¨ì–´ëœ¨ë¦½ë‹ˆë‹¤.
 	if (_totalBombCount == 1)
 	{
 		_bombImpactPoints.Add(target);
 		return;
 	}
 
-	// ÀÌ ¾Æ·¡´Â Â¦¼ö °³¼ö(2, 4, 6, ...)¶ó°í °¡Á¤
+	// ì´ ì•„ë˜ëŠ” ì§ìˆ˜ ê°œìˆ˜(2, 4, 6, ...)ë¼ê³  ê°€ì •
 	const int32 bombsPerSalvo = 2;
 	const int32 salvoCount = FMath::Max(1, _totalBombCount / bombsPerSalvo);
 
-	// »ìº¸ Áß½É ÀÎµ¦½º (È¦¼ö¸é °¡¿îµ¥°¡ 0, Â¦¼ö¸é Áß½ÉÀÌ µÎ »ìº¸ »çÀÌ)
+	// ì‚´ë³´ ì¤‘ì‹¬ ì¸ë±ìŠ¤ (í™€ìˆ˜ë©´ ê°€ìš´ë°ê°€ 0, ì§ìˆ˜ë©´ ì¤‘ì‹¬ì´ ë‘ ì‚´ë³´ ì‚¬ì´)
 	const float centerIndexF = static_cast<float>(salvoCount - 1) * 0.5f;
 
 	for (int32 i = 0; i < salvoCount; ++i)
 	{
 		const float k = static_cast<float>(i) - centerIndexF; // -2,-1,0,1,2...
 
-		// Å¸°Ù ±âÁØ ¾Õ/µÚ À§Ä¡
+		// íƒ€ê²Ÿ ê¸°ì¤€ ì•/ë’¤ ìœ„ì¹˜
 		const FVector salvoCenter = target + forward * (k * _salvoSpacing);
 
-		// ÁÂ/¿ì µÎ ¹ß
+		// ì¢Œ/ìš° ë‘ ë°œ
 		const FVector bombL = salvoCenter - right * _lateralOffset;
 		const FVector bombR = salvoCenter + right * _lateralOffset;
 
@@ -291,24 +291,24 @@ void AEagleStrikeController::BuildDropTimingPattern()
 	_salvoDropTimes.Reset();
 	_ascentStartT = 0.5f;
 
-	// ÆøÅºÀÌ ¾øÀ¸¸é Å¸ÀÌ¹Öµµ ¾øÀ½
+	// í­íƒ„ì´ ì—†ìœ¼ë©´ íƒ€ì´ë°ë„ ì—†ìŒ
 	if (_totalBombCount <= 0)
 	{
 		return;
 	}
 
-	// 1¹ßÀÌ¸é ±×³É Áß¾Ó(t = 0.5f)¿¡ ¶³¾î¶ß¸°´Ù°í °¡Á¤
+	// 1ë°œì´ë©´ ê·¸ëƒ¥ ì¤‘ì•™(t = 0.5f)ì— ë–¨ì–´ëœ¨ë¦°ë‹¤ê³  ê°€ì •
 	if (_totalBombCount == 1)
 	{
 		_salvoDropTimes.Add(0.5f);
 		return;
 	}
 
-	// 1¹ßÀÌ¸é ÀÌ¹Ì À§¿¡¼­ Ã³¸®Çß´Ù°í °¡Á¤, ³ª¸ÓÁö´Â Â¦¼ö(2,4,6,...)·Î »ç¿ë
+	// 1ë°œì´ë©´ ì´ë¯¸ ìœ„ì—ì„œ ì²˜ë¦¬í–ˆë‹¤ê³  ê°€ì •, ë‚˜ë¨¸ì§€ëŠ” ì§ìˆ˜(2,4,6,...)ë¡œ ì‚¬ìš©
 	const int32 salvoCount = _totalBombCount / 2;
 
-	// ÆøÅº ÅõÇÏ´Â ÀüÃ¼ ·±(t:0~1) Áß "Áß¾Ó ±¸°£"¿¡¼­¸¸ ÀÏ¾î³ª°Ô²û
-	// ¿¹: 0.3f ~ 0.7f ±¸°£À» »ç¿ë
+	// í­íƒ„ íˆ¬í•˜ëŠ” ì „ì²´ ëŸ°(t:0~1) ì¤‘ "ì¤‘ì•™ êµ¬ê°„"ì—ì„œë§Œ ì¼ì–´ë‚˜ê²Œë”
+	// ì˜ˆ: 0.3f ~ 0.7f êµ¬ê°„ì„ ì‚¬ìš©
 	const float dropStartT = 0.3f;
 	const float dropEndT = 0.7f;
 
@@ -316,12 +316,12 @@ void AEagleStrikeController::BuildDropTimingPattern()
 
 	for (int32 i = 0; i < salvoCount; ++i)
 	{
-		// 0.0f ~ 1.0f »çÀÌ ºñÀ²
+		// 0.0f ~ 1.0f ì‚¬ì´ ë¹„ìœ¨
 		const float alpha = (salvoCount > 1)
 			? static_cast<float>(i) / static_cast<float>(salvoCount - 1)
 			: 0.5f;
 
-		// ÅõÇÏ ±¸°£ ³»¿¡¼­ ¼±Çü ºĞÆ÷
+		// íˆ¬í•˜ êµ¬ê°„ ë‚´ì—ì„œ ì„ í˜• ë¶„í¬
 		const float t = FMath::Lerp(dropStartT, dropEndT, alpha);
 		_salvoDropTimes.Add(t);
 	}
@@ -329,19 +329,19 @@ void AEagleStrikeController::BuildDropTimingPattern()
 
 void AEagleStrikeController::UpdateBombing(float flightProgress)
 {
-	// ÆøÅº/Å¸ÀÌ¹Ö µ¥ÀÌÅÍ°¡ ¾øÀ¸¸é Ã³¸® ºÒ°¡
+	// í­íƒ„/íƒ€ì´ë° ë°ì´í„°ê°€ ì—†ìœ¼ë©´ ì²˜ë¦¬ ë¶ˆê°€
 	if (_salvoDropTimes.Num() <= 0 || _bombImpactPoints.Num() <= 0)
 	{
 		return;
 	}
 
-	// »ìº¸ °³¼ö
+	// ì‚´ë³´ ê°œìˆ˜
 	const int32 salvoCount = _salvoDropTimes.Num();
 
-	// ÇÑ »ìº¸´ç ÆøÅº °³¼ö (ÇöÀç ±¸Á¶¿¡¼­´Â 2¹ß ±âÁØ)
+	// í•œ ì‚´ë³´ë‹¹ í­íƒ„ ê°œìˆ˜ (í˜„ì¬ êµ¬ì¡°ì—ì„œëŠ” 2ë°œ ê¸°ì¤€)
 	const int32 bombsPerSalvo = FMath::Max(1, _bombImpactPoints.Num() / FMath::Max(1, salvoCount));
 
-	// ÇÁ·¹ÀÓ ½ºÅµÀ» ´ëºñÇØ¼­ while·Î "Áö³ª°£ »ìº¸"±îÁö ¸ğµÎ Ã³¸®
+	// í”„ë ˆì„ ìŠ¤í‚µì„ ëŒ€ë¹„í•´ì„œ whileë¡œ "ì§€ë‚˜ê°„ ì‚´ë³´"ê¹Œì§€ ëª¨ë‘ ì²˜ë¦¬
 	while (_nextSalvoIndex < salvoCount &&
 		flightProgress >= _salvoDropTimes[_nextSalvoIndex])
 	{
@@ -376,14 +376,14 @@ void AEagleStrikeController::SpawnOneBombTowards(const FVector& impactPos)
 		return;
 	}
 
-	// ÇöÀç ÇÁ·¹ÀÓ¿¡¼­ÀÇ ½ÇÁ¦ ¸ÓÁñ À§Ä¡ (ÀÌ±ÛÀÌ °ü¸®)
+	// í˜„ì¬ í”„ë ˆì„ì—ì„œì˜ ì‹¤ì œ ë¨¸ì¦ ìœ„ì¹˜ (ì´ê¸€ì´ ê´€ë¦¬)
 	const FVector spawnLocation = _eagleInstance->GetBombSpawnLocation();
 
 	const FVector toTarget = impactPos - spawnLocation;
 	FVector dir = toTarget.GetSafeNormal();
 	if (dir.IsNearlyZero())
 	{
-		// Å¸°ÙÀÌ ³Ê¹« °¡±î¿ö Á¤±ÔÈ­°¡ ¾È µÇ¸é, ÀÏ´Ü ¾Æ·¡ ¹æÇâÀ¸·Î ½õ´Ï´Ù.
+		// íƒ€ê²Ÿì´ ë„ˆë¬´ ê°€ê¹Œì›Œ ì •ê·œí™”ê°€ ì•ˆ ë˜ë©´, ì¼ë‹¨ ì•„ë˜ ë°©í–¥ìœ¼ë¡œ ì©ë‹ˆë‹¤.
 		dir = FVector(0.0f, 0.0f, -1.0f);
 	}
 
@@ -405,7 +405,7 @@ void AEagleStrikeController::SpawnOneBombTowards(const FVector& impactPos)
 		return;
 	}
 
-	// ProjectileMovement°¡ ÀÖÀ¸¸é ³«ÇÏ ¼Óµµ Àû¿ë
+	// ProjectileMovementê°€ ìˆìœ¼ë©´ ë‚™í•˜ ì†ë„ ì ìš©
 	if (UProjectileMovementComponent* pm = bomb->FindComponentByClass<UProjectileMovementComponent>())
 	{
 		pm->Velocity = dir * _bombSpeed;

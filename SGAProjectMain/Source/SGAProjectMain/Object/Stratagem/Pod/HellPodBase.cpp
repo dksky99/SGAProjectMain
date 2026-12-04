@@ -50,7 +50,7 @@ void AHellPodBase::Tick(float DeltaSeconds)
 
 	const float z = GetActorLocation().Z;
 	
-	// ÁöÁ¤ ³ôÀÌ µµ´Ş
+	// ì§€ì • ë†’ì´ ë„ë‹¬
 	if (z < _targetHeight)
 	{
 		const float step = FMath::Min(riseSpeed * DeltaSeconds, _targetHeight - z);
@@ -143,7 +143,7 @@ void AHellPodBase::ToggleItemPhysics(AActor* itemActor)
 {
 	if (!itemActor) return;
 
-	// ½ºÅÂÆ½ ¸Ş½Ã
+	// ìŠ¤íƒœí‹± ë©”ì‹œ
 	if (UStaticMeshComponent* sm = itemActor->FindComponentByClass<UStaticMeshComponent>())
 	{
 		if (_isPhysicsOn)
@@ -154,18 +154,18 @@ void AHellPodBase::ToggleItemPhysics(AActor* itemActor)
 		sm->UpdateOverlaps();
 	}
 
-	// ½ºÄÌ·¹Å» ¸Ş½Ã
+	// ìŠ¤ì¼ˆë ˆíƒˆ ë©”ì‹œ
 	if (USkeletalMeshComponent* sk = itemActor->FindComponentByClass<USkeletalMeshComponent>())
 	{
 		if (_isPhysicsOn)
 		{
 			sk->SetSimulatePhysics(true);
-			sk->SetAllBodiesSimulatePhysics(true);    // º» ´ÜÀ§±îÁö ON
+			sk->SetAllBodiesSimulatePhysics(true);    // ë³¸ ë‹¨ìœ„ê¹Œì§€ ON
 		}
 		else
 		{
 			sk->SetSimulatePhysics(false);
-			sk->SetAllBodiesSimulatePhysics(false);   // º» ´ÜÀ§±îÁö È®½ÇÈ÷ OFF
+			sk->SetAllBodiesSimulatePhysics(false);   // ë³¸ ë‹¨ìœ„ê¹Œì§€ í™•ì‹¤íˆ OFF
 		}
 		
 		sk->UpdateOverlaps();
@@ -188,7 +188,7 @@ void AHellPodBase::OnAllItemsConsumed()
 
 void AHellPodBase::OnPodDestroyed()
 {
-	// ±âº» ±¸Çö: ÆÄ±«Á÷Àü ³²Àº ¾ÆÀÌÅÛ ÀüºÎ µå¶ø ÈÄ Áï½Ã ¼Ò¸ê
+	// ê¸°ë³¸ êµ¬í˜„: íŒŒê´´ì§ì „ ë‚¨ì€ ì•„ì´í…œ ì „ë¶€ ë“œë í›„ ì¦‰ì‹œ ì†Œë©¸
 	DropAllItemsToGround();
 	DestroySelf();
 }
@@ -201,7 +201,7 @@ FName AHellPodBase::MakeSocketName(int32 indexBased)
 
 void AHellPodBase::OnMontageNotifyBegin(FName notifyName, const FBranchingPointNotifyPayload& payload)
 {
-	// ³ëÆ¼°¡ ¿Ã¶ó¿Â ¼Ò½º ¾Ö¼Â(½ÃÄö½º/¸ùÅ¸ÁÖ)
+	// ë…¸í‹°ê°€ ì˜¬ë¼ì˜¨ ì†ŒìŠ¤ ì• ì…‹(ì‹œí€€ìŠ¤/ëª½íƒ€ì£¼)
 	UAnimMontage* srcMontage = Cast<UAnimMontage>(payload.SequenceAsset);
 	
 	if (srcMontage == _closeMontage && notifyName == "Close")

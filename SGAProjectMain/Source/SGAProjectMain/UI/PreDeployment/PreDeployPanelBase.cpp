@@ -19,22 +19,22 @@ void UPreDeployPanelBase::HandleEntrySelected(UPreDeployEntryBase* entry)
 void UPreDeployPanelBase::FocusEntry(UPreDeployEntryBase* entry)
 {
     if (_curSelectedEntry)
-        _curSelectedEntry->SetSelected(false); // ÀÌÀü ¼±ÅÃ ÇØÁ¦
+        _curSelectedEntry->SetSelected(false); // ì´ì „ ì„ íƒ í•´ì œ
 
-    entry->SetSelected(true); // »õ·Î ¼±ÅÃµÈ ¿£Æ®¸® °­Á¶
+    entry->SetSelected(true); // ìƒˆë¡œ ì„ íƒëœ ì—”íŠ¸ë¦¬ ê°•ì¡°
     _curSelectedEntry = entry;
 
     FText sectionText = GetSectionText(entry);
     if (_curSectionText)
     {
         _curSectionText->SetVisibility(ESlateVisibility::Visible);
-        _curSectionText->SetText(sectionText); // ÇöÀç ¼½¼Ç ÅØ½ºÆ® ¾÷µ¥ÀÌÆ®
+        _curSectionText->SetText(sectionText); // í˜„ì¬ ì„¹ì…˜ í…ìŠ¤íŠ¸ ì—…ë°ì´íŠ¸
     }
 
     if (_detailPanel)
     {
         _detailPanel->SetVisibility(ESlateVisibility::Visible);
-        _detailPanel->SetDetail(entry->GetItemID()); // »ó¼¼ ÆĞ³Î ¾÷µ¥ÀÌÆ®
+        _detailPanel->SetDetail(entry->GetItemID()); // ìƒì„¸ íŒ¨ë„ ì—…ë°ì´íŠ¸
     }
 
     if (auto scrollBox = Cast<UScrollBox>(_sectionPanel))
@@ -63,7 +63,7 @@ void UPreDeployPanelBase::MoveLeft()
 
 void UPreDeployPanelBase::MoveRight()
 {
-    int32 colNum = GetColumnNumInRow(_curSectionIndex, _curRow); // ÇØ´ç Çà¿¡ ¸î ¿­±îÁö Á¸ÀçÇÏ´ÂÁö
+    int32 colNum = GetColumnNumInRow(_curSectionIndex, _curRow); // í•´ë‹¹ í–‰ì— ëª‡ ì—´ê¹Œì§€ ì¡´ì¬í•˜ëŠ”ì§€
     if (colNum <= 1) return;
 
     int32 newCol = (_curCol + 1) % colNum;
@@ -72,7 +72,7 @@ void UPreDeployPanelBase::MoveRight()
 
 void UPreDeployPanelBase::MoveUp()
 {
-    if (_curRow > 0) // °°Àº ¼½¼Ç ³»¿¡¼­ À§ÂÊ ÇàÀ¸·Î
+    if (_curRow > 0) // ê°™ì€ ì„¹ì…˜ ë‚´ì—ì„œ ìœ„ìª½ í–‰ìœ¼ë¡œ
     {
         int32 newRow = _curRow - 1;
         int32 colNum = GetColumnNumInRow(_curSectionIndex, newRow);
@@ -83,7 +83,7 @@ void UPreDeployPanelBase::MoveUp()
         return;
     }
 
-    // Ã¹ ÇàÀÌ¾úÀ» °æ¿ì ÀÌÀü ¼½¼ÇÀÇ ¸¶Áö¸· ÇàÀ¸·Î
+    // ì²« í–‰ì´ì—ˆì„ ê²½ìš° ì´ì „ ì„¹ì…˜ì˜ ë§ˆì§€ë§‰ í–‰ìœ¼ë¡œ
     int32 newSecIndex = _curSectionIndex - 1;
     if (newSecIndex < 0)
         newSecIndex = _sections.Num() - 1;
@@ -99,7 +99,7 @@ void UPreDeployPanelBase::MoveUp()
 void UPreDeployPanelBase::MoveDown()
 {
     int32 lastRow = GetRowNumInSection(_curSectionIndex) - 1;
-    if (_curRow + 1 <= lastRow) // °°Àº ¼½¼Ç ³»¿¡¼­ ¾Æ·¡ÂÊ ÇàÀ¸·Î
+    if (_curRow + 1 <= lastRow) // ê°™ì€ ì„¹ì…˜ ë‚´ì—ì„œ ì•„ë˜ìª½ í–‰ìœ¼ë¡œ
     {
         int32 newRow = _curRow + 1;
         int32 colNum = GetColumnNumInRow(_curSectionIndex, newRow);
@@ -110,7 +110,7 @@ void UPreDeployPanelBase::MoveDown()
         return;
     }
 
-    // ¸¶Áö¸· ÇàÀÌ¾úÀ» °æ¿ì ´ÙÀ½ ¼½¼ÇÀÇ Ã¹ ÇàÀ¸·Î
+    // ë§ˆì§€ë§‰ í–‰ì´ì—ˆì„ ê²½ìš° ë‹¤ìŒ ì„¹ì…˜ì˜ ì²« í–‰ìœ¼ë¡œ
     int32 newSecIndex = _curSectionIndex + 1;
     if (newSecIndex >= _sections.Num())
         newSecIndex = 0;
@@ -156,16 +156,16 @@ int32 UPreDeployPanelBase::GetColumnNumInRow(int32 sec, int32 row)
     if (entryNum <= 0 || lastEntryIndex < 0)
         return 0;
 
-    // ½±°Ô »ı°¢ÇÏ±â À§ÇÑ ¿¹½Ã
+    // ì‰½ê²Œ ìƒê°í•˜ê¸° ìœ„í•œ ì˜ˆì‹œ
     // 0 1 2 -> row 0
     // 3 4 5
     // 6 7
 
-    if (row < lastEntryIndex / entryNum && row >= 0) // ¸¶Áö¸· Çà Á÷Àü Çà±îÁö´Â
-        return entryNum; // ÇØ´ç row´Â ²Ë Â÷ÀÖÀ½
-    else if (row == lastEntryIndex / entryNum) // ¸¶Áö¸· ÇàÀÇ °æ¿ì
+    if (row < lastEntryIndex / entryNum && row >= 0) // ë§ˆì§€ë§‰ í–‰ ì§ì „ í–‰ê¹Œì§€ëŠ”
+        return entryNum; // í•´ë‹¹ rowëŠ” ê½‰ ì°¨ìˆìŒ
+    else if (row == lastEntryIndex / entryNum) // ë§ˆì§€ë§‰ í–‰ì˜ ê²½ìš°
         return lastEntryIndex % entryNum + 1;
-    else // Á¸ÀçÇÏÁö ¾Ê´Â ÇàÀÏ °æ¿ì
+    else // ì¡´ì¬í•˜ì§€ ì•ŠëŠ” í–‰ì¼ ê²½ìš°
         return 0;
 }
 
@@ -182,33 +182,33 @@ void UPreDeployPanelBase::SelectSectionJumpTargetEntry(int32 sec)
     if (lastRow < 0)
         return;
 
-    if (lastRow == 0) // ¸¸¾à ÇàÀÌ ÇÏ³ª »ÓÀÌ¶ó¸é
+    if (lastRow == 0) // ë§Œì•½ í–‰ì´ í•˜ë‚˜ ë¿ì´ë¼ë©´
     {
-        // Ã¹ Çà¿¡¼­ ±âÁ¸ ¿­ À¯Áö. ¾øÀ» °æ¿ì °¡Àå Å« ¿­ ¼±ÅÃ
+        // ì²« í–‰ì—ì„œ ê¸°ì¡´ ì—´ ìœ ì§€. ì—†ì„ ê²½ìš° ê°€ì¥ í° ì—´ ì„ íƒ
         int32 newCol = FMath::Min(_curCol, GetColumnNumInRow(sec, 0) - 1);
         SelectEntry(sec, 0, newCol);
         return;
     }
 
-    if (_curRow < lastRow) // ¸¸¾à ÇöÀç °¡¸®Å°´Â row°¡ lastRowº¸´Ù ÀÛ´Ù¸é
+    if (_curRow < lastRow) // ë§Œì•½ í˜„ì¬ ê°€ë¦¬í‚¤ëŠ” rowê°€ lastRowë³´ë‹¤ ì‘ë‹¤ë©´
     {
-        // lastRow ÀÌÀü ÇàÀº ¸ğµÎ ²Ë Â÷ÀÖ±â ¶§¹®¿¡ ¸ñÇ¥ ¼¼¼Ç¿¡¼­ µ¿ÀÏÇÑ À§Ä¡¿¡ Á¸ÀçÇÏ´Â ¿£Æ®¸® ¹Ù·Î ¼±ÅÃ
+        // lastRow ì´ì „ í–‰ì€ ëª¨ë‘ ê½‰ ì°¨ìˆê¸° ë•Œë¬¸ì— ëª©í‘œ ì„¸ì…˜ì—ì„œ ë™ì¼í•œ ìœ„ì¹˜ì— ì¡´ì¬í•˜ëŠ” ì—”íŠ¸ë¦¬ ë°”ë¡œ ì„ íƒ
         SelectEntry(sec, _curRow, _curCol);
         return;
     }
 
-    else // ¸¸¾à ÇöÀç °¡¸®Å°´Â row°¡ lastRow¿Í °°°Å³ª ±×º¸´Ù Å©´Ù¸é
+    else // ë§Œì•½ í˜„ì¬ ê°€ë¦¬í‚¤ëŠ” rowê°€ lastRowì™€ ê°™ê±°ë‚˜ ê·¸ë³´ë‹¤ í¬ë‹¤ë©´
     {
-        int32 colNum = GetColumnNumInRow(sec, lastRow); // ¸¶Áö¸· Çà¿¡¼­ ¿ì¼± ½Ãµµ
+        int32 colNum = GetColumnNumInRow(sec, lastRow); // ë§ˆì§€ë§‰ í–‰ì—ì„œ ìš°ì„  ì‹œë„
         if (_curCol < colNum)
         {
-            // °³¼ö°¡ ÃæºĞÇÒ °æ¿ì ¸¶Áö¸· Çà¿¡¼­ µ¿ÀÏ ¿­ À¯Áö
+            // ê°œìˆ˜ê°€ ì¶©ë¶„í•  ê²½ìš° ë§ˆì§€ë§‰ í–‰ì—ì„œ ë™ì¼ ì—´ ìœ ì§€
             SelectEntry(sec, lastRow, _curCol);
             return;
         }
         else
         {
-            // °³¼ö°¡ ºÎÁ·ÇÒ °æ¿ì lastRow Á÷Àü Çà¿¡¼­ µ¿ÀÏ ¿­ À¯Áö
+            // ê°œìˆ˜ê°€ ë¶€ì¡±í•  ê²½ìš° lastRow ì§ì „ í–‰ì—ì„œ ë™ì¼ ì—´ ìœ ì§€
             SelectEntry(sec, lastRow - 1, _curCol);
             return;
         }

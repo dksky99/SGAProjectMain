@@ -12,20 +12,20 @@ class SGAPROJECTMAIN_API UStratagemEtaWidget : public UUserWidget
 	GENERATED_BODY()
 
 public:
-	// ³²Àº ½Ã°£(ÃÊ) Ç¥½Ã
+	// ë‚¨ì€ ì‹œê°„(ì´ˆ) í‘œì‹œ
 	UFUNCTION(BlueprintCallable, Category = "Game/Stratagem/UI")
 	void SetEtaSeconds(int32 etaSec);
 
-	// È­¸é »ó¿¡¼­ À§Á¬ À§Ä¡ ¼³Á¤
+	// í™”ë©´ ìƒì—ì„œ ìœ„ì ¯ ìœ„ì¹˜ ì„¤ì •
 	UFUNCTION(BlueprintCallable, Category = "Game/Stratagem/UI")
 	void SetWidgetScreenPosition(const FVector2D& screenPosition);
 
-	// º¸ÀÌ±â / ¼û±â±â
+	// ë³´ì´ê¸° / ìˆ¨ê¸°ê¸°
 	UFUNCTION(BlueprintCallable, Category = "Game/Stratagem/UI")
 	void SetIndicatorVisible(bool isVisible);
 
 protected:
-	// UMG¿¡¼­ ¹ÙÀÎµùÇÒ ÅØ½ºÆ® ºí·Ï (¿¹: "ETA: 5s")
+	// UMGì—ì„œ ë°”ì¸ë”©í•  í…ìŠ¤íŠ¸ ë¸”ë¡ (ì˜ˆ: "ETA: 5s")
 	UPROPERTY(meta = (BindWidget))
 	class UTextBlock* _etaText;
 

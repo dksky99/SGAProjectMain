@@ -13,39 +13,39 @@ struct FStratagemSlot : public FTableRowBase
 {
 	GENERATED_BODY();
 
-	// ½ºÆ®¶óÅ¸ÁªÀ» ±¸ºĞÇÏ´Â ID (DT Å° µî)
+	// ìŠ¤íŠ¸ë¼íƒ€ì ¬ì„ êµ¬ë¶„í•˜ëŠ” ID (DT í‚¤ ë“±)
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Stratagem")
 	FName StratagemID;
 
-	// ½ÇÁ¦ ½ºÆ®¶óÅ¸Áª ¾×ÅÍ Å¬·¡½º
+	// ì‹¤ì œ ìŠ¤íŠ¸ë¼íƒ€ì ¬ ì•¡í„° í´ë˜ìŠ¤
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Stratagem")
 	TSubclassOf<class AStratagem> StratagemClass;
 
-	// °³º° ÄğÅ¸ÀÓ (0.0f ÀÌ¸é °³ÀÎ Äğ ¾øÀ½)
+	// ê°œë³„ ì¿¨íƒ€ì„ (0.0f ì´ë©´ ê°œì¸ ì¿¨ ì—†ìŒ)
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Stratagem")
 	float Cooldown = 10.0f;
 
-	// ¸¶Áö¸· »ç¿ë ½Ã°£ (·±Å¸ÀÓ Àü¿ë)
+	// ë§ˆì§€ë§‰ ì‚¬ìš© ì‹œê°„ (ëŸ°íƒ€ì„ ì „ìš©)
 	float LastUsedTime = -9999.0f;
 
-	// ÀÌ±Û, ±ËµµÆø°İ °°Àº °øÀ¯ Äğ ±×·ì ÀÌ¸§ (¾øÀ¸¸é NAME_None)
+	// ì´ê¸€, ê¶¤ë„í­ê²© ê°™ì€ ê³µìœ  ì¿¨ ê·¸ë£¹ ì´ë¦„ (ì—†ìœ¼ë©´ NAME_None)
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Stratagem")
 	FName CooldownGroup = NAME_None;
 
-	// ±×·ì Äğ´Ù¿î ±æÀÌ (0.0f ÀÌ¸é ±×·ì Äğ ¾øÀ½)
+	// ê·¸ë£¹ ì¿¨ë‹¤ìš´ ê¸¸ì´ (0.0f ì´ë©´ ê·¸ë£¹ ì¿¨ ì—†ìŒ)
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Stratagem")
 	float GroupCooldown = 0.0f;
 
-	// ÃÖ´ë Åº¼ö (0 ÀÌ¸é ¹«Á¦ÇÑ)
+	// ìµœëŒ€ íƒ„ìˆ˜ (0 ì´ë©´ ë¬´ì œí•œ)
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Stratagem")
 	int32 MaxCharges = 0;
 
-	// ÇöÀç ³²Àº Åº¼ö (·±Å¸ÀÓ Àü¿ë, ApplyLoadOut µî¿¡¼­ ÃÊ±âÈ­)
+	// í˜„ì¬ ë‚¨ì€ íƒ„ìˆ˜ (ëŸ°íƒ€ì„ ì „ìš©, ApplyLoadOut ë“±ì—ì„œ ì´ˆê¸°í™”)
 	int32 CurrentCharges = 0;
 
-	mutable FOnCurrentChargeChanged _onCurrentChargeChanged; // ÇöÀç Åº¼ö º¯°æ ÀÌº¥Æ®
+	mutable FOnCurrentChargeChanged _onCurrentChargeChanged; // í˜„ì¬ íƒ„ìˆ˜ ë³€ê²½ ì´ë²¤íŠ¸
 
-	// ¼³¸í ÅØ½ºÆ® (UI ¿ë)
+	// ì„¤ëª… í…ìŠ¤íŠ¸ (UI ìš©)
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Stratagem")
 	FText Description;
 
@@ -80,10 +80,10 @@ public:
 
 	bool HasUsedAnyEagleAmmo() const;
 
-	// ÀÌ ±×·ìÀÌ Àç¹«Àå ½½·Ô ¶§¹®¿¡ Àá°Ü ÀÖ´Ù¸é, ³²Àº Àç¹«Àå ÄğÅ¸ÀÓ(ÃÊ)À» ¹İÈ¯ÇÕ´Ï´Ù. ¾øÀ¸¸é 0.0f
+	// ì´ ê·¸ë£¹ì´ ì¬ë¬´ì¥ ìŠ¬ë¡¯ ë•Œë¬¸ì— ì ê²¨ ìˆë‹¤ë©´, ë‚¨ì€ ì¬ë¬´ì¥ ì¿¨íƒ€ì„(ì´ˆ)ì„ ë°˜í™˜í•©ë‹ˆë‹¤. ì—†ìœ¼ë©´ 0.0f
 	float GetRemainingRearmCooldownForGroup(FName cooldownGroup) const;
 
-	// ÀÌ±Û Àç¹«ÀåÀ» ½ÇÁ¦·Î Àû¿ëÇÕ´Ï´Ù (Åº¼ö È¸º¹ + Àç¹«Àå Äğ ¼¼ÆÃ)
+	// ì´ê¸€ ì¬ë¬´ì¥ì„ ì‹¤ì œë¡œ ì ìš©í•©ë‹ˆë‹¤ (íƒ„ìˆ˜ íšŒë³µ + ì¬ë¬´ì¥ ì¿¨ ì„¸íŒ…)
 	void ApplyEagleRearm();
 
 	bool IsStratagemOnCooldown(int32 SlotIndex) const;
@@ -98,7 +98,7 @@ protected:
 	UPROPERTY(VisibleAnywhere, Category = "Game/Stratagem")
 	int32 CurrentSlotIndex = 0;
 
-	// ÀÌ±Û, ±ËµµÆø°İ µî °øÀ¯ ÄğÀ» »ç¿ëÇÏ´Â ±×·ìÀÇ ¸¶Áö¸· »ç¿ë ½Ã°£
+	// ì´ê¸€, ê¶¤ë„í­ê²© ë“± ê³µìœ  ì¿¨ì„ ì‚¬ìš©í•˜ëŠ” ê·¸ë£¹ì˜ ë§ˆì§€ë§‰ ì‚¬ìš© ì‹œê°„
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Stratagem")
 	TMap<FName, float> _groupLastUsedTime;
 };

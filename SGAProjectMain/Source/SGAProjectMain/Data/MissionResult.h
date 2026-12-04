@@ -51,10 +51,10 @@ struct FMissionResult
 	UPROPERTY()
 	TSet<FName> ClearedMissionIDs;
 
-	bool _isMissionCleared = false; // ¸ŞÀÎ ¸ñÇ¥ Å¬¸®¾î ¿©ºÎ
-	int32 _extractedHelldiversNum = 0; // Å»ÃâÇÑ Çï´ÙÀÌ¹ö ¼ö
-	int32 _clearedMissionNum = 0; // ÇØ´ç ÀÓ¹«¿¡¼­ Áö±İ±îÁö Å¬¸®¾îÇÑ ¹Ì¼Ç ¼ö
-	float _remainingTimeRatio = 1.f; // ³²Àº ½Ã°£ ºñÀ²
+	bool _isMissionCleared = false; // ë©”ì¸ ëª©í‘œ í´ë¦¬ì–´ ì—¬ë¶€
+	int32 _extractedHelldiversNum = 0; // íƒˆì¶œí•œ í—¬ë‹¤ì´ë²„ ìˆ˜
+	int32 _clearedMissionNum = 0; // í•´ë‹¹ ì„ë¬´ì—ì„œ ì§€ê¸ˆê¹Œì§€ í´ë¦¬ì–´í•œ ë¯¸ì…˜ ìˆ˜
+	float _remainingTimeRatio = 1.f; // ë‚¨ì€ ì‹œê°„ ë¹„ìœ¨
 
 	UPROPERTY()
 	TArray<FMissionReward> _missionRewards;

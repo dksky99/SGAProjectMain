@@ -29,7 +29,7 @@ public:
 	UPreDeploymentState();
 	void ApplySaveGameData(class UCSaveGame* saveGame);
 
-	// ÃÑ
+	// ì´
 	void SetGunID(int32 id);
 
 	void SetPrimaryGunID(int32 id) { _primaryGunID = id; }
@@ -41,7 +41,7 @@ public:
 	void SetStratagemID(int32 index, int32 id);
 	TArray<int32> GetStratagemIDs() { return _stratagemIDs; }
 
-	// ÀÓ¹« ¹× ¹Ì¼Ç 
+	// ì„ë¬´ ë° ë¯¸ì…˜ 
 	void SetCurOperation(class UOperationDataAsset* op);
 	class UOperationDataAsset* GetCurOperation() const { return _curOperation; }
 

@@ -15,7 +15,7 @@ void UCommandWidget::InitializeSlot(const TArray<FKey>& combo)
         arrowImage->SetBrushFromTexture(_arrow);
         arrowImage->Brush.ImageSize = FVector2D(16.0f, 16.0f);
         arrowImage->SetDesiredSizeOverride(FVector2D(16.0f, 16.0f));
-        //arrowImage->SetColorAndOpacity(FLinearColor::Gray); // ÃÊ±â¿£ È¸»ö
+        //arrowImage->SetColorAndOpacity(FLinearColor::Gray); // ì´ˆê¸°ì—” íšŒìƒ‰
 
         if (key == EKeys::W)
             arrowImage->SetRenderTransformAngle(-90.0f);
@@ -23,7 +23,7 @@ void UCommandWidget::InitializeSlot(const TArray<FKey>& combo)
             arrowImage->SetRenderTransformAngle(90.0f);
         else if (key == EKeys::A)
             arrowImage->SetRenderTransformAngle(180.0f);
-        //else if (key == EKeys::D) -> È¸Àü »ý·«
+        //else if (key == EKeys::D) -> íšŒì „ ìƒëžµ
 
         _commandArrows->AddChildToHorizontalBox(arrowImage);
     }

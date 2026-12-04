@@ -10,11 +10,11 @@
 UENUM(BlueprintType)
 enum class ESquadState : uint8
 {
-	Stationed UMETA(DisplayName = "Stationed"), //Æ¯Á¤ Áö¿ª¿¡ ÁÖµÐÇÔ. Æ¯Á¤ Æ÷ÀÎÆ®, ±âÁö, ÀÌ·±°÷¿¡ ÀÖ´Â»óÅÂ.
-	Patrol UMETA(DisplayName = "Patrol"), // ¹èÈ¸ÇÔ ±×³É ·£´ýÇÑ ÁöÁ¡À» µ¹¾Æ´Ù´Ï´Ù´Ô.
-	Search UMETA(DisplayName = "Search"),	//Å½»ö. Æ¯Á¤ À§Ä¡¸¦ ÇâÇØ °¡¸é¼­ ÀûÀ» È®ÀÎ.
-	Attack UMETA(DisplayName = "Attack"), // ÀûÀÌ È®ÀÎµÊ. ÀûÀÌ ÀÖ´Â À§Ä¡·Î ÀÌµ¿.
-	Deactivate UMETA(DisplayName = "Deactivate"), //ºñÈ°¼ºÈ­. °³°³ÀÎÀ¸·Î ´Ù´Ï´Â ¸÷µéÀÌ Áö¿øÀ» È£ÃâÇÏ±â ÀüÀÇ »óÅÂ³ª ÆÄ±«µÇ¾î ´õÀÌ»ó À¯´ÖÀ» »ý»ê¸øÇÏ´Â ±âÁöÀÇ »óÅÂ.
+	Stationed UMETA(DisplayName = "Stationed"), //íŠ¹ì • ì§€ì—­ì— ì£¼ë‘”í•¨. íŠ¹ì • í¬ì¸íŠ¸, ê¸°ì§€, ì´ëŸ°ê³³ì— ìžˆëŠ”ìƒíƒœ.
+	Patrol UMETA(DisplayName = "Patrol"), // ë°°íšŒí•¨ ê·¸ëƒ¥ ëžœë¤í•œ ì§€ì ì„ ëŒì•„ë‹¤ë‹ˆë‹¤ë‹˜.
+	Search UMETA(DisplayName = "Search"),	//íƒìƒ‰. íŠ¹ì • ìœ„ì¹˜ë¥¼ í–¥í•´ ê°€ë©´ì„œ ì ì„ í™•ì¸.
+	Attack UMETA(DisplayName = "Attack"), // ì ì´ í™•ì¸ë¨. ì ì´ ìžˆëŠ” ìœ„ì¹˜ë¡œ ì´ë™.
+	Deactivate UMETA(DisplayName = "Deactivate"), //ë¹„í™œì„±í™”. ê°œê°œì¸ìœ¼ë¡œ ë‹¤ë‹ˆëŠ” ëª¹ë“¤ì´ ì§€ì›ì„ í˜¸ì¶œí•˜ê¸° ì „ì˜ ìƒíƒœë‚˜ íŒŒê´´ë˜ì–´ ë”ì´ìƒ ìœ ë‹›ì„ ìƒì‚°ëª»í•˜ëŠ” ê¸°ì§€ì˜ ìƒíƒœ.
 	MAX
 };
 
@@ -28,7 +28,7 @@ enum class EPatrolSpawnResult : uint8
 };
 
 UCLASS()
-// ½ºÆù ¼º°ø ¿©ºÎ¿Í ¹èÄ¡ ¼ö¸¦ ¸í½ÃÀûÀ¸·Î °ü¸®ÇØ Ç® ½½·Ô°ú È£Ãâ ¿¹»êÀ» ½ÇÁ¦ ¹èÄ¡¿¡ ¸ÂÃç Ã³¸®ÇÑ´Ù.
+// ìŠ¤í° ì„±ê³µ ì—¬ë¶€ì™€ ë°°ì¹˜ ìˆ˜ë¥¼ ëª…ì‹œì ìœ¼ë¡œ ê´€ë¦¬í•´ í’€ ìŠ¬ë¡¯ê³¼ í˜¸ì¶œ ì˜ˆì‚°ì„ ì‹¤ì œ ë°°ì¹˜ì— ë§žì¶° ì²˜ë¦¬í•œë‹¤.
 class SGAPROJECTMAIN_API AEnemySquad : public AActor
 {
 	GENERATED_BODY()
@@ -54,61 +54,62 @@ public:
 
 
 	void UnitSpawnAct(class AEnemy* unit);
-	// ÀÌ ½ºÄõµå´Â ¼ÒÈ¯ÀÌµÇ¸é ¸ñÇ¥À§Ä¡·Î ÀÌµ¿ÇÑ´Ù.
+	// ì´ ìŠ¤ì¿¼ë“œëŠ” ì†Œí™˜ì´ë˜ë©´ ëª©í‘œìœ„ì¹˜ë¡œ ì´ë™í•œë‹¤.
 	virtual void Command_Search(FVector targetLoc=FVector::ZeroVector);
 
-	// ÀÌ ½ºÄõµå´Â ÁÖµÐ ½ºÄõµå »óÅÂ´Ù. º´·ÂµéÀº ¼ÒÈ¯µÇ°í ±×³É ÁÖº¯¿¡¼­ ´ë±âÇÏ¸ç ÀüÅõ¸¦ ±â´Ù¸°´Ù. 
+	// ì´ ìŠ¤ì¿¼ë“œëŠ” ì£¼ë‘” ìŠ¤ì¿¼ë“œ ìƒíƒœë‹¤. ë³‘ë ¥ë“¤ì€ ì†Œí™˜ë˜ê³  ê·¸ëƒ¥ ì£¼ë³€ì—ì„œ ëŒ€ê¸°í•˜ë©° ì „íˆ¬ë¥¼ ê¸°ë‹¤ë¦°ë‹¤. 
 	virtual void Command_Stationed(FVector targetLoc = FVector::ZeroVector);
 
-	// ÀÌ ½ºÄõµå´Â Á¤Âû ½ºÄõµå´Ù. ¼ÒÈ¯µÇ¸é °¡Áö°íÀÖ´Â °æ·Î¸¦µû¶ó ¼øÂû½ÃÅ°µµ·ÏÇØ¾ßÇÑ´Ù.
+	// ì´ ìŠ¤ì¿¼ë“œëŠ” ì •ì°° ìŠ¤ì¿¼ë“œë‹¤. ì†Œí™˜ë˜ë©´ ê°€ì§€ê³ ìžˆëŠ” ê²½ë¡œë¥¼ë”°ë¼ ìˆœì°°ì‹œí‚¤ë„ë¡í•´ì•¼í•œë‹¤.
 	virtual void Command_Patrol(class ACPatrolPath* path=nullptr);
 
-	// ÀÌ ½ºÄõµå´Â Áõ¿ø ½ºÄõµå´Ù ±×Áß¿¡ Å¸°ÙÀ» ¹Þ¾Ò°í ¼ÒÈ¯µÇÀÚ¸¶ÀÚ °æ°èÄ¡¸¦ ÃÖ´ë·Î ¿Ã¸®°í Á¤ÇØÁø ÁöÁ¡À» ÇâÇØ °ø°ÝÀ» ½ÃÀÛÇÑ´Ù.
+	// ì´ ìŠ¤ì¿¼ë“œëŠ” ì¦ì› ìŠ¤ì¿¼ë“œë‹¤ ê·¸ì¤‘ì— íƒ€ê²Ÿì„ ë°›ì•˜ê³  ì†Œí™˜ë˜ìžë§ˆìž ê²½ê³„ì¹˜ë¥¼ ìµœëŒ€ë¡œ ì˜¬ë¦¬ê³  ì •í•´ì§„ ì§€ì ì„ í–¥í•´ ê³µê²©ì„ ì‹œìž‘í•œë‹¤.
 	virtual void Command_Attack(class AActor* target=nullptr);
 
-	// ½ºÄõµå ºñÈ°¼ºÈ­. ÀÌ ½ºÄõµå´Â ´çÀå ¸ñÇ¥°¡ »ç¶óÁ³´Ù. ÁÖµÐ ºÎ´ë¿´´Ù¸é ÁÖµÐÁö°¡ ´Ù ÆÄ±«µÇ¾î ´õÀÌ»ó À¯´ÖÀ» »Ì¾Æ³¾ ¼ö ¾ø°í
-	// Áõ¿ø½ºÄõµå³ª ÀÓ¹«½ºÄõµå ¶ó¸é ÀÌ¹Ì Çï´ÙÀÌ¹ö¸¦ °Ý»ìÇÏ¿© ¸ñÇ¥°¡ »ç¶óÁ³´Ù. 
+	// ìŠ¤ì¿¼ë“œ ë¹„í™œì„±í™”. ì´ ìŠ¤ì¿¼ë“œëŠ” ë‹¹ìž¥ ëª©í‘œê°€ ì‚¬ë¼ì¡Œë‹¤. ì£¼ë‘” ë¶€ëŒ€ì˜€ë‹¤ë©´ ì£¼ë‘”ì§€ê°€ ë‹¤ íŒŒê´´ë˜ì–´ ë”ì´ìƒ ìœ ë‹›ì„ ë½‘ì•„ë‚¼ ìˆ˜ ì—†ê³ 
+	// ì¦ì›ìŠ¤ì¿¼ë“œë‚˜ ìž„ë¬´ìŠ¤ì¿¼ë“œ ë¼ë©´ ì´ë¯¸ í—¬ë‹¤ì´ë²„ë¥¼ ê²©ì‚´í•˜ì—¬ ëª©í‘œê°€ ì‚¬ë¼ì¡Œë‹¤. 
 	//
 	virtual void Command_Deactivate();
 
-	//»ì¾ÆÀÖ´Â º´·ÂµéÀ» µÇµ¹·Áº¸³»´Â ÀÛ¾÷. Áõ¿øºÎ´ë³ª ¹Ì¼ÇºÎ´ë°¡ ¸ñÇ¥¸¦´Þ¼ºÇÑÈÄ ´Ù½Ã ÇÊ¿äÇÑ°÷¿¡ ¼ÒÈ¯µÇ±â À§ÇØ ´Ù½Ã µ¹¾Æ°£´Ù.
+	//ì‚´ì•„ìžˆëŠ” ë³‘ë ¥ë“¤ì„ ë˜ëŒë ¤ë³´ë‚´ëŠ” ìž‘ì—…. ì¦ì›ë¶€ëŒ€ë‚˜ ë¯¸ì…˜ë¶€ëŒ€ê°€ ëª©í‘œë¥¼ë‹¬ì„±í•œí›„ ë‹¤ì‹œ í•„ìš”í•œê³³ì— ì†Œí™˜ë˜ê¸° ìœ„í•´ ë‹¤ì‹œ ëŒì•„ê°„ë‹¤.
 	void ReturnToSquad();
 
 
-	//¼ÒÈ¯À» À§ÇÑ ÇÔ¼öµé
+	//ì†Œí™˜ì„ ìœ„í•œ í•¨ìˆ˜ë“¤
 	//-------------------------------------
-	//Æ¯Á¤ º´Á¾ÀÇ À¯´ÖÀ» °ñ¶ó¼­ »Ì¾Æ³½´Ù.
+	//íŠ¹ì • ë³‘ì¢…ì˜ ìœ ë‹›ì„ ê³¨ë¼ì„œ ë½‘ì•„ë‚¸ë‹¤.
 	class AEnemy* GetUnitFromPool(TSubclassOf<AEnemy> EnemyClass);
-	//À¯´ÖÀ» Ç®¿¡ µÇµ¹·Á³õ´Â´Ù.
+	//ìœ ë‹›ì„ í’€ì— ë˜ëŒë ¤ë†“ëŠ”ë‹¤.
 	void ReturnUnitToPool(AEnemy* Enemy);
-	//ÀÚ½Å¿¡ ¼ÓÇÑ ¸ðµç º´·ÂÀ» Ç®·Î µÇµ¹¸°´Ù.
+	//ìžì‹ ì— ì†í•œ ëª¨ë“  ë³‘ë ¥ì„ í’€ë¡œ ë˜ëŒë¦°ë‹¤.
 	void DeactivateAllUnits();
-	// Ç® ¾È¿¡ ¼ÒÈ¯µÇÁö ¾Ê°í ³²Àº À¯´ÖÀÌ ÀÖ´ÂÁö È®ÀÎ. ÁÖµÐÁö¿¡¼­ »ç¿ë.
+	// í’€ ì•ˆì— ì†Œí™˜ë˜ì§€ ì•Šê³  ë‚¨ì€ ìœ ë‹›ì´ ìžˆëŠ”ì§€ í™•ì¸. ì£¼ë‘”ì§€ì—ì„œ ì‚¬ìš©.
 	class AEnemy* CheckExtraUnit();
     int32 GetReadyUnitCount() const;
     bool TrySpawnPooledUnit(const FVector& Location);
+    EPatrolSpawnResult TrySpawnFactoryUnit(class AFactorySquadSpawner& Factory);
     EPatrolSpawnResult TrySpawnNavigationUnit(const FVector& Origin, float PlacementRadius);
     void BeginSpawnBatch();
     void EndSpawnBatch();
 
 
 
-	// ¸ðµç À¯´ÖÀÌ ¸ÖÂÄÈ÷ ÀÖ¾î¼­ ¼ÒÈ¯°¡´ÉÇÑ ½ºÄõµåÀÎÁö È®ÀÎ.
+	// ëª¨ë“  ìœ ë‹›ì´ ë©€ì©¡ížˆ ìžˆì–´ì„œ ì†Œí™˜ê°€ëŠ¥í•œ ìŠ¤ì¿¼ë“œì¸ì§€ í™•ì¸.
 	bool IsCallableSquad();
 
-	//È°¼ºÈ­µÈ ½ºÄõµåÀÎÁö. ¸Å´ÏÀúÂÊ¿¡¼­ ÀÌ ½ºÄõµåÀÇ »óÅÂ¸¦ È®ÀÎÇÏ±âÀ§ÇÑ ÇÔ¼ö´Ù. ´Ü ÇÏ³ªÀÇ À¯´ÖÀÌ¶óµµ È°¼ºÈ­µÈ »óÅÂ¶ó¸é È°¼ºÈ­µÈ ½ºÄõµå·Î º»´Ù.
+	//í™œì„±í™”ëœ ìŠ¤ì¿¼ë“œì¸ì§€. ë§¤ë‹ˆì €ìª½ì—ì„œ ì´ ìŠ¤ì¿¼ë“œì˜ ìƒíƒœë¥¼ í™•ì¸í•˜ê¸°ìœ„í•œ í•¨ìˆ˜ë‹¤. ë‹¨ í•˜ë‚˜ì˜ ìœ ë‹›ì´ë¼ë„ í™œì„±í™”ëœ ìƒíƒœë¼ë©´ í™œì„±í™”ëœ ìŠ¤ì¿¼ë“œë¡œ ë³¸ë‹¤.
 	bool IsActivatedSquad();
 
 	bool CheckSquadReturn();
 
 	void SquadReturn();
 
-	//ÇöÀç È°¼ºÈ­»óÅÂÀÎ À¯´ÖÀÇ ¼ö¸¦ »÷´Ù.
+	//í˜„ìž¬ í™œì„±í™”ìƒíƒœì¸ ìœ ë‹›ì˜ ìˆ˜ë¥¼ ìƒŒë‹¤.
 	int32 CheckActivateUnitCount();
 
 
 protected:
-	//³»ºÎ Ã¼Å©¿ë ÇÔ¼ö. È°¼ºÈ­ÁßÀÎ À¯´ÖÀÎÁö, »ì¾ÆÀÖ´Â À¯´ÖÀÎÁö.
+	//ë‚´ë¶€ ì²´í¬ìš© í•¨ìˆ˜. í™œì„±í™”ì¤‘ì¸ ìœ ë‹›ì¸ì§€, ì‚´ì•„ìžˆëŠ” ìœ ë‹›ì¸ì§€.
 	bool IsActivatedUnit(class AEnemy* unit);
 
 	//
@@ -118,11 +119,12 @@ protected:
 	UPROPERTY()
 	TArray<class AEnemy*> _unitPool;
 
-    bool SpawnPooledUnit(AEnemy& Unit, const FVector& Location);
+    bool SpawnPooledUnit(AEnemy& Unit, const FVector& Location,
+        class AFactorySquadSpawner* Factory = nullptr, FVector ExitLocation = FVector::ZeroVector);
     void ClearPatrolOrder();
     void AssignPatrolRoute(class AEnemy& Unit);
 
-    // ¼øÂû °æ·Î ¾ç¿·À¸·Î ¸ñÇ¥¸¦ ¹èÄ¡ÇÏ´Â ÃÖ¼Ò °£°ÝÀÌ´Ù. ´ÜÀ§´Â cm´Ù.
+    // ìˆœì°° ê²½ë¡œ ì–‘ì˜†ìœ¼ë¡œ ëª©í‘œë¥¼ ë°°ì¹˜í•˜ëŠ” ìµœì†Œ ê°„ê²©ì´ë‹¤. ë‹¨ìœ„ëŠ” cmë‹¤.
     UPROPERTY(EditAnywhere, Category = "Game|Patrol", meta = (ClampMin = "0", Units = "cm"))
     float PatrolLaneSpacing = 320.f;
 
@@ -131,7 +133,7 @@ protected:
     bool bPoolInitialized = false;
 
 
-	//ÀÌ ºÎ´ëÀÇ º´Á¾°ú ¼ö
+	//ì´ ë¶€ëŒ€ì˜ ë³‘ì¢…ê³¼ ìˆ˜
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Units", meta = (AllowPrivateAccess = "true"))
 	TMap< TSubclassOf<class AEnemy>,int >_unitList;
 
@@ -140,11 +142,11 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "Game/Spawn", meta = (AllowPrivateAccess = "true"))
 	USceneComponent* _spawnPoint;
 
-	//½ºÄõµåÀÇ »óÅÂ. ÀÌ¿¡µû¶ó ¼ÒÈ¯½Ã °øÀ¯¹Þ´Â ¸í·ÉÀÌ ´Þ¶óÁø´Ù.
+	//ìŠ¤ì¿¼ë“œì˜ ìƒíƒœ. ì´ì—ë”°ë¼ ì†Œí™˜ì‹œ ê³µìœ ë°›ëŠ” ëª…ë ¹ì´ ë‹¬ë¼ì§„ë‹¤.
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Game/Squad", meta = (AllowPrivateAccess = "true"))
 	ESquadState _squadState = ESquadState::Deactivate;
 
-	//½ºÄõµåÀÇ °øÅëµÈ Å¸°Ù. ¸¸¾à ÇÑ º´»ç°¡ Å¸°ÙÀ» ¾òÀ¸¸é ¸ðµÎ°¡ Å¸°ÙÀ» °øÀ¯ÇÑ´Ù. 
+	//ìŠ¤ì¿¼ë“œì˜ ê³µí†µëœ íƒ€ê²Ÿ. ë§Œì•½ í•œ ë³‘ì‚¬ê°€ íƒ€ê²Ÿì„ ì–»ìœ¼ë©´ ëª¨ë‘ê°€ íƒ€ê²Ÿì„ ê³µìœ í•œë‹¤. 
 	UPROPERTY()
 	class AActor* _target;
 
@@ -152,7 +154,7 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Game/Squad", meta = (AllowPrivateAccess = "true"))
 	float _targetLocRadius=200.f;
 
-	//°øÅëµÈ ¸ñÇ¥Á¡. Áõ¿øÁ÷ÈÄ¿¡ Å¸°ÝÇØ¾ßÇÒ ¸ñÇ¥Á¡ÀÌÀÖ´Ù¸é ÀÌ ÁöÁ¡À» °øÀ¯¹Þ´Â´Ù.
+	//ê³µí†µëœ ëª©í‘œì . ì¦ì›ì§í›„ì— íƒ€ê²©í•´ì•¼í•  ëª©í‘œì ì´ìžˆë‹¤ë©´ ì´ ì§€ì ì„ ê³µìœ ë°›ëŠ”ë‹¤.
 	UPROPERTY()
 	FVector _targetLoc;
 

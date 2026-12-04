@@ -26,7 +26,7 @@ void AEscapePlane::BeginPlay()
 {
 	Super::BeginPlay();
 	
-    _escapeTriggerBox->SetCollisionEnabled(ECollisionEnabled::NoCollision); // ÃÊ±â¿£ Ãæµ¹À» ²¨µÒ
+    _escapeTriggerBox->SetCollisionEnabled(ECollisionEnabled::NoCollision); // ì´ˆê¸°ì—” ì¶©ëŒì„ êº¼ë‘ 
     _escapeTriggerBox->SetGenerateOverlapEvents(false);
     _escapeTriggerBox->OnComponentBeginOverlap.AddDynamic(this, &AEscapePlane::OnTriggerBoxOverlap);
 
@@ -47,7 +47,7 @@ void AEscapePlane::EnableTriggerBox()
     _escapeTriggerBox->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
     _escapeTriggerBox->SetGenerateOverlapEvents(true);
 
-    // Á¦ÇÑ ½Ã°£ °æ°ú·Î È£ÃâµÇ¾ú´Ù¸é 20ÃÊ ÈÄ ÀÌ·ú ½ÃÀÛ
+    // ì œí•œ ì‹œê°„ ê²½ê³¼ë¡œ í˜¸ì¶œë˜ì—ˆë‹¤ë©´ 20ì´ˆ í›„ ì´ë¥™ ì‹œì‘
     AMainGameMode* GM = Cast<AMainGameMode>(UGameplayStatics::GetGameMode(this));
     if (GM && GM->IsTimeOver())
 		StartTimerToTakeOff();
@@ -65,14 +65,14 @@ void AEscapePlane::OnTriggerBoxOverlap(UPrimitiveComponent* OverlappedComp, AAct
 
     AHellDiver* hellDiver = Cast<AHellDiver>(OtherActor);
     if (!hellDiver) return;
-	if (_extractedHellDivers.Contains(hellDiver)) return; // ÀÌ¹Ì Å¾½ÂÇÑ Çï´ÙÀÌ¹ö
+	if (_extractedHellDivers.Contains(hellDiver)) return; // ì´ë¯¸ íƒ‘ìŠ¹í•œ í—¬ë‹¤ì´ë²„
 
 	_extractedHellDivers.Add(hellDiver);
     _helldiverExtractEvent.Broadcast();
 
     TakeOff();
 
-	//StartTimerToTakeOff(); // 1¸íÀÌ¶óµµ Å¾½ÂÇÏ¸é ÀÌ·ú Å¸ÀÌ¸Ó ½ÃÀÛ
+	//StartTimerToTakeOff(); // 1ëª…ì´ë¼ë„ íƒ‘ìŠ¹í•˜ë©´ ì´ë¥™ íƒ€ì´ë¨¸ ì‹œì‘
 }
 
 void AEscapePlane::TakeOff()

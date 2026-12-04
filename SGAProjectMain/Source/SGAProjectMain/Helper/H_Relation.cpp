@@ -7,34 +7,34 @@ bool H_Relation::IsInSight(AActor* user, AActor* target, float maxAngle)
 {
     if (!user || !target) return false;
 
-    FVector ForwardVector = user->GetActorForwardVector(); // AIÀÇ Á¤¸é º¤ÅÍ
-    FVector ToTarget = (target->GetActorLocation() - user->GetActorLocation()).GetSafeNormal(); // AI ¡æ Target ¹æÇâ º¤ÅÍ
+    FVector ForwardVector = user->GetActorForwardVector(); // AIì˜ ì •ë©´ ë²¡í„°
+    FVector ToTarget = (target->GetActorLocation() - user->GetActorLocation()).GetSafeNormal(); // AI â†’ Target ë°©í–¥ ë²¡í„°
 
-    float DotProduct = FVector::DotProduct(ForwardVector, ToTarget); // µÎ º¤ÅÍÀÇ ³»Àû °è»ê
-    float Angle = FMath::RadiansToDegrees(FMath::Acos(DotProduct)); // ³»ÀûÀ» ÀÌ¿ëÇØ °¢µµ °è»ê
+    float DotProduct = FVector::DotProduct(ForwardVector, ToTarget); // ë‘ ë²¡í„°ì˜ ë‚´ì  ê³„ì‚°
+    float Angle = FMath::RadiansToDegrees(FMath::Acos(DotProduct)); // ë‚´ì ì„ ì´ìš©í•´ ê°ë„ ê³„ì‚°
 
-    return Angle <= maxAngle; // ¼³Á¤ÇÑ °¢µµ ÀÌ³»ÀÎÁö Ã¼Å©
+    return Angle <= maxAngle; // ì„¤ì •í•œ ê°ë„ ì´ë‚´ì¸ì§€ ì²´í¬
 }
 
 bool H_Relation::IsInSightYaw(AActor* user, AActor* target, float maxAngle)
 {
     if (!user || !target) return false;
 
-    FVector ForwardVector = user->GetActorForwardVector(); // AIÀÇ Á¤¸é º¤ÅÍ
+    FVector ForwardVector = user->GetActorForwardVector(); // AIì˜ ì •ë©´ ë²¡í„°
     FVector ToTarget = (target->GetActorLocation() - user->GetActorLocation());
     ToTarget.Z = ForwardVector.Z;
     ToTarget=ToTarget.GetSafeNormal();
-    float DotProduct = FVector::DotProduct(ForwardVector, ToTarget); // µÎ º¤ÅÍÀÇ ³»Àû °è»ê
-    float Angle = FMath::RadiansToDegrees(FMath::Acos(DotProduct)); // ³»ÀûÀ» ÀÌ¿ëÇØ °¢µµ °è»ê
+    float DotProduct = FVector::DotProduct(ForwardVector, ToTarget); // ë‘ ë²¡í„°ì˜ ë‚´ì  ê³„ì‚°
+    float Angle = FMath::RadiansToDegrees(FMath::Acos(DotProduct)); // ë‚´ì ì„ ì´ìš©í•´ ê°ë„ ê³„ì‚°
 
-    return Angle <= maxAngle; // ¼³Á¤ÇÑ °¢µµ ÀÌ³»ÀÎÁö Ã¼Å©
+    return Angle <= maxAngle; // ì„¤ì •í•œ ê°ë„ ì´ë‚´ì¸ì§€ ì²´í¬
 }
 
 bool H_Relation::IsInDistance(AActor* user, AActor* target, float maxDistance,float minDistance=0.0f)
 {
     if (!user || !target) return false;
 
-    return (user->GetDistanceTo(target) <= maxDistance&& user->GetDistanceTo(target) >= minDistance); // ¼³Á¤ÇÑ °¢µµ ÀÌ³»ÀÎÁö Ã¼Å©
+    return (user->GetDistanceTo(target) <= maxDistance&& user->GetDistanceTo(target) >= minDistance); // ì„¤ì •í•œ ê°ë„ ì´ë‚´ì¸ì§€ ì²´í¬
 }
 
 FVector H_Relation::LocOfDistanceFromTarget(AActor* user, AActor* target, float distance)
@@ -47,19 +47,19 @@ FVector H_Relation::LocOfDistanceFromTarget(AActor* user, AActor* target, float 
 
 FVector H_Relation::FindFloorFromLoc(AActor* user,float maxDistance, bool useAnotherLoc, FVector loc)
 {
-    FVector Start = useAnotherLoc?loc: user->GetActorLocation(); // Ä³¸¯ÅÍ À§Ä¡
-    FVector End = Start - FVector(0, 0, maxDistance); // ¾Æ·¡ ¹æÇâÀ¸·Î 1000 À¯´Ö
+    FVector Start = useAnotherLoc?loc: user->GetActorLocation(); // ìºë¦­í„° ìœ„ì¹˜
+    FVector End = Start - FVector(0, 0, maxDistance); // ì•„ë˜ ë°©í–¥ìœ¼ë¡œ 1000 ìœ ë‹›
 
     FHitResult HitResult;
     FCollisionQueryParams Params;
-    Params.AddIgnoredActor(user); // Ä³¸¯ÅÍ ÀÚ½ÅÀ» Ãæµ¹ °Ë»ç¿¡¼­ Á¦¿Ü
+    Params.AddIgnoredActor(user); // ìºë¦­í„° ìì‹ ì„ ì¶©ëŒ ê²€ì‚¬ì—ì„œ ì œì™¸
 
-    // ¶óÀÎ Æ®·¹ÀÌ½º ½ÇÇà
+    // ë¼ì¸ íŠ¸ë ˆì´ìŠ¤ ì‹¤í–‰
     bool bHit = user->GetWorld()->LineTraceSingleByChannel(
         HitResult,
         Start,
         End,
-        ECC_GameTraceChannel9, // º¸Åë ECC_Visibility ¶Ç´Â ECC_WorldStatic »ç¿ë
+        ECC_GameTraceChannel9, // ë³´í†µ ECC_Visibility ë˜ëŠ” ECC_WorldStatic ì‚¬ìš©
         Params
     );
 
@@ -68,10 +68,10 @@ FVector H_Relation::FindFloorFromLoc(AActor* user,float maxDistance, bool useAno
        
 
        // UE_LOG(LogTemp, Error, TEXT("Collision Target %s"), *(HitResult.GetActor()->GetName()));
-        return HitResult.ImpactPoint; // Ãæµ¹ÇÑ À§Ä¡ ¹İÈ¯ (¶¥ ÁÂÇ¥)
+        return HitResult.ImpactPoint; // ì¶©ëŒí•œ ìœ„ì¹˜ ë°˜í™˜ (ë•… ì¢Œí‘œ)
         
     }
 
        // UE_LOG(LogTemp, Error, TEXT("Collision Target None"));
-    return FVector::ZeroVector; // Ãæµ¹ÀÌ ¾øÀ¸¸é (0,0,0) ¹İÈ¯
+    return FVector::ZeroVector; // ì¶©ëŒì´ ì—†ìœ¼ë©´ (0,0,0) ë°˜í™˜
 }

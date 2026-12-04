@@ -15,7 +15,7 @@ void H_CharacterLoc::SetCharacterToGround(ACharacter* player, USceneComponent* a
 	if (!capsule) return;
 	float halfHeight = capsule->GetScaledCapsuleHalfHeight();
 
-	// ¾ÞÄ¿ À§¡æ¾Æ·¡·Î ·¹ÀÌ ½÷¼­ ¹Ù´Ú Ã£±â
+	// ì•µì»¤ ìœ„â†’ì•„ëž˜ë¡œ ë ˆì´ ì´ì„œ ë°”ë‹¥ ì°¾ê¸°
 	FVector start = anchor->GetComponentLocation() + FVector(0, 0, 200.f);
 	FVector end = anchor->GetComponentLocation() - FVector(0, 0, 5000.f);
 
@@ -25,7 +25,7 @@ void H_CharacterLoc::SetCharacterToGround(ACharacter* player, USceneComponent* a
 
 	bool bHit = world->LineTraceSingleByChannel(hit, start, end, ECC_Visibility, param);
 
-	// ¸ÂÀ¸¸é ±× ÁöÁ¡À¸·Î ÀÌµ¿
+	// ë§žìœ¼ë©´ ê·¸ ì§€ì ìœ¼ë¡œ ì´ë™
 	FVector newLoc = anchor->GetComponentLocation();
 	if (bHit) newLoc.Z = hit.ImpactPoint.Z + halfHeight;
 	player->SetActorLocation(newLoc);

@@ -18,21 +18,21 @@ void UMiniMapWidget::SetCursorText(FVector sceneCapturerToCursor, FVector player
 {
     _cursorPosText->SetVisibility(ESlateVisibility::Visible);
 
-	// UV ¾ò±â
-	// U, VÀÇ ¹üÀ§´Â 0 ~ 1
+	// UV ì–»ê¸°
+	// U, Vì˜ ë²”ìœ„ëŠ” 0 ~ 1
 	float U = ((sceneCapturerToCursor.Y + halfWidth) / (2 * halfWidth));
 	float V = 1.0f - (sceneCapturerToCursor.X + halfWidth) / (2 * halfWidth);
 	FVector2D UV = { U, V };
 
-	// °Å¸® ¾ò±â
+	// ê±°ë¦¬ ì–»ê¸°
 	float dist = playerToCursor.Size2D();
 
-	// ¹æÇâ ¾ò±â
-	float rad = FMath::Atan2(playerToCursor.Y, playerToCursor.X); // XY Æò¸é ±âÁØ °¢µµ
+	// ë°©í–¥ ì–»ê¸°
+	float rad = FMath::Atan2(playerToCursor.Y, playerToCursor.X); // XY í‰ë©´ ê¸°ì¤€ ê°ë„
 	float deg = FMath::RadiansToDegrees(rad);
 	if (deg < 0) deg += 360.f;
 
-	// ¹æÇâ ¹®ÀÚ¿­
+	// ë°©í–¥ ë¬¸ìì—´
 	FString dir;
 	if (deg < 22.5f || deg >= 337.5f) dir = TEXT("East");
 	else if (deg < 67.5f) dir = TEXT("SouthEast");
@@ -43,36 +43,36 @@ void UMiniMapWidget::SetCursorText(FVector sceneCapturerToCursor, FVector player
 	else if (deg < 292.5f) dir = TEXT("North");
 	else dir = TEXT("NorthEast");
 
-    // ¹Ì´Ï¸Ê ÀÌ¹ÌÁöÀÇ À§Á¬¿¡¼­ÀÇ À§Ä¡¿Í Å©±â
-    //FVector2D mapTopLeft = _mapImage->GetCachedGeometry().LocalToAbsolute(FVector2D(0, 0)); // Å©±â
-    FVector2D mapSize = _mapImage->GetCachedGeometry().GetLocalSize(); // Å©±â
-    FVector2D canvasSize = _canvasPanel->GetCachedGeometry().GetLocalSize(); // _rootCanvas´Â UCanvasPanel*
+    // ë¯¸ë‹ˆë§µ ì´ë¯¸ì§€ì˜ ìœ„ì ¯ì—ì„œì˜ ìœ„ì¹˜ì™€ í¬ê¸°
+    //FVector2D mapTopLeft = _mapImage->GetCachedGeometry().LocalToAbsolute(FVector2D(0, 0)); // í¬ê¸°
+    FVector2D mapSize = _mapImage->GetCachedGeometry().GetLocalSize(); // í¬ê¸°
+    FVector2D canvasSize = _canvasPanel->GetCachedGeometry().GetLocalSize(); // _rootCanvasëŠ” UCanvasPanel*
     FVector2D mapTopLeft = canvasSize - mapSize - FVector2D(23.f, 37.f);
 
-    // ÅØ½ºÆ® À§Ä¡ ¿ÀÇÁ¼Â
-    FVector2D cursorPos = mapTopLeft + UV * mapSize; // ¸Ê¿¡¼­ Ä¿¼­ À§Ä¡ -> ¸ÊÀÇ ÁÂ»ó´ÜÀ¸·ÎºÎÅÍ »ó´ëÀûÀÎ À§Ä¡
-	FVector2D finalPos = cursorPos + FVector2D(10.f, 10.f); // Ä¿¼­º¸´Ù ¿ìÇÏ´Ü
+    // í…ìŠ¤íŠ¸ ìœ„ì¹˜ ì˜¤í”„ì…‹
+    FVector2D cursorPos = mapTopLeft + UV * mapSize; // ë§µì—ì„œ ì»¤ì„œ ìœ„ì¹˜ -> ë§µì˜ ì¢Œìƒë‹¨ìœ¼ë¡œë¶€í„° ìƒëŒ€ì ì¸ ìœ„ì¹˜
+	FVector2D finalPos = cursorPos + FVector2D(10.f, 10.f); // ì»¤ì„œë³´ë‹¤ ìš°í•˜ë‹¨
 
-    // À§Ä¡ Àû¿ë
+    // ìœ„ì¹˜ ì ìš©
     if (UCanvasPanelSlot* slot = Cast<UCanvasPanelSlot>(_cursorPosText->Slot))
     {
         slot->SetPosition(finalPos);
     }
 
-    FString text = FString::Printf(TEXT("%s(%.0f¡Æ)\n%.0fm"), *dir, deg, dist / 100.f);
+    FString text = FString::Printf(TEXT("%s(%.0fÂ°)\n%.0fm"), *dir, deg, dist / 100.f);
     _cursorPosText->SetText(FText::FromString(text));
 }
 
 void UMiniMapWidget::SetPingImage(FVector sceneCapturerToPing, float halfWidth)
 {
-	// ¹Ì´Ï¸Ê ÀÌ¹ÌÁöÀÇ À§Á¬¿¡¼­ÀÇ À§Ä¡¿Í Å©±â
-	FVector2D mapSize = _mapImage->GetCachedGeometry().GetLocalSize(); // Å©±â
-	FVector2D canvasSize = _canvasPanel->GetCachedGeometry().GetLocalSize(); // _rootCanvas´Â UCanvasPanel*
+	// ë¯¸ë‹ˆë§µ ì´ë¯¸ì§€ì˜ ìœ„ì ¯ì—ì„œì˜ ìœ„ì¹˜ì™€ í¬ê¸°
+	FVector2D mapSize = _mapImage->GetCachedGeometry().GetLocalSize(); // í¬ê¸°
+	FVector2D canvasSize = _canvasPanel->GetCachedGeometry().GetLocalSize(); // _rootCanvasëŠ” UCanvasPanel*
 	FVector2D finalPos;
 
 	float dist = sceneCapturerToPing.Size2D();
 
-	if (dist <= halfWidth) // ¹Ì´Ï¸Ê ¾È¿¡ ÇÎ Á¸Àç -> ÇØ´ç À§Ä¡¿¡ Ç¥½Ã
+	if (dist <= halfWidth) // ë¯¸ë‹ˆë§µ ì•ˆì— í•‘ ì¡´ì¬ -> í•´ë‹¹ ìœ„ì¹˜ì— í‘œì‹œ
 	{
 		float U = ((sceneCapturerToPing.Y + halfWidth) / (2 * halfWidth));
 		float V = 1.0f - (sceneCapturerToPing.X + halfWidth) / (2 * halfWidth);
@@ -80,7 +80,7 @@ void UMiniMapWidget::SetPingImage(FVector sceneCapturerToPing, float halfWidth)
 		FVector2D mapTopLeft = canvasSize - mapSize - FVector2D(23.f, 37.f);
 		finalPos = mapTopLeft + FVector2D(U, V) * mapSize;
 	}
-	else // ¿ø ¹Û ¡æ ¹æÇâ Ç¥½Ã
+	else // ì› ë°– â†’ ë°©í–¥ í‘œì‹œ
 	{
 		float rad = FMath::Atan2(sceneCapturerToPing.Y, sceneCapturerToPing.X);
 		float deg = FMath::RadiansToDegrees(rad);
@@ -92,10 +92,10 @@ void UMiniMapWidget::SetPingImage(FVector sceneCapturerToPing, float halfWidth)
 		finalPos = FVector2D(X, Y);
 	}
 
-	// À§Ä¡ Àû¿ë
+	// ìœ„ì¹˜ ì ìš©
 	if (UCanvasPanelSlot* slot = Cast<UCanvasPanelSlot>(_pingImage->Slot))
 	{
-		slot->SetPosition(finalPos); // »çÁø Å©±â Àı¹İ¸¸Å­ ÀÌµ¿
+		slot->SetPosition(finalPos); // ì‚¬ì§„ í¬ê¸° ì ˆë°˜ë§Œí¼ ì´ë™
 	}
 }
 

@@ -14,13 +14,13 @@ void UPreDeployCategorySection::InitializeSection(FText title, const TArray<int3
 	int32 idx = 0;
 	for (const int32 id : ids)
 	{
-		UPreDeployEntryBase* entry = CreateWidget<UPreDeployEntryBase>(this, _entryClass); // ¿£Æ®¸® À§Á¬ »ı¼º
-		entry->InitializeEntry(id); // ÃÑ ID·Î ÃÊ±âÈ­
-		_onEntrySpawnedEvent.Broadcast(entry); // ¿£Æ®¸® »ı¼º ÀÌº¥Æ® ºê·ÎµåÄ³½ºÆ® -> ÆĞ³Î¿¡¼­ Ã³¸®
-		//entry->_onPickedEvent.AddUObject(this, &UPreDeployCategorySection::HandlePicked); // ¼±ÅÃ ÀÌº¥Æ® ¹ÙÀÎµù
-		_entryPanel->AddChildToUniformGrid(entry, idx / _entryRowWidth, idx % _entryRowWidth); // ¼½¼ÇÀÇ ÆĞ³Î¿¡ Ãß°¡
+		UPreDeployEntryBase* entry = CreateWidget<UPreDeployEntryBase>(this, _entryClass); // ì—”íŠ¸ë¦¬ ìœ„ì ¯ ìƒì„±
+		entry->InitializeEntry(id); // ì´ IDë¡œ ì´ˆê¸°í™”
+		_onEntrySpawnedEvent.Broadcast(entry); // ì—”íŠ¸ë¦¬ ìƒì„± ì´ë²¤íŠ¸ ë¸Œë¡œë“œìºìŠ¤íŠ¸ -> íŒ¨ë„ì—ì„œ ì²˜ë¦¬
+		//entry->_onPickedEvent.AddUObject(this, &UPreDeployCategorySection::HandlePicked); // ì„ íƒ ì´ë²¤íŠ¸ ë°”ì¸ë”©
+		_entryPanel->AddChildToUniformGrid(entry, idx / _entryRowWidth, idx % _entryRowWidth); // ì„¹ì…˜ì˜ íŒ¨ë„ì— ì¶”ê°€
 		entry->SetEntryIndex(sectionIndex, idx / _entryRowWidth, idx % _entryRowWidth);
-		_entries.Add(entry); // ³»ºÎ ¸ñ·Ï¿¡µµ Ãß°¡
+		_entries.Add(entry); // ë‚´ë¶€ ëª©ë¡ì—ë„ ì¶”ê°€
 		idx++;
 	}
 }

@@ -19,7 +19,7 @@ public:
 
 	void SetEquipped(bool isEquipped) override;
 
-	// ½ºÆ®¶óÅ¸Áª ½½·Ô¿ë (¸î ¹øÂ° ½½·ÔÀÎÁö)
+	// ìŠ¤íŠ¸ë¼íƒ€ì ¬ ìŠ¬ë¡¯ìš© (ëª‡ ë²ˆì§¸ ìŠ¬ë¡¯ì¸ì§€)
 	void SetSlotIndex(int32 index) { _slotIndex = index; }
 	int32 GetSlotIndex() { return _slotIndex; }
 

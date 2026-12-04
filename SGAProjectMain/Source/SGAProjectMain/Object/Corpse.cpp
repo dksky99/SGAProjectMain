@@ -53,12 +53,12 @@ void ACorpse::InitCorpseMesh(USkeletalMeshComponent* meshComp, UMaterialInterfac
 
 
 
-	// 3) Bone Æ®·£½ºÆû Áï½Ã °»½Å
+	// 3) Bone íŠ¸ëžœìŠ¤í¼ ì¦‰ì‹œ ê°±ì‹ 
 	_corpseMesh->RefreshBoneTransforms();
 	_corpseMesh->UpdateComponentToWorld();
 
 
-	// ·¡±×µ¹ ±âº» ¼¼ÆÃ
+	// ëž˜ê·¸ëŒ ê¸°ë³¸ ì„¸íŒ…
 	_corpseMesh->SetSimulatePhysics(true);
 	_corpseMesh->SetAllBodiesSimulatePhysics(true);
 	_corpseMesh->SetCollisionProfileName(TEXT("Ragdoll"));

@@ -9,7 +9,7 @@ AEnemy_Spewer::AEnemy_Spewer(const FObjectInitializer& ObjectInitializer) :Super
 	_errorDegree = 15.0f;
 }
 
-// ½ºÇ»¾îÀÇ ¸Ó¸® ¾Æ·¡ÂÊÀ» ¸ÂÇûÀ» ¶§ ÇØ´ç ºÎÀ§¿¡ µÎ ¹øÂ° ·¹ÀÌ¾î°¡ ÀÖÀ¸¸é ±× ·¹ÀÌ¾î·Î ÇÇÇØ¸¦ º¸³½´Ù.
+// ìŠ¤í“¨ì–´ì˜ ë¨¸ë¦¬ ì•„ëž˜ìª½ì„ ë§ží˜”ì„ ë•Œ í•´ë‹¹ ë¶€ìœ„ì— ë‘ ë²ˆì§¸ ë ˆì´ì–´ê°€ ìžˆìœ¼ë©´ ê·¸ ë ˆì´ì–´ë¡œ í”¼í•´ë¥¼ ë³´ë‚¸ë‹¤.
 FUnitPartStat* AEnemy_Spewer::GetHittedPartStat(EBodyPart Part, const UPrimitiveComponent* Collider, FVector HitLocation)
 {
     auto* Data = _statComponent->GetPartData(Part);
@@ -55,11 +55,11 @@ void AEnemy_Spewer::PartInit()
 
 		if (part->PartStats.IsEmpty() == false)
 		{
-			//¸Ó¸®
+			//ë¨¸ë¦¬
 			part->PartStats[0]._onPartDestroyed.AddDynamic(this, &AEnemy_Spewer::Critical);
 			if (part->PartStats.IsValidIndex(1))
 			{
-				//ÀÔ
+				//ìž…
 				part->PartStats[1]._onPartDestroyed.AddDynamic(this, &AEnemy_Spewer::Critical);
 			}
 		}
@@ -68,14 +68,14 @@ void AEnemy_Spewer::PartInit()
 	part = partDatas->Find(EBodyPart::Torso);
 	if (part)
 	{
-		//µî
+		//ë“±
 		if (part->PartStats.IsEmpty() == false)
 			part->PartStats[0]._onPartDestroyed.AddDynamic(this, &AEnemy_Spewer::Critical);
 	}
 	part = partDatas->Find(EBodyPart::Tail);
 	if (part)
 	{
-		//¾ûµ¢ÀÌ 
+		//ì—‰ë©ì´ 
 		if (part->PartStats.IsEmpty() == false)
 		{
 			part->PartStats[0]._onPartDestroyed.AddDynamic(this, &AEnemy_Spewer::AcidbagDestroyed);

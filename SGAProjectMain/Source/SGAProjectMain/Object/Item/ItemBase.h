@@ -7,7 +7,7 @@
 #include "../../Character/HellDiver/HellDiver.h"
 #include "ItemBase.generated.h"
 
-// ¾ÆÀÌÅÛÀÌ Á¦°ÅµÇ±â Á÷Àü¿¡ ¾Ë¸²À» º¸³»´Â µ¨¸®°ÔÀÌÆ® (ºí·çÇÁ¸°Æ®¿¡¼­µµ ¹ÙÀÎµù °¡´É)
+// ì•„ì´í…œì´ ì œê±°ë˜ê¸° ì§ì „ì— ì•Œë¦¼ì„ ë³´ë‚´ëŠ” ë¸ë¦¬ê²Œì´íŠ¸ (ë¸”ë£¨í”„ë¦°íŠ¸ì—ì„œë„ ë°”ì¸ë”© ê°€ëŠ¥)
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnItemPreDespawn, class AItemBase*, item);
 
 UCLASS()

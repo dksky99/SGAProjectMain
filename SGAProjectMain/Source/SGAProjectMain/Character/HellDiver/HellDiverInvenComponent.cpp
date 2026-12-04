@@ -86,7 +86,7 @@ void UHellDiverInvenComponent::SetGun(AGunBase* gun)
 	else
 		return;
 
-	if (_gunSlot[index] != nullptr) // ½½·Ô¿¡ ÀÌ¹Ì ÃÑÀÌ Á¸ÀçÇÑ´Ù¸é
+	if (_gunSlot[index] != nullptr) // ìŠ¬ë¡¯ì— ì´ë¯¸ ì´ì´ ì¡´ìž¬í•œë‹¤ë©´
 	{
 		DropGun(index);
 	}
@@ -102,6 +102,14 @@ void UHellDiverInvenComponent::EquipGun(int32 index)
 	_equippedGun->AttachToHand();
 }
 
+FVector UHellDiverInvenComponent::GetDropLocation() const
+{
+    const AActor* Owner = GetOwner();
+    const AHellDiver* Diver = Cast<AHellDiver>(Owner);
+    const FVector Origin = Diver && Diver->IsRagdollActive() ? Diver->GetRagdollBodyLocation() : Owner->GetActorLocation();
+    return Origin + Owner->GetActorForwardVector() * 10.f;
+}
+
 void UHellDiverInvenComponent::DropGun(int32 index)
 {
 	if (index < 0 || index > 3) return;
@@ -115,7 +123,7 @@ void UHellDiverInvenComponent::DropGun(int32 index)
 	gun->DeactivateGun();
 	gun->SetOwner(nullptr);
 
-	USkeletalMeshComponent* mesh = gun->GetMesh(); // ¶Ç´Â CustomMesh ÀÌ¸§
+	USkeletalMeshComponent* mesh = gun->GetMesh(); // ë˜ëŠ” CustomMesh ì´ë¦„
 	if (mesh)
 	{
 		mesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
@@ -124,7 +132,7 @@ void UHellDiverInvenComponent::DropGun(int32 index)
 	}
 
 	gun->SetActorHiddenInGame(false);
-	FVector dropLocation = GetOwner()->GetActorLocation() + GetOwner()->GetActorForwardVector() * 10.0f;
+	const FVector dropLocation = GetDropLocation();
 	gun->SetActorLocation(dropLocation, false, nullptr, ETeleportType::TeleportPhysics);
 	
 	_gunSlot[index] = nullptr;
@@ -147,7 +155,7 @@ bool UHellDiverInvenComponent::CanSwitchGun(int32 index)
 
 void UHellDiverInvenComponent::EquipBackpack(ABackpack* backpack)
 {
-	if (_backpack) // ÀÌ¹Ì ¹è³¶ÀÌ ÀÖÀ» °æ¿ì
+	if (_backpack) // ì´ë¯¸ ë°°ë‚­ì´ ìžˆì„ ê²½ìš°
 	{
 		DropBackpack();
 	}
@@ -171,7 +179,7 @@ void UHellDiverInvenComponent::DropBackpack()
 		mesh->SetEnableGravity(true);
 	}
 
-	FVector dropLocation = GetOwner()->GetActorLocation() + GetOwner()->GetActorForwardVector() * 10.0f;
+	const FVector dropLocation = GetDropLocation();
 	_backpack->SetActorLocation(dropLocation);
 
 	_backpack = nullptr;
@@ -184,15 +192,15 @@ void UHellDiverInvenComponent::AddSample(FSampleBundle sample)
 
 void UHellDiverInvenComponent::DropSample()
 {
-	FVector dropLocation = GetOwner()->GetActorLocation() + GetOwner()->GetActorForwardVector() * 10.0f;
+	const FVector dropLocation = GetDropLocation();
 	FRotator dropRotation = FRotator::ZeroRotator;
 
 	ASampleResources* sampleBundleActor = GetWorld()->SpawnActor<ASampleResources>(_sampleClass, dropLocation, dropRotation);
 
 	if (sampleBundleActor)
 	{
-		sampleBundleActor->SetBundle(_sampleBundle); // ¹øµé(°³¼ö) µ¥ÀÌÅÍ Àü´Þ
-		_sampleBundle.Clear(); // ÀÎº¥Åä¸® ºñ¿ì±â
+		sampleBundleActor->SetBundle(_sampleBundle); // ë²ˆë“¤(ê°œìˆ˜) ë°ì´í„° ì „ë‹¬
+		_sampleBundle.Clear(); // ì¸ë²¤í† ë¦¬ ë¹„ìš°ê¸°
 	}
 }
 
@@ -201,7 +209,7 @@ void UHellDiverInvenComponent::PutBackWeapon(AGunBase* gun)
 	gun->SetActorHiddenInGame(false);
 	FDetachmentTransformRules DetachRules(EDetachmentRule::KeepWorld, true);
 
-	// 2. ¾×ÅÍ ºÐ¸® ½ÇÇà
+	// 2. ì•¡í„° ë¶„ë¦¬ ì‹¤í–‰
 	gun->DetachFromActor(DetachRules);
 	switch (gun->GetGunData()._slotType)
 	{
@@ -227,7 +235,7 @@ void UHellDiverInvenComponent::PutBackMainWeapon()
 	}
 	if (USkeletalMeshComponent* characterMesh = _hellDiver->GetMesh())
 	{
-		// ¹°¸® & Ãæµ¹ ºñÈ°¼ºÈ­
+		// ë¬¼ë¦¬ & ì¶©ëŒ ë¹„í™œì„±í™”
 		USkeletalMeshComponent* gunMesh = _gunSlot[0]->GetMesh();
 		if (!gunMesh)
 		{
@@ -252,7 +260,7 @@ void UHellDiverInvenComponent::PutBackSubWeapon()
 	}
 	if (USkeletalMeshComponent* characterMesh = _hellDiver->GetMesh())
 	{
-		// ¹°¸® & Ãæµ¹ ºñÈ°¼ºÈ­
+		// ë¬¼ë¦¬ & ì¶©ëŒ ë¹„í™œì„±í™”
 		USkeletalMeshComponent* gunMesh = _gunSlot[1]->GetMesh();
 		if (!gunMesh)
 		{
@@ -278,7 +286,7 @@ void UHellDiverInvenComponent::PutBackSupportWeapon()
 	}
 	if (USkeletalMeshComponent* characterMesh = _hellDiver->GetMesh())
 	{
-		// ¹°¸® & Ãæµ¹ ºñÈ°¼ºÈ­
+		// ë¬¼ë¦¬ & ì¶©ëŒ ë¹„í™œì„±í™”
 		USkeletalMeshComponent* gunMesh = _gunSlot[2]->GetMesh();
 		if (!gunMesh)
 		{

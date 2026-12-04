@@ -11,7 +11,7 @@
 void UMissionResultSlotWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
-	// ÃÊ±â »óÅÂ
+	// ì´ˆê¸° ìƒíƒœ
 	this->SetVisibility(ESlateVisibility::Collapsed);
 
 	_iconArray.Empty();
@@ -35,7 +35,7 @@ void UMissionResultSlotWidget::InitializeSlot(const FMissionResult& missionResul
 	if (!missionResult._mission)
 		return;
 
-	// ÃÊ±âÈ­
+	// ì´ˆê¸°í™”
 	for (UImage* Icon : _iconArray)
 	{
 		if (!Icon) continue;
@@ -50,7 +50,7 @@ void UMissionResultSlotWidget::InitializeSlot(const FMissionResult& missionResul
 
 	SetVisibility(ESlateVisibility::Visible);
 	
-	// º¸»ó ¼¼ÆÃ
+	// ë³´ìƒ ì„¸íŒ…
 	auto reward = missionResult._missionRewards[index];
 
 	switch (reward._category)
@@ -96,7 +96,7 @@ void UMissionResultSlotWidget::InitializeSlot(const FMissionResult& missionResul
 			_iconArray[i]->SetVisibility(ESlateVisibility::Visible);
 			_iconArray[i]->SetOpacity(1.f);
 		}
-		_iconArray[0]->SetVisibility(ESlateVisibility::Visible); // ÃÖ¼Ò 1°³´Â ¾ÆÀÌÄÜ Ç¥½Ã
+		_iconArray[0]->SetVisibility(ESlateVisibility::Visible); // ìµœì†Œ 1ê°œëŠ” ì•„ì´ì½˜ í‘œì‹œ
 		break;
 
 	case ERewardCategory::MissionTimeRemaining:
@@ -116,7 +116,7 @@ void UMissionResultSlotWidget::InitializeSlot(const FMissionResult& missionResul
 void UMissionResultSlotWidget::ShowRewardBox()
 {
 	_rewardBox->SetVisibility(ESlateVisibility::Visible);
-	// ³ª¸ÓÁö 50% Åõ¸í Ã³¸®
+	// ë‚˜ë¨¸ì§€ 50% íˆ¬ëª… ì²˜ë¦¬
 	_timeBox->SetRenderOpacity(0.5f);
 	_iconBox->SetRenderOpacity(0.5f);
 }
@@ -124,7 +124,7 @@ void UMissionResultSlotWidget::ShowRewardBox()
 void UMissionResultSlotWidget::HideRewardBox()
 {
 	_rewardBox->SetVisibility(ESlateVisibility::Collapsed);
-	// ³ª¸ÓÁö ¿ø·¡´ë·Î
+	// ë‚˜ë¨¸ì§€ ì›ëž˜ëŒ€ë¡œ
 	_timeBox->SetRenderOpacity(1.f);
 	_iconBox->SetRenderOpacity(1.f);
 }

@@ -67,10 +67,10 @@ protected:
 	UPROPERTY(meta = (BindWidget))
 	class UImage* _sampleIcon;
 
-	FVector2D _center; // Áß¾Ó À§Ä¡
-	FVector2D _cursorPos; // Ä¿¼­ À§Ä¡
-	float _centerRadius = 115.f; // Áß¾Ó Ãë¼Ò ¿µ¿ª ¹İÁö¸§
-	float _maxRadius = 250.f; // ÃÖ´ë ¹İÁö¸§
+	FVector2D _center; // ì¤‘ì•™ ìœ„ì¹˜
+	FVector2D _cursorPos; // ì»¤ì„œ ìœ„ì¹˜
+	float _centerRadius = 115.f; // ì¤‘ì•™ ì·¨ì†Œ ì˜ì—­ ë°˜ì§€ë¦„
+	float _maxRadius = 250.f; // ìµœëŒ€ ë°˜ì§€ë¦„
 
 	TArray<FWheelEntry> _wheelEntries;
 	TArray<class UImage*> _sections;

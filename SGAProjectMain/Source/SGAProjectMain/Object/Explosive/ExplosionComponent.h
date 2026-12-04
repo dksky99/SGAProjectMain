@@ -25,21 +25,21 @@ public:
 	// Called every frame
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
-	// Æø¹ß ½ÇÇà Æ®¸®°Å (¿ÜºÎ¿¡¼­ È£Ãâ)
+	// í­ë°œ ì‹¤í–‰ íŠ¸ë¦¬ê±° (ì™¸ë¶€ì—ì„œ í˜¸ì¶œ)
 	UFUNCTION(BlueprintCallable, Category = "Game/Explosion")
 	void Explode(FVector explosionCenter = FVector::ZeroVector, bool canDamageOwner = true);
 
     void SetDemolitionDamage(float Damage) { _demolitionDamage = Damage; }
 
 protected:
-	// Æø¹ß °¨Áö ¹× ÀÌÆåÆ® Àç»ı
+	// í­ë°œ ê°ì§€ ë° ì´í™íŠ¸ ì¬ìƒ
 	void HandleExplosion(const FVector& centerLocation, bool canDamageOwner);
 
-	// ½ÇÁ¦ Æø¹ß µ¥¹ÌÁö °¨¼è
+	// ì‹¤ì œ í­ë°œ ë°ë¯¸ì§€ ê°ì‡ 
 	void ApplyDamageToOverlaps(const TArray<FOverlapResult>& Overlaps, const FVector& centerLocation, bool canDamageOwner);
 
 protected:
-	// ÃÖ´ë µ¥¹ÌÁö
+	// ìµœëŒ€ ë°ë¯¸ì§€
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Explosion")
 	float _damage = 100.0f;
 
@@ -49,15 +49,19 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Explosion")
 	float _penetrationLevel = 0.f;
 
-	// ¹İ°æ
+	// ë°˜ê²½
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Explosion")
 	float _radius = 300.0f;
 
-	// Æø¹ß ÀÌÆåÆ®
+	// í­ë°œ ì´í™íŠ¸
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Explosion")
 	UParticleSystem* _effect = nullptr;
 
-	// Æø¹ß »ç¿îµå
+    // ì´ í­ë°œ ì´í™íŠ¸ê°€ ì›ë˜ í¬ê¸°(ë°°ìœ¨ 1)ë¡œ í‘œì‹œë˜ëŠ” í”¼í•´ ë°˜ê²½ì´ë‹¤.
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Explosion", meta = (ClampMin = "1.0", Units = "cm"))
+    float EffectReferenceRadius = 300.f;
+
+	// í­ë°œ ì‚¬ìš´ë“œ
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Projectile")
 	USoundBase* _sound = nullptr;
 };

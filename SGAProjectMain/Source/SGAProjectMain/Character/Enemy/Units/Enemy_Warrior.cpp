@@ -24,7 +24,7 @@ bool AEnemy_Warrior::TryMiddle(AActor* target)
     return false;
 }
 
-// ÀÌÀü »ý¸íÁÖ±âÀÇ ÃâÇ÷ Å¸ÀÌ¸Ó°¡ ´Ù½Ã ½ºÆùµÈ ¿ö¸®¾î¿¡ ÇÇÇØ¸¦ ÁÖÁö ¾Ê°Ô ÇÑ´Ù.
+// ì´ì „ ìƒëª…ì£¼ê¸°ì˜ ì¶œí˜ˆ íƒ€ì´ë¨¸ê°€ ë‹¤ì‹œ ìŠ¤í°ëœ ì›Œë¦¬ì–´ì— í”¼í•´ë¥¼ ì£¼ì§€ ì•Šê²Œ í•œë‹¤.
 void AEnemy_Warrior::ResetPooledUnitState()
 {
     Super::ResetPooledUnitState();
@@ -39,11 +39,11 @@ void AEnemy_Warrior::Warrior_Bleeding()
         return;
 
     _isBleeding = true;
-    //Ã¼·ÂÀ» Ãß°¡Ã¼·Â¸¸³²±â°í ÀüºÎ ¼Ò°Å, 
+    //ì²´ë ¥ì„ ì¶”ê°€ì²´ë ¥ë§Œë‚¨ê¸°ê³  ì „ë¶€ ì†Œê±°, 
     if (const FUnitPartStat* Core = _statComponent->GetCoreStat(); Core && Core->_curHP > _additiveHP)
         _statComponent->ChangeCoreHp(_additiveHP - Core->_curHP);
 
-    //Á×À»¶§±îÁö ÃâÇ÷ÇÇÇØ¸¦ °¡ÇÔ.
+    //ì£½ì„ë•Œê¹Œì§€ ì¶œí˜ˆí”¼í•´ë¥¼ ê°€í•¨.
     GetWorld()->GetTimerManager().SetTimer(_bleedingTimer, this, &AEnemy_Warrior::CalcBleedingDamage, 1.f, false);
 
 }
@@ -57,7 +57,7 @@ void AEnemy_Warrior::CalcBleedingDamage()
 
     _statComponent->ChangeCoreHp(-_bleedingDamage);
 
-    //¾ÈÁ×¾ú´Ù¸é Á×À»¶§±îÁö.
+    //ì•ˆì£½ì—ˆë‹¤ë©´ ì£½ì„ë•Œê¹Œì§€.
     if(_statComponent->IsDead()==false)
         GetWorld()->GetTimerManager().SetTimer(_bleedingTimer, this, &AEnemy_Warrior::CalcBleedingDamage, 1.f, false);
 }
@@ -74,7 +74,7 @@ void AEnemy_Warrior::PartInit()
     auto part = partDatas->Find(EBodyPart::Head);
     if (part)
     {
-        //¸Ó¸®°¡ ±úÁö¸é ÃâÇ÷.
+        //ë¨¸ë¦¬ê°€ ê¹¨ì§€ë©´ ì¶œí˜ˆ.
         if (part->PartStats.IsEmpty() == false)
             part->PartStats[0]._onPartDestroyed.AddDynamic(this, &AEnemy_Warrior::Warrior_Bleeding);
     }

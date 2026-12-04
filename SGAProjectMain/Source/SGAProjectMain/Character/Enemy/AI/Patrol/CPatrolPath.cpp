@@ -7,14 +7,14 @@
 #include "NavigationSystem.h"
 
 // Sets default values
-// ½ºÇÃ¶óÀÎÀ» ¾×ÅÍÀÇ ·çÆ®·Î µÎ¾î ·¹º§¿¡ ¹èÄ¡ÇÑ ¾×ÅÍÀÇ ¿ùµå º¯È¯ÀÌ ¼øÂû °æ·Î¿¡µµ Àû¿ëµÇ°Ô ÇÑ´Ù.
+// ìŠ¤í”Œë¼ì¸ì„ ì•¡í„°ì˜ ë£¨íŠ¸ë¡œ ë‘ì–´ ë ˆë²¨ì— ë°°ì¹˜í•œ ì•¡í„°ì˜ ì›”ë“œ ë³€í™˜ì´ ìˆœì°° ê²½ë¡œì—ë„ ì ìš©ë˜ê²Œ í•œë‹¤.
 ACPatrolPath::ACPatrolPath()
 {
  	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
-	PrimaryActorTick.bCanEverTick = false; //Æ½ ¾øÀ½ (±×³É ÁöÇüÁö¹°)
-											// °æ·Î °»½ÅÀÌ ÀÏ¾î³ªµµ ¿ÜºÎ¿¡¼­ µ¥ÀÌÅÍ¸¦ ÁÖ´Â °æ¿ì
-											// = ÇÔ¼ö ¿¬»êÀ¸·Î °æ·Î°¡ °»½ÅµÇ´Â À¯ÇüÀÌ¸é false
-											// À¯ÀÏÇÑ ¿¹¿Ü´Â "½º½º·Î°¡ ÇĞ½ÀÀ» ÇÏ´Â °æ¿ì"
+	PrimaryActorTick.bCanEverTick = false; //í‹± ì—†ìŒ (ê·¸ëƒ¥ ì§€í˜•ì§€ë¬¼)
+											// ê²½ë¡œ ê°±ì‹ ì´ ì¼ì–´ë‚˜ë„ ì™¸ë¶€ì—ì„œ ë°ì´í„°ë¥¼ ì£¼ëŠ” ê²½ìš°
+											// = í•¨ìˆ˜ ì—°ì‚°ìœ¼ë¡œ ê²½ë¡œê°€ ê°±ì‹ ë˜ëŠ” ìœ í˜•ì´ë©´ false
+											// ìœ ì¼í•œ ì˜ˆì™¸ëŠ” "ìŠ¤ìŠ¤ë¡œê°€ í•™ìŠµì„ í•˜ëŠ” ê²½ìš°"
 
 	_spline = CreateDefaultSubobject<USplineComponent>("Spline path");
 
@@ -24,7 +24,7 @@ ACPatrolPath::ACPatrolPath()
 void ACPatrolPath::OnConstruction(const FTransform& transform)
 {
 	Super::OnConstruction(transform);
-	//»ı¼º½Ã ÀÌº¥Æ® =Áö¿¬ ¿¬»ê
+	//ìƒì„±ì‹œ ì´ë²¤íŠ¸ =ì§€ì—° ì—°ì‚°
 
 	_spline->SetClosedLoop(_isLoop);
 
@@ -39,17 +39,17 @@ FVector ACPatrolPath::GetStartPosition()
 
     if (_spline)
     {
-        // ½ºÇÃ¶óÀÎÀÇ Ã¹ ¹øÂ° Æ÷ÀÎÆ®(ÀÎµ¦½º 0)ÀÇ ¿ùµå À§Ä¡¸¦ °¡Á®¿É´Ï´Ù.
+        // ìŠ¤í”Œë¼ì¸ì˜ ì²« ë²ˆì§¸ í¬ì¸íŠ¸(ì¸ë±ìŠ¤ 0)ì˜ ì›”ë“œ ìœ„ì¹˜ë¥¼ ê°€ì ¸ì˜µë‹ˆë‹¤.
         StartLocation = _spline->GetLocationAtSplinePoint(0, ESplineCoordinateSpace::World);
 
-        // ÀÌÁ¦ StartLocationÀ» »ç¿ëÇÏ¿© À¯´ÖÀ» ½ºÆùÇÒ ¼ö ÀÖ½À´Ï´Ù.
+        // ì´ì œ StartLocationì„ ì‚¬ìš©í•˜ì—¬ ìœ ë‹›ì„ ìŠ¤í°í•  ìˆ˜ ìˆìŠµë‹ˆë‹¤.
         // GetWorld()->SpawnActor<AEnemyUnit>(EnemyClass, StartLocation, FRotator::ZeroRotator);
 
-        UE_LOG(LogTemp, Warning, TEXT("½ºÆù ½ÃÀÛ À§Ä¡: %s"), *StartLocation.ToString());
+        UE_LOG(LogTemp, Warning, TEXT("ìŠ¤í° ì‹œì‘ ìœ„ì¹˜: %s"), *StartLocation.ToString());
     }
     else
     {
-        UE_LOG(LogTemp, Error, TEXT("¼øÂû ½ºÇÃ¶óÀÎÀÌ À¯È¿ÇÏÁö ¾Ê½À´Ï´Ù."));
+        UE_LOG(LogTemp, Error, TEXT("ìˆœì°° ìŠ¤í”Œë¼ì¸ì´ ìœ íš¨í•˜ì§€ ì•ŠìŠµë‹ˆë‹¤."));
     }
     return StartLocation;
 }
@@ -73,7 +73,7 @@ void ACPatrolPath::MakeSpline(FVector start, FVector end)
 	USplineComponent* Spline = GetSpline();
 	if (!Spline) return;
 
-	// A. ±âÁ¸ ½ºÇÃ¶óÀÎ Æ÷ÀÎÆ®¸¦ ¸ğµÎ Á¦°ÅÇÕ´Ï´Ù.
+	// A. ê¸°ì¡´ ìŠ¤í”Œë¼ì¸ í¬ì¸íŠ¸ë¥¼ ëª¨ë‘ ì œê±°í•©ë‹ˆë‹¤.
 	Spline->ClearSplinePoints(true);
 
 	UWorld* World = GetWorld();
@@ -81,29 +81,29 @@ void ACPatrolPath::MakeSpline(FVector start, FVector end)
 	UNavigationSystemV1* NavSystem = UNavigationSystemV1::GetCurrent(World);
 	if (!NavSystem)
 	{
-		// NavSystemÀÌ ¾øÀ¸¸é, ½ºÇÃ¶óÀÎ ¾×ÅÍÀÇ À§Ä¡¸¦ ½ÃÀÛÁ¡À¸·Î ¼³Á¤ÇÏ°í Á¾·áÇÕ´Ï´Ù.
+		// NavSystemì´ ì—†ìœ¼ë©´, ìŠ¤í”Œë¼ì¸ ì•¡í„°ì˜ ìœ„ì¹˜ë¥¼ ì‹œì‘ì ìœ¼ë¡œ ì„¤ì •í•˜ê³  ì¢…ë£Œí•©ë‹ˆë‹¤.
 		SetActorLocation(start);
 		return;
 	}
 
-	// C. ³»ºñ°ÔÀÌ¼Ç °æ·Î Ã£±â
+	// C. ë‚´ë¹„ê²Œì´ì…˜ ê²½ë¡œ ì°¾ê¸°
 	FPathFindingQuery Query;
-	// °æ·Î¸¦ Ã£À» ¿¡ÀÌÀüÆ® Å¬·¡½º (ÀÏ¹İÀûÀ¸·Î ADefaultNavigationData)¸¦ ÁöÁ¤ÇÕ´Ï´Ù.
+	// ê²½ë¡œë¥¼ ì°¾ì„ ì—ì´ì „íŠ¸ í´ë˜ìŠ¤ (ì¼ë°˜ì ìœ¼ë¡œ ADefaultNavigationData)ë¥¼ ì§€ì •í•©ë‹ˆë‹¤.
 	ANavigationData* NavData = Cast<ANavigationData>(NavSystem->GetNavDataForActor(*this));
 
-	// FNavAgentProperties AgentProps; // ÇÊ¿ä½Ã ¿¡ÀÌÀüÆ® ¼Ó¼º ¼³Á¤
+	// FNavAgentProperties AgentProps; // í•„ìš”ì‹œ ì—ì´ì „íŠ¸ ì†ì„± ì„¤ì •
 
 	Query.StartLocation = start;
 	Query.EndLocation = end;
 	Query.NavData = NavData;
-	// Query.AgentProperties = AgentProps; // ÇÊ¿ä½Ã »ç¿ë
+	// Query.AgentProperties = AgentProps; // í•„ìš”ì‹œ ì‚¬ìš©
 
 	FPathFindingResult Result = NavSystem->FindPathSync(Query, EPathFindingMode::Regular);
 
-	// °æ·Î¸¦ Ã£Áö ¸øÇß°Å³ª À¯È¿ÇÏÁö ¾ÊÀº °æ¿ì
+	// ê²½ë¡œë¥¼ ì°¾ì§€ ëª»í–ˆê±°ë‚˜ ìœ íš¨í•˜ì§€ ì•Šì€ ê²½ìš°
 	if (!Result.Path.IsValid() || Result.Result != ENavigationQueryResult::Success)
 	{
-		// ³×ºñ°ÔÀÌ¼Ç ½ÇÆĞ ½Ã, Á÷¼± °æ·Î·Î ´ëÃ¼ÇÏ°Å³ª ¿À·ù Ã³¸®ÇÕ´Ï´Ù.
+		// ë„¤ë¹„ê²Œì´ì…˜ ì‹¤íŒ¨ ì‹œ, ì§ì„  ê²½ë¡œë¡œ ëŒ€ì²´í•˜ê±°ë‚˜ ì˜¤ë¥˜ ì²˜ë¦¬í•©ë‹ˆë‹¤.
 		SetActorLocation(start);
 		Spline->AddSplinePoint(FVector::ZeroVector, ESplineCoordinateSpace::Local, true);
 		FVector LocalEnd = end - start;
@@ -113,72 +113,72 @@ void ACPatrolPath::MakeSpline(FVector start, FVector end)
 
 	FNavigationPath* NavPath = Result.Path.Get();
 
-	// ½ÃÀÛ À§Ä¡¸¦ ½ºÇÃ¶óÀÎ ¾×ÅÍÀÇ À§Ä¡·Î ¼³Á¤ (·ÎÄÃ ÁÂÇ¥°èÀÇ ±âÁØ)
+	// ì‹œì‘ ìœ„ì¹˜ë¥¼ ìŠ¤í”Œë¼ì¸ ì•¡í„°ì˜ ìœ„ì¹˜ë¡œ ì„¤ì • (ë¡œì»¬ ì¢Œí‘œê³„ì˜ ê¸°ì¤€)
 	SetActorLocation(start);
 
 
-    // E. °æ·Î»óÀÇ Æ÷ÀÎÆ®¸¦ ½ºÇÃ¶óÀÎ¿¡ Ãß°¡
+    // E. ê²½ë¡œìƒì˜ í¬ì¸íŠ¸ë¥¼ ìŠ¤í”Œë¼ì¸ì— ì¶”ê°€
     auto PathPoints = NavPath->GetPathPoints();
-    if (PathPoints.Num() < 2) return; // ½ÃÀÛ, ³¡Á¡ Æ÷ÇÔ ÃÖ¼Ò 2°³ ÇÊ¿ä
+    if (PathPoints.Num() < 2) return; // ì‹œì‘, ëì  í¬í•¨ ìµœì†Œ 2ê°œ í•„ìš”
 
-    const float DesiredInterval = 500.0f; // ¿øÇÏ´Â Áß°£Á¡ °£°İ (¿¹: 500cm)
+    const float DesiredInterval = 500.0f; // ì›í•˜ëŠ” ì¤‘ê°„ì  ê°„ê²© (ì˜ˆ: 500cm)
     float CurrentDistance = 0.0f;
-    FVector LastAddedPoint = PathPoints[0]; // ½ÃÀÛÁ¡ (Point 0)
+    FVector LastAddedPoint = PathPoints[0]; // ì‹œì‘ì  (Point 0)
 
-    // ½ÃÀÛÁ¡À» ½ºÇÃ¶óÀÎÀÇ Ã¹ ¹øÂ° Á¡À¸·Î Ãß°¡ (¾×ÅÍ À§Ä¡ÀÌ¹Ç·Î ·ÎÄÃÀº FVector::ZeroVector)
+    // ì‹œì‘ì ì„ ìŠ¤í”Œë¼ì¸ì˜ ì²« ë²ˆì§¸ ì ìœ¼ë¡œ ì¶”ê°€ (ì•¡í„° ìœ„ì¹˜ì´ë¯€ë¡œ ë¡œì»¬ì€ FVector::ZeroVector)
     Spline->AddSplinePoint(FVector::ZeroVector, ESplineCoordinateSpace::Local, true);
 
 
-    // ³»ºñ°ÔÀÌ¼Ç °æ·ÎÀÇ ¸ğµç ±¸°£À» ¼øÈ¸ÇÏ¸ç ÀÏÁ¤ÇÑ °£°İÀ¸·Î Á¡À» ÃßÃâÇÕ´Ï´Ù.
+    // ë‚´ë¹„ê²Œì´ì…˜ ê²½ë¡œì˜ ëª¨ë“  êµ¬ê°„ì„ ìˆœíšŒí•˜ë©° ì¼ì •í•œ ê°„ê²©ìœ¼ë¡œ ì ì„ ì¶”ì¶œí•©ë‹ˆë‹¤.
     for (int32 i = 0; i < PathPoints.Num() - 1; ++i)
     {
         const FVector SegmentStart = PathPoints[i];
         const FVector SegmentEnd = PathPoints[i + 1];
         const float SegmentLength = FVector::Dist(SegmentStart, SegmentEnd);
 
-        // ÇöÀç ¼¼±×¸ÕÆ®¸¦ ¼øÈ¸ÇÏ¸ç ÇÊ¿äÇÑ Á¡µéÀ» Ãß°¡ÇÕ´Ï´Ù.
+        // í˜„ì¬ ì„¸ê·¸ë¨¼íŠ¸ë¥¼ ìˆœíšŒí•˜ë©° í•„ìš”í•œ ì ë“¤ì„ ì¶”ê°€í•©ë‹ˆë‹¤.
         float CurrentSegmentOffset = 0.0f;
         while (CurrentSegmentOffset < SegmentLength)
         {
-            // ´ÙÀ½ ¸ñÇ¥ °Å¸® (LastAddedPoint¿¡¼­ DesiredInterval¸¸Å­ ¶³¾îÁø ÁöÁ¡)
+            // ë‹¤ìŒ ëª©í‘œ ê±°ë¦¬ (LastAddedPointì—ì„œ DesiredIntervalë§Œí¼ ë–¨ì–´ì§„ ì§€ì )
             float DistanceToTravel = DesiredInterval - CurrentDistance;
 
-            // ÇöÀç ¼¼±×¸ÕÆ® ³»¿¡¼­ ÀÌµ¿ °¡´ÉÇÑ °Å¸®
+            // í˜„ì¬ ì„¸ê·¸ë¨¼íŠ¸ ë‚´ì—ì„œ ì´ë™ ê°€ëŠ¥í•œ ê±°ë¦¬
             if (DistanceToTravel < (SegmentLength - CurrentSegmentOffset))
             {
-                // ´ÙÀ½ Á¡ÀÌ ¼¼±×¸ÕÆ® ³»¿¡ ÀÖ´Ù¸é Ãß°¡
+                // ë‹¤ìŒ ì ì´ ì„¸ê·¸ë¨¼íŠ¸ ë‚´ì— ìˆë‹¤ë©´ ì¶”ê°€
                 FVector Direction = (SegmentEnd - SegmentStart).GetSafeNormal();
                 FVector NewPoint = SegmentStart + Direction * (CurrentSegmentOffset + DistanceToTravel);
 
-                // ·ÎÄÃ ÁÂÇ¥·Î º¯È¯ÇÏ¿© ½ºÇÃ¶óÀÎ¿¡ Ãß°¡
+                // ë¡œì»¬ ì¢Œí‘œë¡œ ë³€í™˜í•˜ì—¬ ìŠ¤í”Œë¼ì¸ì— ì¶”ê°€
                 FVector LocalPoint = NewPoint - start;
                 Spline->AddSplinePoint(LocalPoint, ESplineCoordinateSpace::Local, true);
 
                 LastAddedPoint = NewPoint;
-                CurrentDistance = 0.0f; // ´ÙÀ½ °£°İ ÃøÁ¤ ½ÃÀÛ
+                CurrentDistance = 0.0f; // ë‹¤ìŒ ê°„ê²© ì¸¡ì • ì‹œì‘
                 CurrentSegmentOffset += DistanceToTravel;
             }
             else
             {
-                // ´ÙÀ½ Á¡ÀÌ ¼¼±×¸ÕÆ®¸¦ ³Ñ¾î°£´Ù¸é, ³²Àº ¼¼±×¸ÕÆ® ±æÀÌ¸¦ CurrentDistance¿¡ ´õÇÏ°í ´ÙÀ½ ¼¼±×¸ÕÆ®·Î ÀÌµ¿
+                // ë‹¤ìŒ ì ì´ ì„¸ê·¸ë¨¼íŠ¸ë¥¼ ë„˜ì–´ê°„ë‹¤ë©´, ë‚¨ì€ ì„¸ê·¸ë¨¼íŠ¸ ê¸¸ì´ë¥¼ CurrentDistanceì— ë”í•˜ê³  ë‹¤ìŒ ì„¸ê·¸ë¨¼íŠ¸ë¡œ ì´ë™
                 CurrentDistance += (SegmentLength - CurrentSegmentOffset);
-                CurrentSegmentOffset = SegmentLength; // ·çÇÁ Á¾·á
+                CurrentSegmentOffset = SegmentLength; // ë£¨í”„ ì¢…ë£Œ
             }
         }
     }
 
-    // F. ¸¶Áö¸· Á¾Á¡(End)ÀÌ Æ÷ÇÔµÇ¾ú´ÂÁö È®ÀÎÇÏ°í Ãß°¡ (Ç×»ó ³»ºñ°ÔÀÌ¼Ç Á¾Á¡°ú ÀÏÄ¡)
-    // ¸¶Áö¸· Á¡Àº Ç×»ó Ãß°¡µÇ¾î¾ß ÇÕ´Ï´Ù.
+    // F. ë§ˆì§€ë§‰ ì¢…ì (End)ì´ í¬í•¨ë˜ì—ˆëŠ”ì§€ í™•ì¸í•˜ê³  ì¶”ê°€ (í•­ìƒ ë‚´ë¹„ê²Œì´ì…˜ ì¢…ì ê³¼ ì¼ì¹˜)
+    // ë§ˆì§€ë§‰ ì ì€ í•­ìƒ ì¶”ê°€ë˜ì–´ì•¼ í•©ë‹ˆë‹¤.
     FVector LastPoint = PathPoints.Last();
     FVector LocalLastPoint = LastPoint - start;
 
-    // ¸¸¾à ÀÌ¹Ì ¸¶Áö¸· Á¡ÀÌ Ãß°¡µÈ °Í°ú ¸Å¿ì °¡±õ´Ù¸é °Ç³Ê¶Û ¼ö ÀÖ½À´Ï´Ù.
-    if (FVector::Dist(LastAddedPoint, LastPoint) > 10.0f) // 10cm ÀÌ»ó ¶³¾îÁ® ÀÖ´Ù¸é
+    // ë§Œì•½ ì´ë¯¸ ë§ˆì§€ë§‰ ì ì´ ì¶”ê°€ëœ ê²ƒê³¼ ë§¤ìš° ê°€ê¹ë‹¤ë©´ ê±´ë„ˆë›¸ ìˆ˜ ìˆìŠµë‹ˆë‹¤.
+    if (FVector::Dist(LastAddedPoint, LastPoint) > 10.0f) // 10cm ì´ìƒ ë–¨ì–´ì ¸ ìˆë‹¤ë©´
     {
         Spline->AddSplinePoint(LocalLastPoint, ESplineCoordinateSpace::Local, true);
     }
 
-    // G. ÆĞÆ®·Ñ ¼Ó¼º ¼³Á¤ (½ºÄõµå »çÀÌÅ¬Àº ·çÇÁ°¡ ¾Æ´Ô)
+    // G. íŒ¨íŠ¸ë¡¤ ì†ì„± ì„¤ì • (ìŠ¤ì¿¼ë“œ ì‚¬ì´í´ì€ ë£¨í”„ê°€ ì•„ë‹˜)
     Spline->SetClosedLoop(false);
 
 }

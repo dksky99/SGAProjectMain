@@ -10,24 +10,24 @@
 void ADestructFieldActor::ActivateField(const FVector& Position, float Radius, float Strength)
 {
 
-    // ½ºÄ®¶ó µ¥¹ÌÁö ÇÊµå
+    // ìŠ¤ì¹¼ë¼ ë°ë¯¸ì§€ í•„ë“œ
     URadialFalloff* DamageFalloff = NewObject<URadialFalloff>(GetTransientPackage());
-    DamageFalloff->Magnitude = Strength; // Strength¸¦ Á÷Á¢ Magnitude·Î »ç¿ë
+    DamageFalloff->Magnitude = Strength; // Strengthë¥¼ ì§ì ‘ Magnitudeë¡œ ì‚¬ìš©
     DamageFalloff->MinRange = 0.f;
     DamageFalloff->MaxRange = Radius;
     DamageFalloff->Default = 0.f;
     DamageFalloff->Radius = Radius;
     DamageFalloff->Position = Position;
-    DamageFalloff->Falloff = EFieldFalloffType::Field_Falloff_Linear; // ¼±Çü °¨¼è
+    DamageFalloff->Falloff = EFieldFalloffType::Field_Falloff_Linear; // ì„ í˜• ê°ì‡ 
     
     if (FieldSystemComponent)
     {
-		// ÇÊµå ½Ã½ºÅÛ ÄÄÆ÷³ÍÆ®¿¡ ¹°¸® ÇÊµå Àû¿ë
+		// í•„ë“œ ì‹œìŠ¤í…œ ì»´í¬ë„ŒíŠ¸ì— ë¬¼ë¦¬ í•„ë“œ ì ìš©
         FieldSystemComponent->ApplyPhysicsField(
-            true, // È°¼ºÈ­
-			EFieldPhysicsType::Field_ExternalClusterStrain, // ½ºÄ®¶ó °ªÀ» GCÀÇ ÆÄ±«°­µµ¿¡ Àû¿ë
-			nullptr, // ÇÊÅÍ ¾øÀ½
-            DamageFalloff // ÀÌ ½ºÄ®¶ó ÇÊµåÀÇ Magnitude°¡ DynamicStateÀÇ °ªÀ» °áÁ¤ (³ôÀ»¼ö·Ï °­ÇÏ°Ô Àû¿ë)
+            true, // í™œì„±í™”
+			EFieldPhysicsType::Field_ExternalClusterStrain, // ìŠ¤ì¹¼ë¼ ê°’ì„ GCì˜ íŒŒê´´ê°•ë„ì— ì ìš©
+			nullptr, // í•„í„° ì—†ìŒ
+            DamageFalloff // ì´ ìŠ¤ì¹¼ë¼ í•„ë“œì˜ Magnitudeê°€ DynamicStateì˜ ê°’ì„ ê²°ì • (ë†’ì„ìˆ˜ë¡ ê°•í•˜ê²Œ ì ìš©)
         );
     }
 }

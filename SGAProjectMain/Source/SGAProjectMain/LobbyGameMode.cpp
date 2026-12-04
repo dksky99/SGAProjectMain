@@ -38,16 +38,16 @@ void ALobbyGameMode::BeginPlay()
 
   //  if (state->IsOperationCleared())
   //  {
-  //      // ¼º°ø UI ¶ç¿ì±â
+  //      // ì„±ê³µ UI ë„ìš°ê¸°
 		//state->ResetOperation();
   //  }
   //  else if (state->IsOperationFailed())
   //  {
-  //      // ½ÇÆĞ UI ¶ç¿ì±â
+  //      // ì‹¤íŒ¨ UI ë„ìš°ê¸°
   //      state->ResetOperation();
   //  }
 
-    // ¸Ê¿¡ Á¸ÀçÇÏ´Â ¸ğµç ÇïÆ÷µå Ä³½Ì
+    // ë§µì— ì¡´ì¬í•˜ëŠ” ëª¨ë“  í—¬í¬ë“œ ìºì‹±
     for (TActorIterator<APreDeploymentHellpod> It(GetWorld()); It; ++It)
     {
         _hellpods.Add(*It);
@@ -58,7 +58,7 @@ void ALobbyGameMode::OnMissionSelected(bool hasMission)
 {
     for (auto hellpod : _hellpods)
     {
-        // ¹Ì¼ÇÀÌ ¼±ÅÃµÇ¸é Å¾½Â °¡´É
+        // ë¯¸ì…˜ì´ ì„ íƒë˜ë©´ íƒ‘ìŠ¹ ê°€ëŠ¥
         hellpod->SetInteractable(hasMission);
 	}
 }

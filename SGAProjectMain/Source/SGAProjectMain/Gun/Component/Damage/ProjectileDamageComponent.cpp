@@ -19,14 +19,14 @@ void UProjectileDamageComponent::DoFireShot(FVector fireLocation, FVector fireDi
 	FRotator fireRotation = fireDirection.Rotation();
 
 	FActorSpawnParameters spawnParams;
-	spawnParams.Instigator = GetOwner()->GetOwner<AHellDiver>(); // Çï´ÙÀÌ¹ö
-	spawnParams.Owner = GetOwner(); // ÃÑ
-	spawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn; // °ãÄ¡¸é ¿òÁ÷¿©¼­, ¾Æ´Ï¸é ¾ïÁö·Î¶óµµ »ý¼º
+	spawnParams.Instigator = GetOwner()->GetOwner<AHellDiver>(); // í—¬ë‹¤ì´ë²„
+	spawnParams.Owner = GetOwner(); // ì´
+	spawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn; // ê²¹ì¹˜ë©´ ì›€ì§ì—¬ì„œ, ì•„ë‹ˆë©´ ì–µì§€ë¡œë¼ë„ ìƒì„±
 
 	if (!_projectileClass) return;
 
 	AGunBulletBase* projectile = GetWorld()->SpawnActor<AGunBulletBase>(_projectileClass, fireLocation, fireRotation, spawnParams);
-	// µ¥¹ÌÁö °è»êÀº ÃÑ¾Ë ÂÊ¿¡¼­ ÀÌ·ç¾îÁø´Ù
+	// ë°ë¯¸ì§€ ê³„ì‚°ì€ ì´ì•Œ ìª½ì—ì„œ ì´ë£¨ì–´ì§„ë‹¤
 	if (!projectile) return;
 	projectile->InitializeProjectile(_projectileData);
 

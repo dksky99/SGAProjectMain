@@ -4,7 +4,7 @@
 #include "HellDiver.h"
 #include "Sound/SoundBase.h"
 #include "Sound/SoundAttenuation.h"
-#include "GameFramework/Character.h" // ÀÌ°Ô ÇÊ¿äÇÔ
+#include "GameFramework/Character.h" // ì´ê²Œ í•„ìš”í•¨
 #include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -64,7 +64,7 @@ AHellDiver::AHellDiver(const FObjectInitializer& ObjectInitializer)
     _stratagemComponent = CreateDefaultSubobject<UStratagemComponent>(TEXT("StratagemComponent"));
 
 	_trajectorySpline = CreateDefaultSubobject<USplineComponent>(TEXT("ThrowSpline"));
-    _trajectorySpline->SetupAttachment(GetMesh()); // ¶Ç´Â RootComponent
+    _trajectorySpline->SetupAttachment(GetMesh()); // ë˜ëŠ” RootComponent
 
     _pakourComponent = CreateDefaultSubobject<UPakourComponent>(TEXT("PakourComponent"));
     _motionWarpComponent = CreateDefaultSubobject<UMotionWarpingComponent>(TEXT("MotionWarpComponent"));
@@ -86,19 +86,19 @@ void AHellDiver::BeginPlay()
     {
         _cachedHelldiverAnimInterface=anim;
 
-        //»óÅÂ º¯È­°¡ ÀÖÀ»½Ã È£ÃâµÇ´Â ÇÔ¼ö¸¦ ¹ÙÀÎµå.
+        //ìƒíƒœ ë³€í™”ê°€ ìˆì„ì‹œ í˜¸ì¶œë˜ëŠ” í•¨ìˆ˜ë¥¼ ë°”ì¸ë“œ.
        // anim->_moveChanged.AddDynamic(this->_stateComponent, &UHellDiverStateComponent::MoveChangeFinish);
        // anim->_lookChanged.AddDynamic(this->_stateComponent, &UHellDiverStateComponent::LookChangeFinish);
     }
 
     //if (_gunClass1 && _gunClass2 && _gunClass3)
     //{
-    //    // ÀÓ½Ã ¼¼ÆÃ
+    //    // ì„ì‹œ ì„¸íŒ…
     //    SpawnGun(_gunClass1);
     //    SpawnGun(_gunClass2);
     //    SpawnGun(_gunClass3);
 
-    //    EquipGun(0); // Ã¹ ¹øÂ° ¹«±â ÀåÂø
+    //    EquipGun(0); // ì²« ë²ˆì§¸ ë¬´ê¸° ì¥ì°©
     //}
     EquipGun(0);
 
@@ -107,6 +107,9 @@ void AHellDiver::BeginPlay()
 void AHellDiver::Tick(float DeltaTime)
 {
     Super::Tick(DeltaTime);
+    if (bRagdollActive)
+        return;
+
     UpdateAnimationChanges();
     if (!DodgeDirection.IsNearlyZero() && (!_stateComponent->IsRolling() || !_stateComponent->IsActionable()
         || (!bDodgeLanded && !GetCharacterMovement()->IsFalling())))
@@ -130,14 +133,14 @@ void AHellDiver::Tick(float DeltaTime)
     {
         statComponent->ConsumeStamina(DeltaTime);
 
-        if (statComponent->GetCurStamina() <= 0.f) // ½ºÅ×¹Ì³Ê°¡ ¿ÏÀüÈ÷ ¼Ò¸ğµÉ °æ¿ì
+        if (statComponent->GetCurStamina() <= 0.f) // ìŠ¤í…Œë¯¸ë„ˆê°€ ì™„ì „íˆ ì†Œëª¨ë  ê²½ìš°
         {
-            FinishSprint(); // ´Ş¸®±â Áß´Ü
+            FinishSprint(); // ë‹¬ë¦¬ê¸° ì¤‘ë‹¨
         }
     }
     else
     {
-        if (!_isSprintCoolTime) // ´Ş¸®±â Áß´Ü ÈÄ 2ÃÊ°¡ Áö³ª¾ß ½ºÅ×¹Ì³Ê È¸º¹ ½ÃÀÛ
+        if (!_isSprintCoolTime) // ë‹¬ë¦¬ê¸° ì¤‘ë‹¨ í›„ 2ì´ˆê°€ ì§€ë‚˜ì•¼ ìŠ¤í…Œë¯¸ë„ˆ íšŒë³µ ì‹œì‘
             statComponent->RecoverStamina(DeltaTime);
     }
 }
@@ -267,7 +270,7 @@ void AHellDiver::OnThrowReleased()
             return;
     }
 
-    // ?¨ì¦ˆê°€ ?´ë? ë§Œë£Œ?˜ë©´ Throw?ì„œ ????°œ??ì²˜ë¦¬?œë‹¤. ?¤ì œ ë°œì‚¬???±ê³µ??ê²½ìš°ë§??¬ê¸°??ì°¨ê°?œë‹¤.
+    // í“¨ì¦ˆê°€ ì´ë¯¸ ë§Œë£Œë˜ë©´ Throwì—ì„œ ì† í­ë°œì„ ì²˜ë¦¬í•œë‹¤. ì‹¤ì œ ë°œì‚¬ì— ì„±ê³µí•œ ê²½ìš°ë§Œ ì—¬ê¸°ì„œ ì°¨ê°í•œë‹¤.
     if (!Throwable->Throw(GetThrowDirection()))
         return;
 
@@ -320,7 +323,7 @@ void AHellDiver::UpdateThrowSpline()
     if (!Movement || !ThrowableMesh)
         return;
 
-    // ?¤ì œ ?¬ì²™ë¬¼ì˜ ?„ì¹˜?€ ?ë„?ì„œ ?œì‘?˜ê³  ë¬¼ì²´ ì±„ë„ê³?ì¶©ëŒ ?‘ë‹µ??ê³µìœ ?œë‹¤.
+    // ì‹¤ì œ íˆ¬ì²™ë¬¼ì˜ ìœ„ì¹˜ì™€ ì†ë„ì—ì„œ ì‹œì‘í•˜ê³  ë¬¼ì²´ ì±„ë„ê³¼ ì¶©ëŒ ì‘ë‹µë„ ê³µìœ í•œë‹¤.
     FVector Position = _heldThrowable->GetActorLocation();
     FVector Velocity = _heldThrowable->GetThrowVelocity(GetThrowDirection());
     const FVector Gravity(0., 0., Movement->GetGravityZ());
@@ -566,11 +569,11 @@ void AHellDiver::FinishSprint()
         return;
     Standing();
 
-    _isSprintCoolTime = true; // ½ºÅ×¹Ì³Ê ÄğÅ¸ÀÓ ½ÃÀÛ -> ±×µ¿¾È ½ºÅ×¹Ì³Ê È¸º¹ ¾ÈµÊ
+    _isSprintCoolTime = true; // ìŠ¤í…Œë¯¸ë„ˆ ì¿¨íƒ€ì„ ì‹œì‘ -> ê·¸ë™ì•ˆ ìŠ¤í…Œë¯¸ë„ˆ íšŒë³µ ì•ˆë¨
     GetWorld()->GetTimerManager().SetTimer(_sprintCooldownHandle, [this]()
         {
             _isSprintCoolTime = false;
-        }, 2.f, false); // 2ÃÊ ÈÄ ÄğÅ¸ÀÓ Á¾·á
+        }, 2.f, false); // 2ì´ˆ í›„ ì¿¨íƒ€ì„ ì¢…ë£Œ
 }
 
 void AHellDiver::StartCrouch()
@@ -611,7 +614,7 @@ void AHellDiver::Rolling()
     StartDodge(FVector2D(_horizontal, _vertical));
 }
 
-// Ä«¸Ş¶ó ±âÁØ ÀÌµ¿ ÀÔ·ÂÀ» È¸ÇÇ ½ÃÀÛ ÇÁ·¹ÀÓ¿¡ °íÁ¤ÇÏ°í °øÁß¿¡¼­ ÇÁ·Ğ ³ôÀÌÀÇ Ä¸½¶À» Àû¿ëÇÑ´Ù.
+// ì¹´ë©”ë¼ ê¸°ì¤€ ì´ë™ ì…ë ¥ì„ íšŒí”¼ ì‹œì‘ í”„ë ˆì„ì— ê³ ì •í•˜ê³  ê³µì¤‘ì—ì„œ í”„ë¡  ë†’ì´ì˜ ìº¡ìŠì„ ì ìš©í•œë‹¤.
 bool AHellDiver::StartDodge(const FVector2D& MoveInput)
 {
     auto* Movement = GetCharacterMovement();
@@ -769,7 +772,7 @@ void AHellDiver::PickupGun(AGunBase* gun)
 
     gun->SetOwner(this);
     gun->InitializeGun();
-    _invenComponent->SetGun(gun); // ¾Èº¥Åä¸® ½½·Ô °ü¸®
+    _invenComponent->SetGun(gun); // ì•ˆë²¤í† ë¦¬ ìŠ¬ë¡¯ ê´€ë¦¬
     EquipGun(index);
 }
 
@@ -788,13 +791,13 @@ bool AHellDiver::CommitWeaponChange(int32 index)
     
     }
 
-    // ÇöÀç »óÅÂ ÀúÀå ÈÄ
+    // í˜„ì¬ ìƒíƒœ ì €ì¥ í›„
 
-    // ÇÏ´ø Çàµ¿ Áß´Ü
+    // í•˜ë˜ í–‰ë™ ì¤‘ë‹¨
     _stateComponent->SetAiming(false);
     _stateComponent->SetFiring(false);
 
-    // ÀÌÀü ÃÑ ºñÈ°¼ºÈ­
+    // ì´ì „ ì´ ë¹„í™œì„±í™”
     auto prevGun = _invenComponent->GetEquippedGun();
     if (IsValid(prevGun))
     {
@@ -804,11 +807,11 @@ bool AHellDiver::CommitWeaponChange(int32 index)
     _invenComponent->PutBackWeapon(prevGun);
     OnPreSwitchGun(prevGun);
     }
-    // ÃÑ º¯°æ
+    // ì´ ë³€ê²½
     EquipGun(index); 
     SaveLastState(index);
 
-    // ÇöÀç ÃÑ È°¼ºÈ­
+    // í˜„ì¬ ì´ í™œì„±í™”
 	auto newGun = _invenComponent->GetEquippedGun();
     _invenComponent->BringWeapon(newGun);
 	OnPostSwitchGun(newGun);
@@ -894,14 +897,14 @@ void AHellDiver::Reload()
 
     auto equippedGun = _invenComponent->GetEquippedGun();
 
-    //if (auto projectileGun = Cast<AExplosiveGun>(equippedGun)) // Æø¹ß¼º ÃÑÀÏ °æ¿ì
+    //if (auto projectileGun = Cast<AExplosiveGun>(equippedGun)) // í­ë°œì„± ì´ì¼ ê²½ìš°
     //{
-    //    auto backpack = _invenComponent->GetBackpack(); // °¡¹æÀÌ ¾øÀ¸¸é ¸®ÅÏ
+    //    auto backpack = _invenComponent->GetBackpack(); // ê°€ë°©ì´ ì—†ìœ¼ë©´ ë¦¬í„´
     //    if (!backpack) return;
 
-    //    auto reloadBackpack = Cast<AReloadBackpack>(backpack); // °¡¹æÀÌ ÀÖ¾îµµ
-    //    if (!reloadBackpack) return;                            // ÀåÀü¿ëÀÌ ¾Æ´Ï¸é ¸®ÅÏ
-    //    if (reloadBackpack->GetCurBulletCount() <= 0) return;   // È¤Àº °¡¹æ¿¡ ÃÑ¾ËÀÌ ¾øÀ¸¸é ¸®ÅÏ
+    //    auto reloadBackpack = Cast<AReloadBackpack>(backpack); // ê°€ë°©ì´ ìˆì–´ë„
+    //    if (!reloadBackpack) return;                            // ì¥ì „ìš©ì´ ì•„ë‹ˆë©´ ë¦¬í„´
+    //    if (reloadBackpack->GetCurBulletCount() <= 0) return;   // í˜¹ì€ ê°€ë°©ì— ì´ì•Œì´ ì—†ìœ¼ë©´ ë¦¬í„´
     //}
 
     if (IsValid(equippedGun))
@@ -989,7 +992,7 @@ void AHellDiver::MotionChangeFinish()
 
 }
 
-// È¸ÇÇ·Î ÂøÁöÇÏ¸é ÀÌµ¿ Ãæµ¹ »óÅÂ¸¦ ÇÁ·Ğ¿¡ ¿¬°áÇÏ°í ¾Ö´Ï¸ŞÀÌ¼Ç Á¾·á±îÁö È¸ÇÇ ´Ü°è¸¦ ±¸ºĞÇÑ´Ù.
+// íšŒí”¼ë¡œ ì°©ì§€í•˜ë©´ ì´ë™ ì¶©ëŒ ìƒíƒœë¥¼ í”„ë¡ ì— ì—°ê²°í•˜ê³  ì• ë‹ˆë©”ì´ì…˜ ì¢…ë£Œê¹Œì§€ íšŒí”¼ ë‹¨ê³„ë¥¼ êµ¬ë¶„í•œë‹¤.
 void AHellDiver::OnMovementModeChanged(EMovementMode PreviousMovementMode, uint8 PreviousCustomMode)
 {
     Super::OnMovementModeChanged(PreviousMovementMode, PreviousCustomMode);
@@ -1066,74 +1069,61 @@ void AHellDiver::ReportLandingNoise(float DownwardSpeed)
 
 void AHellDiver::Landed(const FHitResult& Hit)
 {
-    // Sequence Evaluators and Blend Space Evaluators may teleport over animation notifies.
-    ReportLandingNoise(-GetCharacterMovement()->Velocity.Z);
+    constexpr float SoftLandingSpeed = 700.f;
+    constexpr float SafeLandingSpeed = 900.f;
+    constexpr float HardLandingSpeed = 1200.f;
+    constexpr float RagdollSpeed = 1600.f;
+    constexpr float LethalLandingSpeed = 2200.f;
+    constexpr float RagdollRecoveryDelay = 1.6f;
+
+    auto* Movement = GetCharacterMovement();
+    // ì°©ì§€ ì²˜ë¦¬ ì¤‘ ì†ë„ê°€ ë°”ë€Œê¸° ì „ì— ì¶©ëŒ ìˆœê°„ì˜ í•˜ê°• ì†ë„ë¥¼ ë³´ê´€í•œë‹¤.
+    const float DownwardSpeed = FMath::Max(0.f, static_cast<float>(-Movement->Velocity.Z));
+    ReportLandingNoise(DownwardSpeed);
     Super::Landed(Hit);
 
-    float zVelocity = GetCharacterMovement()->Velocity.Z;
+    if (_stateComponent->GetLifeState() != ELifeState::Alive || bRagdollActive)
+        return;
 
-    float defaultStagger = 5.f;
-    float defaultDamage = 10.f;
-    UE_LOG(LogTemp, Log, TEXT("Landing Z Velocity: %f"), zVelocity);
-    
-    //·Ñ¸µÁßÀÌ¶ó¸é °ÅÀÇ ÆòÁö¿¡¼­ ¶Ù¾ú´Ù¸é Æò¹üÇÏ°Ô ³¡³ª°í ¾Æ´Ï¶ó¸é ³·Àº ³ôÀÌ¿¡¼­µµ ³ôÀº Ãæ°İÀ» ÀÔ´Â´Ù.
-    if (_stateComponent->LandDodge())
+    const bool bRagdollOnImpact = DownwardSpeed >= RagdollSpeed;
+    if (!bRagdollOnImpact)
     {
-        bDodgeLanded = true;
-        Proning();
-        auto* Movement = GetCharacterMovement();
-        Movement->Velocity.X = 0.;
-        Movement->Velocity.Y = 0.;
-        GetWorldTimerManager().SetTimer(_rollingTimerHandle, this, &AHellDiver::FinishRolling, .2f, false);
-
-        // A normal dive absorbs its own landing. A long fall can still hurt the player.
-        if (zVelocity >= -600.f) return;
-    }
-    else if(_stateComponent->GetCharacterState() == ECharacterState::Standing || _stateComponent->GetCharacterState() == ECharacterState::Sprinting)
-    {
-        //ÀÌÁ¤µµ³ôÀÌ¿¡¼± ³ì´Ù¿îÀÌµÈ´Ù. 
-        if (zVelocity < -1200.f)
+        if (_stateComponent->LandDodge())
         {
-
-            HardLanding();
-
-
-
+            bDodgeLanded = true;
+            Proning();
+            Movement->Velocity.X = 0.;
+            Movement->Velocity.Y = 0.;
+            GetWorldTimerManager().SetTimer(_rollingTimerHandle, this, &AHellDiver::FinishRolling, .2f, false);
         }
-        
+        else
+        {
+            const ECharacterState Stance = _stateComponent->GetCharacterState();
+            if (DownwardSpeed >= SoftLandingSpeed && _stateComponent->CanStartExclusiveAction()
+                && (Stance == ECharacterState::Standing || Stance == ECharacterState::Sprinting))
+            {
+                if (DownwardSpeed >= HardLandingSpeed)
+                    HardLanding();
+                else
+                    SoftLanding();
+            }
+        }
     }
-    else
+
+    if (DownwardSpeed <= SafeLandingSpeed)
+        return;
+
+    // ì°©ì§€ ì¶©ê²©ì€ ì½”ì–´ ì²´ë ¥ì— ì ìš©í•œë‹¤. ë„˜ì–´ì§ì€ ë³„ë„ì˜ ì¶©ëŒ ì†ë„ ê¸°ì¤€ìœ¼ë¡œ ê²°ì •í•œë‹¤.
+    const TGuardValue<FVector> ContactNormal(RagdollLandingNormal, Hit.ImpactNormal);
+    if (const FUnitPartStat* Core = _statComp->GetCoreStat())
     {
-        // ´Ş¸®´Â»óÅÂ°¡¾Æ´Ï¶ó¸é  ºñÆ²°Å¸²À» 3¹è·Î ¹ŞÀ½.
-        defaultStagger *= 3;
+        const float ImpactAlpha = FMath::GetRangePct(SafeLandingSpeed, LethalLandingSpeed, DownwardSpeed);
+        const float DamageFraction = FMath::Pow(FMath::Min(ImpactAlpha, 1.f), 1.5f);
+        _statComp->ChangeCoreHp(-Core->_partHP * DamageFraction);
     }
 
-
-    //ÇÇÇØ¸¦ ÀÔÁö ¾ÊÀ»°æ¿ì¸¦ Á¦¿ÜÇÏ¸é ³«ÇÏÇÑ ¼Óµµ¿¡ µû¶ó ÇÇÇØ¸¦ ÀÔÀ½. °¡¼Ó 200´ç 10
-
-    int32 calcStagger = (int32)(-defaultStagger * zVelocity/200.f);
-    int32 calcDamage = (int32)(-defaultDamage * zVelocity / 200.f);
-
-    FCDamageEvent event;
-
-
-    event.BaseDamage = calcDamage;
-    event.DemolitionDamage = 0;
-    event.DurabilityDamage = calcDamage;
-    event.PenetrationLevel = 10;
-    event.Stagger = calcStagger;
-    event.PushForce = 0;
-    event.IsExplosionDamage = false;
-
-    event.HitInfo = Hit;
-    event.ShotDirection = Hit.ImpactNormal;
-   
-
-    TakeDamage(0, event, nullptr, nullptr);
-
-    
-    
-
+    if (bRagdollOnImpact && _stateComponent->GetLifeState() == ELifeState::Alive)
+        KnockDown(RagdollRecoveryDelay);
 }
 
 void AHellDiver::SoftLanding()
@@ -1146,16 +1136,16 @@ void AHellDiver::SoftLanding()
 
             animInstance->PlayAnimMontage(_softLandingMontage);
 
-            // Àç»ı ÈÄ ÀÎ½ºÅÏ½º °¡Á®¿À±â
+            // ì¬ìƒ í›„ ì¸ìŠ¤í„´ìŠ¤ ê°€ì ¸ì˜¤ê¸°
             if (FAnimMontageInstance* MontageInstance = animInstance->GetActiveInstanceForMontage(_softLandingMontage))
             {
-                // µ¨¸®°ÔÀÌÆ® Áßº¹ ¹æÁö
+                // ë¸ë¦¬ê²Œì´íŠ¸ ì¤‘ë³µ ë°©ì§€
                 MontageInstance->OnMontageEnded.Unbind();
 
-                // µ¨¸®°ÔÀÌÆ® ¹ÙÀÎµù
+                // ë¸ë¦¬ê²Œì´íŠ¸ ë°”ì¸ë”©
                 MontageInstance->OnMontageEnded.BindUObject(this, &AHellDiver::FinishLanding);
 
-                UE_LOG(LogTemp, Error, TEXT("Success to get MontageInstance for %s"), *_softLandingMontage->GetName());
+                UE_LOG(LogTemp, Verbose, TEXT("Success to get MontageInstance for %s"), *_softLandingMontage->GetName());
             }
             else
             {
@@ -1179,17 +1169,17 @@ void AHellDiver::HardLanding()
 
             animInstance->PlayAnimMontage(_hardLandingMontage);
 
-            // Àç»ı ÈÄ ÀÎ½ºÅÏ½º °¡Á®¿À±â
+            // ì¬ìƒ í›„ ì¸ìŠ¤í„´ìŠ¤ ê°€ì ¸ì˜¤ê¸°
             if (FAnimMontageInstance* MontageInstance = animInstance->GetActiveInstanceForMontage(_hardLandingMontage))
             {
 
-                // µ¨¸®°ÔÀÌÆ® Áßº¹ ¹æÁö
+                // ë¸ë¦¬ê²Œì´íŠ¸ ì¤‘ë³µ ë°©ì§€
                 MontageInstance->OnMontageEnded.Unbind();
 
-                // µ¨¸®°ÔÀÌÆ® ¹ÙÀÎµù
+                // ë¸ë¦¬ê²Œì´íŠ¸ ë°”ì¸ë”©
                 MontageInstance->OnMontageEnded.BindUObject(this, &AHellDiver::FinishLanding);
 
-                UE_LOG(LogTemp, Error, TEXT("Success to get MontageInstance for %s"), *_hardLandingMontage->GetName());
+                UE_LOG(LogTemp, Verbose, TEXT("Success to get MontageInstance for %s"), *_hardLandingMontage->GetName());
             }
             else
             {
@@ -1246,7 +1236,7 @@ bool AHellDiver::HandleThrowNotify(USkeletalMeshComponent* SkelMesh, UAnimSequen
     const FAnimNotifyEventReference& EventReference, bool bRelease)
 {
     if (Animation != _throwingMontage)
-        return IsThrowInProgress(); // ?¤ë¥¸ ?™ì‘??ì§€???¸í‹°?Œì´ê°€ ?„ì¬ ?¬ì²™??ì¢…ë£Œ?˜ì? ?Šê²Œ ?œë‹¤.
+        return IsThrowInProgress(); // ë‹¤ë¥¸ ë™ì‘ì˜ ì§€ì—° ë…¸í‹°íŒŒì´ê°€ í˜„ì¬ íˆ¬ì²™ì„ ì¢…ë£Œí•˜ì§€ ì•Šê²Œ í•œë‹¤.
 
     UAnimInstance* Anim = ThrowMontageHost.Get();
     const auto* Context = EventReference.GetContextData<UE::Anim::FAnimNotifyMontageInstanceContext>();
@@ -1387,26 +1377,18 @@ FTransform AHellDiver::GetMuzzleTransform_Relative() const
 
 void AHellDiver::KnockDown(float time)
 {
-    Super::KnockDown();
+    if (_stateComponent->GetLifeState() != ELifeState::Alive)
+        return;
 
-    _stateComponent->KnockDown();
-
-    SetCollisionState(_stateComponent->GetCharacterState());
-
-}
-
-void AHellDiver::RecoverFromKnockDown()
-{
-    Super::RecoverFromKnockDown();
-
-    _stateComponent->KnockDownRecovery();
-    Proning();
+    Super::KnockDown(time);
+    if (!bRagdollActive)
+        GetWorldTimerManager().ClearTimer(_knockDownTimerHandle);
 }
 
 void AHellDiver::Dead()
 {
 
-    //·¡±×µ¹·Î º¯ÇÏ°í 
+    //ë˜ê·¸ëŒë¡œ ë³€í•˜ê³  
     Super::Dead();
 
     UE_LOG(LogTemp, Display, TEXT("AHellDiver Dead CB : %s"), *this->GetName());
@@ -1443,17 +1425,23 @@ void AHellDiver::AfterDead()
     AMainGameMode* GM = Cast<AMainGameMode>(UGameplayStatics::GetGameMode(this));
     if (!GM)return;
     if (!GM->GetHelldiverReinforceManager()) return;
-    GM->GetHelldiverReinforceManager()->ReinforceHelldiver(GetActorLocation());
+    GM->GetHelldiverReinforceManager()->ReinforceHelldiver(bRagdollActive ? GetRagdollBodyLocation() : GetActorLocation());
       
 
 
-    //60ÃÊµÚ ·¹º§¿¡¼­ ·¡±×µ¹ÀÌ »ç¶óÁö°í¼ÒÈ¯°¡´É»óÅÂ°¡µÊ.
+    //60ì´ˆë’¤ ë ˆë²¨ì—ì„œ ë˜ê·¸ëŒì´ ì‚¬ë¼ì§€ê³ ì†Œí™˜ê°€ëŠ¥ìƒíƒœê°€ë¨.
     GetWorldTimerManager().SetTimer(_knockDownTimerHandle, this, &AHellDiver::RecoverFromDead, 60.0f, false);
 
 }
 
 void AHellDiver::RecoverFromDead()
 {
+    if (bRagdollActive)
+    {
+        FinishRagdoll();
+        GetCapsuleComponent()->SetCollisionEnabled(RagdollCapsuleCollision);
+        GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+    }
     Super::RecoverFromDead();
     _stateComponent->SetLifeState(ELifeState::Alive);
     _isReadyToSpawn = true;
@@ -1461,8 +1449,12 @@ void AHellDiver::RecoverFromDead()
 
 void AHellDiver::StrongStagger(float time)
 {
+    const FVector Momentum = GetCharacterMovement()->Velocity;
+    const bool bWasRagdoll = bRagdollActive;
     Super::StrongStagger(time);
     KnockDown(time);
+    if (!bWasRagdoll && bRagdollActive)
+        SetRagdollMomentum(Momentum);
 }
 
 void AHellDiver::TryChangeLayer(int32 n)
@@ -1503,16 +1495,16 @@ void AHellDiver::PossessedBy(AController* NewController)
         {
 
             uint8 TeamIndex = TeamAgent->GetGenericTeamId().GetId();
-            // 1. RVO È°¼ºÈ­
+            // 1. RVO í™œì„±í™”
             MoveComp->SetAvoidanceEnabled(true);
 
-            // 2. ÇÃ·¹ÀÌ¾î ÆÀ (Team 0) RVO ±×·ì µî·Ï
-            MoveComp->SetAvoidanceGroup(1 << TeamIndex); // ÇÃ·¹ÀÌ¾î ±×·ì (Bit 1)
+            // 2. í”Œë ˆì´ì–´ íŒ€ (Team 0) RVO ê·¸ë£¹ ë“±ë¡
+            MoveComp->SetAvoidanceGroup(1 << TeamIndex); // í”Œë ˆì´ì–´ ê·¸ë£¹ (Bit 1)
 
-            // 3. ³ª´Â ´©±¸µµ ÇÇÇÏÁö ¾Ê´Â´Ù (ÀÎ°£ÀÇ ÀÔ·Â´ë·Î ¿òÁ÷ÀÎ´Ù)
+            // 3. ë‚˜ëŠ” ëˆ„êµ¬ë„ í”¼í•˜ì§€ ì•ŠëŠ”ë‹¤ (ì¸ê°„ì˜ ì…ë ¥ëŒ€ë¡œ ì›€ì§ì¸ë‹¤)
             MoveComp->SetGroupsToAvoid(0);
 
-            // 4. ³»°¡ ±æÀ» ¸·¾ÒÀ» ¶§ AI°¡ ³ª¸¦ Àß ÇÇÇÏµµ·Ï °¡ÁßÄ¡ ¼³Á¤
+            // 4. ë‚´ê°€ ê¸¸ì„ ë§‰ì•˜ì„ ë•Œ AIê°€ ë‚˜ë¥¼ ì˜ í”¼í•˜ë„ë¡ ê°€ì¤‘ì¹˜ ì„¤ì •
             MoveComp->AvoidanceWeight = 1.0f;
         }
     }
@@ -1570,7 +1562,8 @@ FTransform AHellDiver::GetEquip3SocketTransform() const
 
 void AHellDiver::SetCollisionState(ECharacterState newState)
 {
-
+    if (bRagdollActive)
+        return;
 
     switch (newState)
     {
@@ -1582,9 +1575,9 @@ void AHellDiver::SetCollisionState(ECharacterState newState)
         SetCrouchingCollisionCamera();
         break;
     case ECharacterState::Proning:
-    case ECharacterState::Knockdown:
         SetProningCollisionCamera();
         break;
+    case ECharacterState::Knockdown:
     case ECharacterState::MAX:
     default:
         break;

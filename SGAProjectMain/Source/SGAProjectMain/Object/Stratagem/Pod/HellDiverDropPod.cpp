@@ -17,19 +17,19 @@ AHellDiverDropPod::AHellDiverDropPod()
 {
 	PrimaryActorTick.bCanEverTick = true;
 
-	// ½ºÇÁ¸µ¾Ï »ı¼º ¹× ·çÆ®¿¡ ºÎÂø
+	// ìŠ¤í”„ë§ì•” ìƒì„± ë° ë£¨íŠ¸ì— ë¶€ì°©
 	_springArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
 	_springArm->SetupAttachment(RootComponent);
-	_springArm->TargetArmLength = 500.0f;            // ±âº» °Å¸®(ÈÄ¿¡ BP¿¡¼­ Á¶Á¤)
-	_springArm->bUsePawnControlRotation = false;      // ÄÁÆ®·Ñ·¯ È¸Àü ºñ»ç¿ë
-	_springArm->bDoCollisionTest = false;             // Ä«¸Ş¶ó Ãæµ¹Å×½ºÆ® ²û(¿¬Ãâ¿ë)
-	_springArm->SetRelativeRotation(FRotator(-90.0f, 0.0f, 0.0f)); // ±âº» ³»·Áº¸±â °¢µµ
+	_springArm->TargetArmLength = 500.0f;            // ê¸°ë³¸ ê±°ë¦¬(í›„ì— BPì—ì„œ ì¡°ì •)
+	_springArm->bUsePawnControlRotation = false;      // ì»¨íŠ¸ë¡¤ëŸ¬ íšŒì „ ë¹„ì‚¬ìš©
+	_springArm->bDoCollisionTest = false;             // ì¹´ë©”ë¼ ì¶©ëŒí…ŒìŠ¤íŠ¸ ë”(ì—°ì¶œìš©)
+	_springArm->SetRelativeRotation(FRotator(-90.0f, 0.0f, 0.0f)); // ê¸°ë³¸ ë‚´ë ¤ë³´ê¸° ê°ë„
 
-	// Ä«¸Ş¶ó »ı¼º ¹× ½ºÇÁ¸µ¾Ï ¼ÒÄÏ¿¡ ºÎÂø
+	// ì¹´ë©”ë¼ ìƒì„± ë° ìŠ¤í”„ë§ì•” ì†Œì¼“ì— ë¶€ì°©
 	_camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
 	_camera->SetupAttachment(_springArm, USpringArmComponent::SocketName);
-	_camera->bUsePawnControlRotation = false;  // ÄÁÆ®·Ñ·¯ È¸Àü ºñ»ç¿ë
-	_camera->bAutoActivate = true;             // ÀÌ ¾×ÅÍ¸¦ ViewTargetÀ¸·Î ÁÖ¸é Áï½Ã È°¼º
+	_camera->bUsePawnControlRotation = false;  // ì»¨íŠ¸ë¡¤ëŸ¬ íšŒì „ ë¹„ì‚¬ìš©
+	_camera->bAutoActivate = true;             // ì´ ì•¡í„°ë¥¼ ViewTargetìœ¼ë¡œ ì£¼ë©´ ì¦‰ì‹œ í™œì„±
 }
 
 void AHellDiverDropPod::BeginPlay()
@@ -44,14 +44,14 @@ void AHellDiverDropPod::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	// °øÁßÀÏ ¶§´Â ÀÔ·Â ±â¹İ ¼öÆò ¼Óµµ °»½Å
+	// ê³µì¤‘ì¼ ë•ŒëŠ” ì…ë ¥ ê¸°ë°˜ ìˆ˜í‰ ì†ë„ ê°±ì‹ 
 	if (!_isGrounded)
 	{
 		UpdateVelocityImmediate();
 		return;
 	}
 
-	// ÂøÁö ÈÄ¿¡´Â ÇÃ·¹ÀÌ¾î »ó½Â ¿¬Ãâ(ÁöÇÏ¡æÁö»ó)
+	// ì°©ì§€ í›„ì—ëŠ” í”Œë ˆì´ì–´ ìƒìŠ¹ ì—°ì¶œ(ì§€í•˜â†’ì§€ìƒ)
 	if (_player && _raiseElapsed < _raiseDuration)
 	{
 		UpdateRaisePlayer(DeltaTime);
@@ -72,9 +72,9 @@ void AHellDiverDropPod::SpawnInternalActor(const FVector& SpawnLocation)
         _mesh->SetCanEverAffectNavigation(true);
         bRestoreNavigationOnLanding = false;
     }
-	if (!_player) return;            // ¸Å´ÏÀú¿¡¼­ SetPreSpawnedPlayer·Î ÁÖÀÔ ÇÊ¼ö
+	if (!_player) return;            // ë§¤ë‹ˆì €ì—ì„œ SetPreSpawnedPlayerë¡œ ì£¼ì… í•„ìˆ˜
 
-	// Áö¸é ¾Æ·¡ À§Ä¡ºÎÅÍ ½ÃÀÛ(³¢ÀÓ ¹æÁö À§ÇØ Ãæµ¹ Off)
+	// ì§€ë©´ ì•„ë˜ ìœ„ì¹˜ë¶€í„° ì‹œì‘(ë¼ì„ ë°©ì§€ ìœ„í•´ ì¶©ëŒ Off)
 	const FVector startBelow = SpawnLocation - FVector(0, 0, _spawnDepth);
 
 	_mesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
@@ -125,13 +125,13 @@ void AHellDiverDropPod::FinishRaiseAndPossess()
 	if (!_player)
 		return;
 
-	// Ãæµ¹ È°¼ºÈ­
+	// ì¶©ëŒ í™œì„±í™”
 	if (UPrimitiveComponent* rootPrim = Cast<UPrimitiveComponent>(_player->GetRootComponent()))
 	{
 		rootPrim->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 	}
 
-	// ÄÁÆ®·Ñ·¯ ÀÎ°è: Owner ¿ì¼±(¸Å´ÏÀú°¡ µå¶øÆ÷µå Owner¸¦ ÄÁÆ®·Ñ·¯·Î ¼³Á¤ÇÏ¿© ½ºÆù)
+	// ì»¨íŠ¸ë¡¤ëŸ¬ ì¸ê³„: Owner ìš°ì„ (ë§¤ë‹ˆì €ê°€ ë“œëí¬ë“œ Ownerë¥¼ ì»¨íŠ¸ë¡¤ëŸ¬ë¡œ ì„¤ì •í•˜ì—¬ ìŠ¤í°)
 	if (AController* c = Cast<AController>(GetOwner()))
 	{
 		c->Possess(_player);
@@ -141,7 +141,7 @@ void AHellDiverDropPod::FinishRaiseAndPossess()
 		c2->Possess(_player);
 	}
 
-	// ÇÃ·¹ÀÌ¾î Ä«¸Ş¶ó¸¦ TPS·Î È®Á¤ ÀüÈ¯
+	// í”Œë ˆì´ì–´ ì¹´ë©”ë¼ë¥¼ TPSë¡œ í™•ì • ì „í™˜
 	if (APlayerCharacter* player = Cast<APlayerCharacter>(_player))
 	{
 		if (APlayerController* playerController = Cast<APlayerController>(player->GetController()))
@@ -150,28 +150,28 @@ void AHellDiverDropPod::FinishRaiseAndPossess()
 		}
 	}
 
-	// º¸°£ Á¾·á ¸¶Ä¿ ¹× ºñ¿ë Àı°¨
+	// ë³´ê°„ ì¢…ë£Œ ë§ˆì»¤ ë° ë¹„ìš© ì ˆê°
 	_raiseElapsed = _raiseDuration;
 	SetActorTickEnabled(false);
 }
 
 void AHellDiverDropPod::ApplyHorizontalInput(const float axisX, const float axisY, const FRotator& controlYawOnly)
 {
-	// ÂøÁö ÈÄ¿¡´Â ¼öÆò ¼Óµµ Á¦°Å
+	// ì°©ì§€ í›„ì—ëŠ” ìˆ˜í‰ ì†ë„ ì œê±°
 	if (_isGrounded)
 	{
 		_desiredVelXY = FVector::ZeroVector;
 		return;
 	}
 
-	// ÄÁÆ®·Ñ·¯ Yaw ±âÁØ Àü/¿ì º¤ÅÍ
+	// ì»¨íŠ¸ë¡¤ëŸ¬ Yaw ê¸°ì¤€ ì „/ìš° ë²¡í„°
 	const FVector forward = FRotationMatrix(controlYawOnly).GetUnitAxis(EAxis::X);
 	const FVector right = FRotationMatrix(controlYawOnly).GetUnitAxis(EAxis::Y);
 
-	// ´©Àû/°¡¼Ó ¾øÀÌ Áï½Ã ¹İÀÀ: ÀÔ·Â º¤ÅÍ¸¦ Á¤±ÔÈ­ÇÏ¿© ÃÖ´ë ¼Óµµ °ö
+	// ëˆ„ì /ê°€ì† ì—†ì´ ì¦‰ì‹œ ë°˜ì‘: ì…ë ¥ ë²¡í„°ë¥¼ ì •ê·œí™”í•˜ì—¬ ìµœëŒ€ ì†ë„ ê³±
 	const FVector dir = forward * axisY + right * axisX;
 
-	// ¼öÆò ¼ººĞ¸¸ À¯ÁöÇÏ°í 1.0f·Î Ä¸
+	// ìˆ˜í‰ ì„±ë¶„ë§Œ ìœ ì§€í•˜ê³  1.0fë¡œ ìº¡
 	const FVector horizontal = FVector(dir.X, dir.Y, 0.0f).GetClampedToMaxSize(1.0f);
 
 	_desiredVelXY = horizontal * _maxHorizontalSpeed;
@@ -179,13 +179,13 @@ void AHellDiverDropPod::ApplyHorizontalInput(const float axisX, const float axis
 
 void AHellDiverDropPod::ActivateOverlookCamera(AController* controller, const float blendTime)
 {
-	// µå¶øÆ÷µå¿¡ BP Ä«¸Ş¶ó°¡ Á¸ÀçÇÑ´Ù¸é ÀÌ ¾×ÅÍ¸¦ ViewTargetÀ¸·Î ÀüÈ¯ÇÑ´Ù
-		// BP¿¡¼­ _cameraBoom/_overlookCamera¸¦ Ãß°¡ÇÏÁö ¾Ê¾Ò´Ù¸é ±×³É ³Ñ¾î°£´Ù
+	// ë“œëí¬ë“œì— BP ì¹´ë©”ë¼ê°€ ì¡´ì¬í•œë‹¤ë©´ ì´ ì•¡í„°ë¥¼ ViewTargetìœ¼ë¡œ ì „í™˜í•œë‹¤
+		// BPì—ì„œ _cameraBoom/_overlookCameraë¥¼ ì¶”ê°€í•˜ì§€ ì•Šì•˜ë‹¤ë©´ ê·¸ëƒ¥ ë„˜ì–´ê°„ë‹¤
 	if (APlayerController* pc = Cast<APlayerController>(controller))
 	{
 		if (_camera != nullptr || _springArm!= nullptr)
 		{
-			// µå¶øÆ÷µå¸¦ ViewTargetÀ¸·Î ÁÖ¸é BP Ä«¸Ş¶ó¸¦ ÅëÇØ º¸°Ô µÈ´Ù
+			// ë“œëí¬ë“œë¥¼ ViewTargetìœ¼ë¡œ ì£¼ë©´ BP ì¹´ë©”ë¼ë¥¼ í†µí•´ ë³´ê²Œ ëœë‹¤
 			pc->SetViewTargetWithBlend(this, blendTime);
 		}
 	}
@@ -196,7 +196,7 @@ void AHellDiverDropPod::UpdateVelocityImmediate()
 	if (!_projectile)
 		return;
 
-	// ¾ÈÀü °¡µå: ÂøÁö ÈÄ¿¡´Â Áß·Â/°¡¼Ó ÁÖÀÔ ±İÁö
+	// ì•ˆì „ ê°€ë“œ: ì°©ì§€ í›„ì—ëŠ” ì¤‘ë ¥/ê°€ì† ì£¼ì… ê¸ˆì§€
 	if (_isGrounded)
 	{
 		_projectile->StopMovementImmediately();
@@ -211,15 +211,15 @@ void AHellDiverDropPod::SmoothBlendToPlayerCamera(APlayerController* PC)
 {
 	if (!PC || !_player) return;
 
-	// ºí·»µå ÆÄ¶ó¹ÌÅÍ
+	// ë¸”ë Œë“œ íŒŒë¼ë¯¸í„°
 	const float  BlendTime = 0.85f;
 	const EViewTargetBlendFunction BlendFunc = VTBlend_EaseInOut;
 	const float  BlendExp = 2.0f;
 
-	// ÇÃ·¹ÀÌ¾î°¡ ÀÚÃ¼ ·ÎÁ÷À¸·Î TPS Ä«¸Ş¶ó È°¼ºÈ­
+	// í”Œë ˆì´ì–´ê°€ ìì²´ ë¡œì§ìœ¼ë¡œ TPS ì¹´ë©”ë¼ í™œì„±í™”
 	_player->SetTPSView();
 
-	// ÇÃ·¹ÀÌ¾îÀÇ ÇöÀç Ä«¸Ş¶ó ChildActor·Î '¿ì¸®°¡ ¿øÇÏ´Â °ª'À¸·Î Àçºí·»µå(µ¤¾î¾²±â)
+	// í”Œë ˆì´ì–´ì˜ í˜„ì¬ ì¹´ë©”ë¼ ChildActorë¡œ 'ìš°ë¦¬ê°€ ì›í•˜ëŠ” ê°’'ìœ¼ë¡œ ì¬ë¸”ë Œë“œ(ë®ì–´ì“°ê¸°)
 	if (UChildActorComponent* CurCam = _player->GetCurCamera())
 	{
 		if (AActor* CamActor = CurCam->GetChildActor())

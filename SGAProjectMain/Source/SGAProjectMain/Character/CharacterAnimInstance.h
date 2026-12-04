@@ -34,7 +34,7 @@ class UCharacterAnimLayerInstance;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnMotionFinished);
 UCLASS()
-// ¿¬°áµÈ ·¹ÀÌ¾î´Â °øÅë º»Ã¼ ¾Ö´Ô ÀÎ½ºÅÏ½º°¡ ¼öÁıÇÑ ÀÌµ¿°ú ÀÚ¼¼ ½º³À¼¦À» »ç¿ëÇÑ´Ù.
+// ì—°ê²°ëœ ë ˆì´ì–´ëŠ” ê³µí†µ ë³¸ì²´ ì• ë‹˜ ì¸ìŠ¤í„´ìŠ¤ê°€ ìˆ˜ì§‘í•œ ì´ë™ê³¼ ìì„¸ ìŠ¤ëƒ…ìƒ·ì„ ì‚¬ìš©í•œë‹¤.
 class SGAPROJECTMAIN_API UCharacterAnimInstance : public UAnimInstance,public IAnimInstanceInterface
 {
 	GENERATED_BODY()
@@ -71,7 +71,7 @@ public:
 	void AnimNotify_Attack();
 
 
-	// IAnimInstanceInterfaceÀ»(¸¦) ÅëÇØ »ó¼ÓµÊ
+	// IAnimInstanceInterfaceì„(ë¥¼) í†µí•´ ìƒì†ë¨
 	void RecieveGroundDistance(float dist)  override;
 
 
@@ -165,10 +165,10 @@ protected:
 	float _horizontal;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "AnimOffset", meta = (AllowPrivateAccess = "true"))
-	float _yaw = 0; // ÁÂ¿ì È¸Àü
+	float _yaw = 0; // ì¢Œìš° íšŒì „
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "AnimOffset", meta = (AllowPrivateAccess = "true"))
-	float _pitch = 0; // »óÇÏ È¸Àü
+	float _pitch = 0; // ìƒí•˜ íšŒì „
 
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "AnimOffset", meta = (AllowPrivateAccess = "true"))

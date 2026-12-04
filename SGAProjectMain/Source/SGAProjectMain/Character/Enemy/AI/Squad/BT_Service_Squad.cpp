@@ -22,15 +22,15 @@ void UBT_Service_Squad::TickNode(UBehaviorTreeComponent& OwnerComp, uint8* NodeM
 
 	//UE_LOG(LogTemp, Display, TEXT("ServiceTest : EnemyService"));
 
-	//ÇöÀç ½ºÅ×ÀÌÆ® °ª ¼¼ÆÃ
+	//í˜„ìž¬ ìŠ¤í…Œì´íŠ¸ ê°’ ì„¸íŒ…
 
 
-	//Todo  : ½ºÄõµå·ÎºÎÅÍ ÀûÀÌ ¹ß°ßµÇ°Å³ª »óÅÂ°¡ º¯°æµÇ¾úÀ»°æ¿ì
+	//Todo  : ìŠ¤ì¿¼ë“œë¡œë¶€í„° ì ì´ ë°œê²¬ë˜ê±°ë‚˜ ìƒíƒœê°€ ë³€ê²½ë˜ì—ˆì„ê²½ìš°
 
 
 
 
-	//ÀûÀÌ ¹ß°ßµÇ¾úÀ» °æ¿ì
+	//ì ì´ ë°œê²¬ë˜ì—ˆì„ ê²½ìš°
 
 
 

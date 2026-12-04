@@ -18,29 +18,29 @@ protected:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
 
-	// ÄÁÆ®·Ñ·¯ Æ÷Á¦½º/¾ğÆ÷Á¦½º ½Ã ÀÔ·Â È°¼º/Á¤¸®
+	// ì»¨íŠ¸ë¡¤ëŸ¬ í¬ì œìŠ¤/ì–¸í¬ì œìŠ¤ ì‹œ ì…ë ¥ í™œì„±/ì •ë¦¬
 	virtual void PossessedBy(AController* NewController) override;
 	virtual void UnPossessed() override;
 
-	// ÀÔ·Â ¹ÙÀÎµù
+	// ì…ë ¥ ë°”ì¸ë”©
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 
 public:
-	// µå¶øÆ÷µå ÂüÁ¶¸¦ ¼³Á¤ÇÕ´Ï´Ù(¸Å´ÏÀú°¡ µå¶øÆ÷µå¸¦ ½ºÆùÇÑ Á÷ÈÄ È£Ãâ)
+	// ë“œëí¬ë“œ ì°¸ì¡°ë¥¼ ì„¤ì •í•©ë‹ˆë‹¤(ë§¤ë‹ˆì €ê°€ ë“œëí¬ë“œë¥¼ ìŠ¤í°í•œ ì§í›„ í˜¸ì¶œ)
 	UFUNCTION(BlueprintCallable, Category = "Game/DropPod/Input")
 	void SetHellPodActor(class AHellDiverDropPod* pod);
 
 protected:
-	// Enhanced Input ÇÚµé·¯
+	// Enhanced Input í•¸ë“¤ëŸ¬
 	void OnMove2D(const struct FInputActionValue& Value);
 	void OnMove2D_Released(const struct FInputActionValue& Value);
 
 protected:
-	// Á¦¾î ´ë»ó µå¶øÆ÷µå
+	// ì œì–´ ëŒ€ìƒ ë“œëí¬ë“œ
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/DropPod/Input", meta = (AllowPrivateAccess = "true"))
 	TWeakObjectPtr<class AHellDiverDropPod> _pod;
 
-	// ÀÔ·Â µ¥µåÁ¸(³Ê¹« ÀÛÀº ÀÔ·Â ¹«½Ã)
+	// ì…ë ¥ ë°ë“œì¡´(ë„ˆë¬´ ì‘ì€ ì…ë ¥ ë¬´ì‹œ)
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/DropPod/Input", meta = (AllowPrivateAccess = "true"))
 	float _deadZone = 0.01f;
 

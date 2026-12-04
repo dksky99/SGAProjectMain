@@ -6,7 +6,7 @@
 #include "GameFramework/Actor.h"
 #include "TerminalOperable.generated.h"
 
-// ÅÍ¹Ì³Î·Î Á¶ÀÛ °¡´ÉÇÑ ¿ÀºêÁ§Æ®
+// í„°ë¯¸ë„ë¡œ ì¡°ì‘ ê°€ëŠ¥í•œ ì˜¤ë¸Œì íŠ¸
 
 UCLASS()
 class SGAPROJECTMAIN_API ATerminalOperable : public AActor

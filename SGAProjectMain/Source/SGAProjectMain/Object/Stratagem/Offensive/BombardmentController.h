@@ -15,73 +15,73 @@ public:
 	ABombardmentController();
 
 public:
-	// ÄÁÆ®·Ñ·¯ ¼¼ÆÃ
+	// ì»¨íŠ¸ë¡¤ëŸ¬ ì„¸íŒ…
 	void InitializeBombardment(float startDelay, AActor* LaunchActor);
 
-	// BeginPlay ±âÁØ Ã¹ Åº Áö¸é µµ´Ş±îÁö
+	// BeginPlay ê¸°ì¤€ ì²« íƒ„ ì§€ë©´ ë„ë‹¬ê¹Œì§€
 	UFUNCTION(BlueprintCallable, Category = "Game/Stratagem/Bombard")
 	float GetEstimatedFirstImpactDelay() const;
 
-	// Æø°İ Áö¼Ó ½Ã°£
+	// í­ê²© ì§€ì† ì‹œê°„
 	UFUNCTION(BlueprintCallable, Category = "Game/Stratagem/Bombard")
 	float GetEstimatedBombardDuration() const;
 
 protected:
 	virtual void BeginPlay() override;
 
-	// ¿şÀÌºê/Æ÷Åº ½ºÆù ·çÇÁ
+	// ì›¨ì´ë¸Œ/í¬íƒ„ ìŠ¤í° ë£¨í”„
 	void SpawnNextWave();
 	void SpawnNextShell();
 
-	// ÇÑ ¹ß ½ºÆù
+	// í•œ ë°œ ìŠ¤í°
 	void SpawnOneShellAt(const FVector& target);
 
-	// ·£´ı »êÆ÷ Å¸±ê »ùÇÃ¸µ(ÇÇ°İ Áß½É ±âÁØ)
+	// ëœë¤ ì‚°í¬ íƒ€ê¹ƒ ìƒ˜í”Œë§(í”¼ê²© ì¤‘ì‹¬ ê¸°ì¤€)
 	FVector SampleTargetLocation() const;
     FVector GetShellSpawnLocation(const FVector& Target) const;
 
 protected:
-	// ¶³¾î¶ß¸± ¾×ÅÍ(Æ÷Åº ¶Ç´Â µå·Ó Æ÷µå)
+	// ë–¨ì–´ëœ¨ë¦´ ì•¡í„°(í¬íƒ„ ë˜ëŠ” ë“œë¡­ í¬ë“œ)
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Stratagem/Bombard")
 	TSubclassOf<AActor> _projectileClass;
 
-	// Ã¹ ¿şÀÌºê ±îÁöÀÇ ½Ã°£
+	// ì²« ì›¨ì´ë¸Œ ê¹Œì§€ì˜ ì‹œê°„
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Stratagem/Bombard")
 	float _startDelay;
 
-	// ÇÑ ¿şÀÌºê´ç ÅõÇÏ °³¼ö
+	// í•œ ì›¨ì´ë¸Œë‹¹ íˆ¬í•˜ ê°œìˆ˜
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Stratagem/Bombard")
 	int32 _shellsPerWave = 8;
 
-	// ÃÑ ¿şÀÌºê ¼ö
+	// ì´ ì›¨ì´ë¸Œ ìˆ˜
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Stratagem/Bombard")
 	int32 _waveCount = 3;
 
-	// ¿şÀÌºê °£ °£°İ(ÃÊ)
+	// ì›¨ì´ë¸Œ ê°„ ê°„ê²©(ì´ˆ)
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Stratagem/Bombard")
 	float _waveInterval = 0.6f;
 
-	// °°Àº ¿şÀÌºê ³» Æ÷Åº °£ °£°İ(ÃÊ) ÃÖ¼Ò 0.01f´Â ¼¼ÆÃµÇ¾î ÀÖ¾î¾ßÇÑ´Ù
+	// ê°™ì€ ì›¨ì´ë¸Œ ë‚´ í¬íƒ„ ê°„ ê°„ê²©(ì´ˆ) ìµœì†Œ 0.01fëŠ” ì„¸íŒ…ë˜ì–´ ìˆì–´ì•¼í•œë‹¤
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Stratagem/Bombard")
 	float _intraWaveInterval = 0.08f; 
 
-	// »êÆ÷ ¹İ°æ(¼¾Æ¼¹ÌÅÍ)
+	// ì‚°í¬ ë°˜ê²½(ì„¼í‹°ë¯¸í„°)
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Stratagem/Bombard")
 	float _scatterRadius = 1200.0f;
 
-	// ÅõÇÏ ½ÃÀÛ ³ôÀÌ(Z). ÇöÀç ÅõÇÏ ¿øÁ¡Àº (0,0,0) ÀÌ¹Ç·Î (0,0,dropHeight)¿¡¼­ ½ÃÀÛ
+	// íˆ¬í•˜ ì‹œì‘ ë†’ì´(Z). í˜„ì¬ íˆ¬í•˜ ì›ì ì€ (0,0,0) ì´ë¯€ë¡œ (0,0,dropHeight)ì—ì„œ ì‹œì‘
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Stratagem/Bombard")
 	float _dropHeight = 1500.0f;
 
-	// ³«ÇÏ ¼Óµµ(ProjectileMovement°¡ ÀÖÀ» ¶§ Àû¿ë)
+	// ë‚™í•˜ ì†ë„(ProjectileMovementê°€ ìˆì„ ë•Œ ì ìš©)
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Stratagem/Bombard")
 	float _dropSpeed = 8000.0f;
 
-	// ·£´ı ½Ãµå(0ÀÌ¸é ½Ã°£ ±â¹İ)
+	// ëœë¤ ì‹œë“œ(0ì´ë©´ ì‹œê°„ ê¸°ë°˜)
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Stratagem/Bombard")
 	int32 _seed = 0;
 
-	// ÇÇ°İ Áß½É(½ÅÈ£±â/½ºÆ®¶óÅ¸Áª À§Ä¡). BeginPlay¿¡¼­ ÄÁÆ®·Ñ·¯ ½ºÆù À§Ä¡·Î ¼³Á¤
+	// í”¼ê²© ì¤‘ì‹¬(ì‹ í˜¸ê¸°/ìŠ¤íŠ¸ë¼íƒ€ì ¬ ìœ„ì¹˜). BeginPlayì—ì„œ ì»¨íŠ¸ë¡¤ëŸ¬ ìŠ¤í° ìœ„ì¹˜ë¡œ ì„¤ì •
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Stratagem/Bombard")
 	FVector _impactCenter = FVector::ZeroVector;
 

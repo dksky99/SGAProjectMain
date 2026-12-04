@@ -36,45 +36,45 @@ void UCompassWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 
     if (!_pc)
     {
-        _pc = GetOwningPlayer(); // ÇØ´ç À§Á¬ÀÇ ¼ÒÀ¯ÀÚ ÄÁÆ®·Ñ·¯ Ã£±â
+        _pc = GetOwningPlayer(); // í•´ë‹¹ ìœ„ì ¯ì˜ ì†Œìœ ì ì»¨íŠ¸ë¡¤ëŸ¬ ì°¾ê¸°
     }
 
     FVector viewLoc;
     FRotator viewRot;
     _pc->GetPlayerViewPoint(viewLoc, viewRot);
 
-    // º¸°íÀÖ´Â ¹æÇâ °¢µµ ±¸ÇÏ±â
-    float curYaw = FMath::Fmod(viewRot.Yaw + 360.f, 360.f); // 360À» ´õÇÏ¿© À½¼ö°ª ¹æÁö -> 0 ~ 360 »çÀÌ °ª
+    // ë³´ê³ ìˆëŠ” ë°©í–¥ ê°ë„ êµ¬í•˜ê¸°
+    float curYaw = FMath::Fmod(viewRot.Yaw + 360.f, 360.f); // 360ì„ ë”í•˜ì—¬ ìŒìˆ˜ê°’ ë°©ì§€ -> 0 ~ 360 ì‚¬ì´ ê°’
 
-    // º¸°íÀÖ´Â °¢µµ Ç¥½Ã
+    // ë³´ê³ ìˆëŠ” ê°ë„ í‘œì‹œ
     FString text = FString::Printf(TEXT("%.0f"), curYaw);
     _angleText->SetText(FText::FromString(text));
 
-    // ´«±İ¿¡ ¹æÇâ Ç¥½Ã
+    // ëˆˆê¸ˆì— ë°©í–¥ í‘œì‹œ
     for (const auto& dirMark : _directionMarks)
     {
-        float delta = FMath::FindDeltaAngleDegrees(curYaw, dirMark.angle); // ÇöÀç yaw °ª°ú ±âÁØ°ª »çÀÌ ÃÖ¼Ò È¸Àü Â÷ÀÌ
-        if (FMath::Abs(delta) < 91.f) // µÎ °ªÀÇ Â÷ÀÌ°¡ 91µµ ÀÌÇÏÀÏ °æ¿ì
+        float delta = FMath::FindDeltaAngleDegrees(curYaw, dirMark.angle); // í˜„ì¬ yaw ê°’ê³¼ ê¸°ì¤€ê°’ ì‚¬ì´ ìµœì†Œ íšŒì „ ì°¨ì´
+        if (FMath::Abs(delta) < 91.f) // ë‘ ê°’ì˜ ì°¨ì´ê°€ 91ë„ ì´í•˜ì¼ ê²½ìš°
         {
-            dirMark.textBlock->SetVisibility(ESlateVisibility::Visible); // À§Á¬¿¡ Ç¥½Ã
+            dirMark.textBlock->SetVisibility(ESlateVisibility::Visible); // ìœ„ì ¯ì— í‘œì‹œ
             UpdateWidgetPos(dirMark.textBlock, delta);
         }
         else
         {
-            dirMark.textBlock->SetVisibility(ESlateVisibility::Hidden); // ÄÄÆÄ½º ¹üÀ§¿¡¼­ ¹ş¾î³µ´Ù¸é ¾È º¸ÀÌ°Ô
+            dirMark.textBlock->SetVisibility(ESlateVisibility::Hidden); // ì»´íŒŒìŠ¤ ë²”ìœ„ì—ì„œ ë²—ì–´ë‚¬ë‹¤ë©´ ì•ˆ ë³´ì´ê²Œ
         }
     }
 
-    // ¸ÓÆ¼¸®¾ó ¿ÀÇÁ¼Â Á¶Á¤ -> ´«±İ »çÁø ¿òÁ÷ÀÓ
+    // ë¨¸í‹°ë¦¬ì–¼ ì˜¤í”„ì…‹ ì¡°ì • -> ëˆˆê¸ˆ ì‚¬ì§„ ì›€ì§ì„
     if (_compassMat)
     {
-		float tilesForTurn = 36.f; // ÇÑ ¹ÙÄû¿¡ ´«±İ 36Ä­
-		float compassTiles = curYaw / 360.f * tilesForTurn; // ÇöÀç °¢µµ¿¡ ÇØ´çÇÏ´Â ´«±İ ¼öÄ¡
-        compassTiles += 0.5f; // ´«±İÀÌ Áß¾Ó¿¡ À§Ä¡ÇÏµµ·Ï Á¶Á¤
+		float tilesForTurn = 36.f; // í•œ ë°”í€´ì— ëˆˆê¸ˆ 36ì¹¸
+		float compassTiles = curYaw / 360.f * tilesForTurn; // í˜„ì¬ ê°ë„ì— í•´ë‹¹í•˜ëŠ” ëˆˆê¸ˆ ìˆ˜ì¹˜
+        compassTiles += 0.5f; // ëˆˆê¸ˆì´ ì¤‘ì•™ì— ìœ„ì¹˜í•˜ë„ë¡ ì¡°ì •
         _compassMat->SetScalarParameterValue("CompassTiles", compassTiles);
     }
 
-    // ÇÎÀÌ ÂïÇûÀ» °æ¿ì ÇÎ Ç¥½Ã
+    // í•‘ì´ ì°í˜”ì„ ê²½ìš° í•‘ í‘œì‹œ
     if (_isPingActive)
     {
         if (!_pc->GetPawn()) return;
@@ -85,34 +85,34 @@ void UCompassWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 
         float targetYaw = dirRot.Yaw;
 
-        // µÎ °¢µµÀÇ ÃÖ¼Ò È¸ÀüÂ÷ (-180 ~ +180)
+        // ë‘ ê°ë„ì˜ ìµœì†Œ íšŒì „ì°¨ (-180 ~ +180)
         float delta = FMath::FindDeltaAngleDegrees(curYaw, targetYaw);
         
-        if (FMath::Abs(delta) < 90.f) // µÎ °ªÀÇ Â÷ÀÌ°¡ 90µµ ¹Ì¸¸ÀÏ °æ¿ì
+        if (FMath::Abs(delta) < 90.f) // ë‘ ê°’ì˜ ì°¨ì´ê°€ 90ë„ ë¯¸ë§Œì¼ ê²½ìš°
         {
-            _pingImage->SetRenderOpacity(1.f); // ¿ÏÀüÈ÷ ºÒÅõ¸íÇÏ°Ô
+            _pingImage->SetRenderOpacity(1.f); // ì™„ì „íˆ ë¶ˆíˆ¬ëª…í•˜ê²Œ
             UpdateWidgetPos(_pingImage, delta);
         }
         else
         {
-            _pingImage->SetRenderOpacity(0.3f); // ¹üÀ§¿¡¼­ ¹ş¾î³µÀ» °æ¿ì ¹İÅõ¸íÇÏ°Ô
+            _pingImage->SetRenderOpacity(0.3f); // ë²”ìœ„ì—ì„œ ë²—ì–´ë‚¬ì„ ê²½ìš° ë°˜íˆ¬ëª…í•˜ê²Œ
             if (delta < -90.f)
-                UpdateWidgetPos(_pingImage, -90.f); // -90 ~ -180±îÁö´Â ¿ŞÂÊ ³¡ºÎºĞ¿¡ Ç¥½Ã
-            else                                    // 2.f Â÷ÀÌ´Â ´Ù¸¥ ±Û¾¾³ª ´«±İÀ» °¡¸®Áö ¾Ê±â À§ÇÑ ¿©À¯ ¼öÄ¡
-                UpdateWidgetPos(_pingImage, 90.f); // 90~ 180±îÁö´Â ¿À¸¥ÂÊ ³¡ºÎºĞ¿¡ Ç¥½Ã
+                UpdateWidgetPos(_pingImage, -90.f); // -90 ~ -180ê¹Œì§€ëŠ” ì™¼ìª½ ëë¶€ë¶„ì— í‘œì‹œ
+            else                                    // 2.f ì°¨ì´ëŠ” ë‹¤ë¥¸ ê¸€ì”¨ë‚˜ ëˆˆê¸ˆì„ ê°€ë¦¬ì§€ ì•Šê¸° ìœ„í•œ ì—¬ìœ  ìˆ˜ì¹˜
+                UpdateWidgetPos(_pingImage, 90.f); // 90~ 180ê¹Œì§€ëŠ” ì˜¤ë¥¸ìª½ ëë¶€ë¶„ì— í‘œì‹œ
         }
     }
 }
 
 void UCompassWidget::UpdateWidgetPos(UWidget* widget, float delta)
 {
-    // À§Ä¡ ¼¼ÆÃ
-    //FVector2D compassSize = _compassImage->GetCachedGeometry().GetLocalSize(); // ´«±İ ÀÌ¹ÌÁö Å©±â
+    // ìœ„ì¹˜ ì„¸íŒ…
+    //FVector2D compassSize = _compassImage->GetCachedGeometry().GetLocalSize(); // ëˆˆê¸ˆ ì´ë¯¸ì§€ í¬ê¸°
 
     if (UCanvasPanelSlot* slot = Cast<UCanvasPanelSlot>(widget->Slot))
     {
         FVector2D textPos = slot->GetPosition();
-        textPos.X = 510.f / 180.f * delta;   // ÄÄÆÄ½º´Â 180µµ Ç¥½Ã -> 1µµ ´ç size/180.f
+        textPos.X = 510.f / 180.f * delta;   // ì»´íŒŒìŠ¤ëŠ” 180ë„ í‘œì‹œ -> 1ë„ ë‹¹ size/180.f
         slot->SetPosition(textPos);
     }
 }

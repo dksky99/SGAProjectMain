@@ -72,7 +72,7 @@ ACharacterBase::ACharacterBase(const FObjectInitializer& ObjectInitializer) :
 	_stimuliSourceComp = CreateDefaultSubobject<UAIPerceptionStimuliSourceComponent>(TEXT("StimuliSource"));
 	_stimuliSourceComp->bAutoRegister = true;
 
-	// ¾î¶² °¨°¢¿¡ ¹İÀÀÇÒÁö µî·Ï
+	// ì–´ë–¤ ê°ê°ì— ë°˜ì‘í• ì§€ ë“±ë¡
 	_stimuliSourceComp->RegisterForSense(UAISense_Sight::StaticClass());
 	_stimuliSourceComp->RegisterForSense(UAISense_Hearing::StaticClass());
 	_stimuliSourceComp->RegisterForSense(UAISense_Damage::StaticClass());
@@ -85,7 +85,7 @@ void ACharacterBase::PostInitializeComponents()
 {
 	Super::PostInitializeComponents();
 
-	//¿©±â¼­ ·¹ÀÌ¾îµ¥ÀÌÅÍ¸¦ °ÔÀÓÀÎ½ºÅÏ½º¿¡¼­ °¡Á®¿ÀÀÚ.
+	//ì—¬ê¸°ì„œ ë ˆì´ì–´ë°ì´í„°ë¥¼ ê²Œì„ì¸ìŠ¤í„´ìŠ¤ì—ì„œ ê°€ì ¸ì˜¤ì.
 	InitUnit();
 
 }
@@ -103,9 +103,9 @@ void ACharacterBase::BeginPlay()
 	if (_statComponent->IsValidLowLevel())
 	{
 		//TODO : 
-		// ºÎÀ§ ÆÄ±«ÀÌº¥Æ® ¹ÙÀÎµå
+		// ë¶€ìœ„ íŒŒê´´ì´ë²¤íŠ¸ ë°”ì¸ë“œ
 		//_statComponent->OnPartDestroyed.AddDynamic(this, &ACharacterBase::OnPartDestroyed_Handler);
-		// »ç¸Á
+		// ì‚¬ë§
 		_statComponent->OnDeath.AddDynamic(this, &ACharacterBase::OnDeath_Handler);
 
 		PartInit();
@@ -127,7 +127,7 @@ void ACharacterBase::BeginPlay()
 		{
 			ChangeAnimLayer(_defaultAnimLayer);
 		}
-		//»óÅÂ¸¦ º¯È¯ÇÏ´Â ¾Ö´Ï¸ŞÀÌ¼ÇÀÌ Á¾·áµÊÀ» È®ÀÎ¹Ş´Â µ¨¸®°ÔÀÌÆ®.
+		//ìƒíƒœë¥¼ ë³€í™˜í•˜ëŠ” ì• ë‹ˆë©”ì´ì…˜ì´ ì¢…ë£Œë¨ì„ í™•ì¸ë°›ëŠ” ë¸ë¦¬ê²Œì´íŠ¸.
 		AnimInst->_motionFinished.AddDynamic(_stateComp, &UCharacterStateComponent::RecieveMotionFinish);
 
 	}
@@ -185,7 +185,7 @@ void ACharacterBase::PartInit()
 	auto part = partDatas->Find(EBodyPart::Core);
 	if (part)
 	{
-		//±âº»ÀûÀÎ »ç¸ÁÈ¿°ú.
+		//ê¸°ë³¸ì ì¸ ì‚¬ë§íš¨ê³¼.
 		if (part->PartStats.IsEmpty()==false)
 			part->PartStats[0]._onPartDestroyed.AddDynamic(this, &ACharacterBase::OnDeath_Handler);
 	}
@@ -226,24 +226,24 @@ void ACharacterBase::CalcGroundDistance()
 
 	FHitResult HitResult;
 	FCollisionQueryParams Params;
-	Params.AddIgnoredActor(this); // ÀÚ½Å Á¦¿Ü
+	Params.AddIgnoredActor(this); // ìì‹  ì œì™¸
 
-	// ±¸Ã¼ ¸ğ¾ç ¼³Á¤ (¹İÁö¸§ 5)
+	// êµ¬ì²´ ëª¨ì–‘ ì„¤ì • (ë°˜ì§€ë¦„ 5)
 	FCollisionShape SphereShape = FCollisionShape::MakeSphere(5.0f);
 
 	bool bHit = GetWorld()->SweepSingleByChannel(
-		HitResult,           // °á°ú ÀúÀå
-		Start,               // ½ÃÀÛ ÁöÁ¡
-		End,                 // Á¾·á ÁöÁ¡
-		FQuat::Identity,     // È¸Àü ¾øÀ½
-		ECC_Visibility,      // °¡½Ã¼º Ã¤³Î
-		SphereShape,         // ±¸Ã¼ ÇüÅÂ
-		Params               // Äõ¸® ÆÄ¶ó¹ÌÅÍ
+		HitResult,           // ê²°ê³¼ ì €ì¥
+		Start,               // ì‹œì‘ ì§€ì 
+		End,                 // ì¢…ë£Œ ì§€ì 
+		FQuat::Identity,     // íšŒì „ ì—†ìŒ
+		ECC_Visibility,      // ê°€ì‹œì„± ì±„ë„
+		SphereShape,         // êµ¬ì²´ í˜•íƒœ
+		Params               // ì¿¼ë¦¬ íŒŒë¼ë¯¸í„°
 	);
 
 	if (bHit)
 	{
-		// Áö¸é±îÁöÀÇ ½ÇÁ¦ °Å¸® °è»ê
+		// ì§€ë©´ê¹Œì§€ì˜ ì‹¤ì œ ê±°ë¦¬ ê³„ì‚°
 		float DistanceToGround = HitResult.Distance;
 
 		_cachedAnimInterface->RecieveGroundDistance(DistanceToGround);
@@ -287,7 +287,7 @@ void ACharacterBase::UpDown(float value)
 	}
 	_vertical = value;
 	FRotator yawOnly = FRotator(0.f, GetControlRotation().Yaw, 0.f);
-	FVector forward = FRotationMatrix(yawOnly).GetUnitAxis(EAxis::X); // Àü¹æ ¹æÇâ
+	FVector forward = FRotationMatrix(yawOnly).GetUnitAxis(EAxis::X); // ì „ë°© ë°©í–¥
 
 	AddMovementInput(forward * value * 10.0f);
 }
@@ -300,7 +300,7 @@ void ACharacterBase::RightLeft(float value)
 	}
 	_horizontal = value;
 	FRotator yawOnly = FRotator(0.f, GetControlRotation().Yaw, 0.f);
-	FVector right = FRotationMatrix(yawOnly).GetUnitAxis(EAxis::Y); // ¿ìÃø ¹æÇâ
+	FVector right = FRotationMatrix(yawOnly).GetUnitAxis(EAxis::Y); // ìš°ì¸¡ ë°©í–¥
 
 	AddMovementInput(right * value * 10.0f);
 }
@@ -342,11 +342,11 @@ void ACharacterBase::Landed(const FHitResult& Hit)
 	if (zVelocity < -1200.f)
 	{
 
-		// ÇÏµå·£µù
+		// í•˜ë“œëœë”©
 	}
 	else if (zVelocity < -400.f)
 	{
-		// ÀÏ¹İ ÂøÁö
+		// ì¼ë°˜ ì°©ì§€
 	}
 
 }
@@ -354,24 +354,24 @@ void ACharacterBase::Landed(const FHitResult& Hit)
 
 void ACharacterBase::KnockDownRecovery()
 {
-	// ¹°¸® ½Ã¹Ä·¹ÀÌ¼Ç ÁßÁö
+	// ë¬¼ë¦¬ ì‹œë®¬ë ˆì´ì…˜ ì¤‘ì§€
 	GetMesh()->SetSimulatePhysics(false);
 	GetMesh()->SetAllBodiesSimulatePhysics(false);
 	GetMesh()->bBlendPhysics = false;
 
-	// ¸Ş½Ã¸¦ Ä¸½¶·Î ÀçÁ¤·Ä
+	// ë©”ì‹œë¥¼ ìº¡ìŠë¡œ ì¬ì •ë ¬
 	FVector MeshLocation = GetMesh()->GetComponentLocation();
 	FRotator MeshRotation = GetMesh()->GetComponentRotation();
 	SetActorLocation(MeshLocation);
-	SetActorRotation(FRotator(0, MeshRotation.Yaw, 0)); // ¼öÆò ¹æÇâ¸¸ À¯Áö
+	SetActorRotation(FRotator(0, MeshRotation.Yaw, 0)); // ìˆ˜í‰ ë°©í–¥ë§Œ ìœ ì§€
 
-	// ¸Ş½Ã À§Ä¡ º¸Á¤
+	// ë©”ì‹œ ìœ„ì¹˜ ë³´ì •
 	GetMesh()->AttachToComponent(GetCapsuleComponent(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, NAME_None);
 	GetMesh()->SetRelativeLocation(FVector(0, 0, -GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight()));
 	GetMesh()->SetRelativeRotation(FRotator::ZeroRotator);
 
 	GetCapsuleComponent()->SetUsingAbsoluteRotation(false);
-	// Ãæµ¹ ¹× ÀÌµ¿ º¹¿ø : ³ªÁß¿¡ È®ÀÎÇÏ°í ´Ù½Ã È®ÀÎ.
+	// ì¶©ëŒ ë° ì´ë™ ë³µì› : ë‚˜ì¤‘ì— í™•ì¸í•˜ê³  ë‹¤ì‹œ í™•ì¸.
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 	GetMesh()->SetCollisionProfileName(TEXT("NoCollision"));
 	GetCharacterMovement()->SetMovementMode(EMovementMode::MOVE_Walking);
@@ -397,28 +397,28 @@ void ACharacterBase::CharacterToRagdoll()
 
 	if (tempMesh && tempCapsule)
 	{
-		// 1. ¸Ş½Ã ºĞ¸® (¿ø·¡ ¿ùµå À§Ä¡ À¯Áö)
+		// 1. ë©”ì‹œ ë¶„ë¦¬ (ì›ë˜ ì›”ë“œ ìœ„ì¹˜ ìœ ì§€)
 		tempMesh->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
 
-		// 2. Ä¸½¶ Äİ¸®Àü ºñÈ°¼ºÈ­
+		// 2. ìº¡ìŠ ì½œë¦¬ì „ ë¹„í™œì„±í™”
 		tempCapsule->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
-		// 3. ¸Ş½Ã¸¦ »õ·Î¿î ·çÆ® ÄÄÆ÷³ÍÆ®·Î ¼³Á¤
+		// 3. ë©”ì‹œë¥¼ ìƒˆë¡œìš´ ë£¨íŠ¸ ì»´í¬ë„ŒíŠ¸ë¡œ ì„¤ì •
 		RootComponent = tempMesh;
 
-		// 4. ¹°¸® ½Ã¹Ä·¹ÀÌ¼Ç È°¼ºÈ­ (¿©±â°¡ Full Simulation ½ÃÀÛ ÁöÁ¡)
+		// 4. ë¬¼ë¦¬ ì‹œë®¬ë ˆì´ì…˜ í™œì„±í™” (ì—¬ê¸°ê°€ Full Simulation ì‹œì‘ ì§€ì )
 		tempMesh->SetSimulatePhysics(true);
 		tempMesh->SetAllBodiesSimulatePhysics(true);
-		// *Âü°í: Äİ¸®Àü ÇÁ·ÎÆÄÀÏÀº "Ragdoll" µîÀ¸·Î ¸íÈ®È÷ ¼³Á¤ÇÏ´Â °ÍÀ» ±ÇÀåÇÕ´Ï´Ù.*
+		// *ì°¸ê³ : ì½œë¦¬ì „ í”„ë¡œíŒŒì¼ì€ "Ragdoll" ë“±ìœ¼ë¡œ ëª…í™•íˆ ì„¤ì •í•˜ëŠ” ê²ƒì„ ê¶Œì¥í•©ë‹ˆë‹¤.*
 		tempMesh->SetCollisionProfileName(TEXT("pawn"));
 
-		// 5. Ä¸½¶À» ¸Ş½Ã ÄÄÆ÷³ÍÆ®¿¡ ´Ù½Ã ¾îÅÂÄ¡
+		// 5. ìº¡ìŠì„ ë©”ì‹œ ì»´í¬ë„ŒíŠ¸ì— ë‹¤ì‹œ ì–´íƒœì¹˜
 		tempCapsule->AttachToComponent(tempMesh, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
 		tempCapsule->SetRelativeLocation(FVector(0, 0, 88));
 		tempCapsule->SetUsingAbsoluteRotation(true);
 	}
 
-	// 6. ¹°¸® Á¦¾à Á¶°Ç(Constraints) ¼³Á¤ (±âÁ¸ ·ÎÁ÷ À¯Áö)
+	// 6. ë¬¼ë¦¬ ì œì•½ ì¡°ê±´(Constraints) ì„¤ì • (ê¸°ì¡´ ë¡œì§ ìœ ì§€)
 	if (tempMesh)
 	{
 		UPhysicsAsset* tempPhysicsAsset = tempMesh->GetPhysicsAsset();
@@ -440,7 +440,7 @@ void ACharacterBase::KnockDown(float time)
 {
 	CharacterToRagdoll();
 
-	// 3ÃÊ ÈÄ È¸º¹ ÇÔ¼ö È£Ãâ
+	// 3ì´ˆ í›„ íšŒë³µ í•¨ìˆ˜ í˜¸ì¶œ
 	GetWorldTimerManager().SetTimer(_knockDownTimerHandle, this, &ACharacterBase::RecoverFromKnockDown, time, false);
 
 
@@ -454,24 +454,24 @@ void ACharacterBase::RecoverFromKnockDown()
 	if (!tempMesh || !tempCapsule)
 		return;
 
-	// 1. ÇöÀç ·¢µ¹ ¸Ş½ÃÀÇ Æçºñ½º À§Ä¡¸¦ ±âÁØÀ¸·Î ¸ñÇ¥ À§Ä¡ °è»ê
+	// 1. í˜„ì¬ ë™ëŒ ë©”ì‹œì˜ í ë¹„ìŠ¤ ìœ„ì¹˜ë¥¼ ê¸°ì¤€ìœ¼ë¡œ ëª©í‘œ ìœ„ì¹˜ ê³„ì‚°
 	const FVector pelvisLocation = tempMesh->GetBoneLocation(FName("pelvis"), EBoneSpaces::WorldSpace);
 	UE_LOG(LogTemp, Display, TEXT("Bone Loc : %f %f %f"), pelvisLocation.X, pelvisLocation.Y, pelvisLocation.Z);
 
-	// 2. ¹°¸® ½Ã¹Ä·¹ÀÌ¼Ç ºñÈ°¼ºÈ­ ¹× ¸Ş½Ã ¼³Á¤ º¹¿ø
+	// 2. ë¬¼ë¦¬ ì‹œë®¬ë ˆì´ì…˜ ë¹„í™œì„±í™” ë° ë©”ì‹œ ì„¤ì • ë³µì›
 	tempMesh->SetSimulatePhysics(false);
 	tempMesh->SetAllBodiesSimulatePhysics(false);
-	tempMesh->SetCollisionProfileName(TEXT("CharacterMesh")); // ±âº» Ãæµ¹ ÇÁ·ÎÆÄÀÏ·Î º¹¿ø
+	tempMesh->SetCollisionProfileName(TEXT("CharacterMesh")); // ê¸°ë³¸ ì¶©ëŒ í”„ë¡œíŒŒì¼ë¡œ ë³µì›
 
-	// 3. ·çÆ® ÄÄÆ÷³ÍÆ®¸¦ Ä¸½¶·Î º¯°æ
-	tempCapsule->DetachFromParent(); // ±âÁ¸ ·ÎÁ÷
+	// 3. ë£¨íŠ¸ ì»´í¬ë„ŒíŠ¸ë¥¼ ìº¡ìŠë¡œ ë³€ê²½
+	tempCapsule->DetachFromParent(); // ê¸°ì¡´ ë¡œì§
 	RootComponent = tempCapsule;
 
-	// 4. Ä¸½¶ À§Ä¡¸¦ ·¢µ¹ À§Ä¡ ±âÁØÀ¸·Î ¼ø°£ ÀÌµ¿ (°æ°í ÇØ°á ÇÙ½É)
-	// Ä¸½¶ÀÇ À§Ä¡ = Æçºñ½º À§Ä¡ + Ä¸½¶ÀÇ ¹İ ³ôÀÌ (Ä³¸¯ÅÍ¸¦ ¼­ ÀÖ´Â »óÅÂ·Î ¸¸µê)
+	// 4. ìº¡ìŠ ìœ„ì¹˜ë¥¼ ë™ëŒ ìœ„ì¹˜ ê¸°ì¤€ìœ¼ë¡œ ìˆœê°„ ì´ë™ (ê²½ê³  í•´ê²° í•µì‹¬)
+	// ìº¡ìŠì˜ ìœ„ì¹˜ = í ë¹„ìŠ¤ ìœ„ì¹˜ + ìº¡ìŠì˜ ë°˜ ë†’ì´ (ìºë¦­í„°ë¥¼ ì„œ ìˆëŠ” ìƒíƒœë¡œ ë§Œë“¦)
 	FVector TargetActorLocation = pelvisLocation + FVector(0, 0, tempCapsule->GetUnscaledCapsuleHalfHeight());
 
-	// **TeleportPhysics ÇÃ·¡±×¸¦ »ç¿ëÇÏ¿© ¼ø°£ ÀÌµ¿À» ¿£Áø¿¡ ¾Ë¸³´Ï´Ù.**
+	// **TeleportPhysics í”Œë˜ê·¸ë¥¼ ì‚¬ìš©í•˜ì—¬ ìˆœê°„ ì´ë™ì„ ì—”ì§„ì— ì•Œë¦½ë‹ˆë‹¤.**
 	SetActorLocation(
 		TargetActorLocation,
 		false,
@@ -479,29 +479,29 @@ void ACharacterBase::RecoverFromKnockDown()
 		ETeleportType::TeleportPhysics
 	);
 
-	// 5. ¸Ş½Ã ÀçºÎÂø ¹× »ó´ë À§Ä¡/È¸Àü Àç¼³Á¤
+	// 5. ë©”ì‹œ ì¬ë¶€ì°© ë° ìƒëŒ€ ìœ„ì¹˜/íšŒì „ ì¬ì„¤ì •
 	tempMesh->AttachToComponent(tempCapsule, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
 	tempMesh->SetRelativeLocation(FVector(0.f, 0.f, -tempCapsule->GetUnscaledCapsuleHalfHeight()));
-	tempMesh->SetWorldRotation(FRotator(0, -90, 0)); // T-Pose È¸Àü º¹±¸
+	tempMesh->SetWorldRotation(FRotator(0, -90, 0)); // T-Pose íšŒì „ ë³µêµ¬
 
-	// 6. Ä¸½¶ Äİ¸®Àü º¹±¸
+	// 6. ìº¡ìŠ ì½œë¦¬ì „ ë³µêµ¬
 	tempCapsule->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 
-	// 7. ÀÌµ¿ ÄÄÆ÷³ÍÆ® ÀçÈ°¼ºÈ­
+	// 7. ì´ë™ ì»´í¬ë„ŒíŠ¸ ì¬í™œì„±í™”
 	if (UCharacterMovementComponent* MovementComponent = GetCharacterMovement())
 	{
 		MovementComponent->SetMovementMode(MOVE_Walking);
 	}
 
-	// 8. ¾Ö´Ï¸ŞÀÌ¼Ç °»½Å Àç°³
+	// 8. ì• ë‹ˆë©”ì´ì…˜ ê°±ì‹  ì¬ê°œ
 	tempMesh->bPauseAnims = false;
 	tempMesh->bNoSkeletonUpdate = false;
 }
 void ACharacterBase::Dead()
 {
 	UE_LOG(LogTemp, Display, TEXT("Dead CB : %s"), *this->GetName());
-	//·¡±×µ¹·Î º¯ÇÏ°í 
-	//»ç¸Á½Ã ÄÁÆ®·Ñ·¯¸¦ ³»·Á³õ°í 
+	//ë˜ê·¸ëŒë¡œ ë³€í•˜ê³  
+	//ì‚¬ë§ì‹œ ì»¨íŠ¸ë¡¤ëŸ¬ë¥¼ ë‚´ë ¤ë†“ê³  
 
 	_isReadyToSpawn = false;
 	CharacterToRagdoll();
@@ -515,11 +515,11 @@ void ACharacterBase::Dead()
 
 void ACharacterBase::RecoverFromDead()
 {
-	//¿ì¼± ·¡±×µ¹»óÅÂ¿¡¼­ È¸º¹ÇÏ°í
+	//ìš°ì„  ë˜ê·¸ëŒìƒíƒœì—ì„œ íšŒë³µí•˜ê³ 
 	RecoverFromKnockDown();
 
 	
-	//¼ÒÈ¯ °¡´É »óÅÂ°¡ µÊ.
+	//ì†Œí™˜ ê°€ëŠ¥ ìƒíƒœê°€ ë¨.
 	UnitDeactivate();
 
 	_isReadyToSpawn = true;
@@ -548,17 +548,17 @@ void ACharacterBase::UnitRecoverFromUnable()
 
 void ACharacterBase::SpawnGhost()
 {
-	// »ç¸Á Á÷ÈÄ CurrentMesh´Â ÀÌ¹Ì ·¡±×µ¹ »óÅÂ
+	// ì‚¬ë§ ì§í›„ CurrentMeshëŠ” ì´ë¯¸ ë˜ê·¸ëŒ ìƒíƒœ
 	USkeletalMeshComponent* originalMesh = GetMesh();
 	
-	// GhostActor ½ºÆù
+	// GhostActor ìŠ¤í°
 	FActorSpawnParameters params;
 	ACorpse* ghost = GetWorld()->SpawnActor<ACorpse>(
 		ACorpse::StaticClass(),
 		GetActorTransform(),
 		params);
 
-	// ¸Ş½Ã ¼³Á¤ (¿øº»°ú µ¿ÀÏÇÑ Skeleton/Mesh)
+	// ë©”ì‹œ ì„¤ì • (ì›ë³¸ê³¼ ë™ì¼í•œ Skeleton/Mesh)
 	ghost->InitCorpseMesh(originalMesh);
 
 	ghost->SetActorScale3D(GetActorScale3D());
@@ -644,7 +644,7 @@ void ACharacterBase::Spawn()
 {
 	_isReadyToSpawn = false;
 	ResetUnit();
-	//½ºÆù¸ùÅ¸ÁÖ°¡ ÀÖÀ»½Ã. ¸ùÅ¸ÁÖ°¡ ³¡³ª°í ÄÁÆ®·Ñ·¯ °áÇÕÀ»ÇÒÁö °í¹ÎÁß
+	//ìŠ¤í°ëª½íƒ€ì£¼ê°€ ìˆì„ì‹œ. ëª½íƒ€ì£¼ê°€ ëë‚˜ê³  ì»¨íŠ¸ë¡¤ëŸ¬ ê²°í•©ì„í• ì§€ ê³ ë¯¼ì¤‘
 	if (_spawnMontage)
 	{
 		if (UCharacterAnimInstance* animInstance = Cast<UCharacterAnimInstance>(GetMesh()->GetAnimInstance()))
@@ -652,7 +652,7 @@ void ACharacterBase::Spawn()
 			_stateComp->ActionBegin();
 			animInstance->PlayAnimMontage(_spawnMontage);
 			_reservedFunction.BindUObject(this, &ACharacterBase::SpawnProcessFinish);
-			// Àç»ı ÈÄ ÀÎ½ºÅÏ½º °¡Á®¿À±â
+			// ì¬ìƒ í›„ ì¸ìŠ¤í„´ìŠ¤ ê°€ì ¸ì˜¤ê¸°
 			if (FAnimMontageInstance* montageInstance = animInstance->GetActiveInstanceForMontage(_spawnMontage))
 			{
 
@@ -685,7 +685,7 @@ UCharacterStateComponent* ACharacterBase::GetStateComponent()
 }
 void ACharacterBase::OnPartDestroyed_Handler(EBodyPart part)
 {
-	 // °¢ ºÎÀ§ ÆÄ±« µ¿ÀÛ ±¸Çö 
+	 // ê° ë¶€ìœ„ íŒŒê´´ ë™ì‘ êµ¬í˜„ 
 	if (part == EBodyPart::Head)
 	{
 		
@@ -706,11 +706,11 @@ void ACharacterBase::OnPartDestroyed_Handler(EBodyPart part)
 	{
 	}
 
-	// ºÎÀ§ ÆÄ±« ½Ã ·Î±× Ãâ·Â
+	// ë¶€ìœ„ íŒŒê´´ ì‹œ ë¡œê·¸ ì¶œë ¥
 	UE_LOG(LogTemp, Warning, TEXT("%s: Part Destroyed -> %d"), *GetName(), static_cast<int32>(part));
 }
 
-// ºÎÀ§ ·¹ÀÌ¾î¸¦ Àç»ı¼ºÇÏÁö ¾Ê°í º¹±¸ÇØ ÃÊ±âÈ­ ¶§ ¿¬°áÇÑ ÆÄ±« µ¨¸®°ÔÀÌÆ®¸¦ Ç® Àç»ç¿ë ÈÄ¿¡µµ À¯ÁöÇÑ´Ù.
+// ë¶€ìœ„ ë ˆì´ì–´ë¥¼ ì¬ìƒì„±í•˜ì§€ ì•Šê³  ë³µêµ¬í•´ ì´ˆê¸°í™” ë•Œ ì—°ê²°í•œ íŒŒê´´ ë¸ë¦¬ê²Œì´íŠ¸ë¥¼ í’€ ì¬ì‚¬ìš© í›„ì—ë„ ìœ ì§€í•œë‹¤.
 void ACharacterBase::RestoreAllParts()
 {
     if (_statComponent)
@@ -719,10 +719,10 @@ void ACharacterBase::RestoreAllParts()
 
 void ACharacterBase::OnDeath_Handler()
 {
-	// »ç¸Á½Ã µ¿ÀÛ ±¸Çö
+	// ì‚¬ë§ì‹œ ë™ì‘ êµ¬í˜„
 	Dead();
 
-	// »ç¸Á ½Ã ·Î±× Ãâ·Â
+	// ì‚¬ë§ ì‹œ ë¡œê·¸ ì¶œë ¥
 	UE_LOG(LogTemp, Error, TEXT("%s: Character Dead"), *GetName());
 }
 
@@ -750,13 +750,13 @@ void ACharacterBase::InitMeleeColliders()
 		col.Value->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		col.Value->SetCollisionObjectType(ECC_WorldDynamic);
 		col.Value->SetCollisionResponseToAllChannels(ECR_Ignore);
-		col.Value->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap); // Pawn¸¸ °¨Áö
+		col.Value->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap); // Pawnë§Œ ê°ì§€
 		col.Value->OnComponentBeginOverlap.AddDynamic(this, &ACharacterBase::OnWeaponOverlap);
 	}
 	_activateColliders.Reserve(_meleeColliders.Num());
 }
 
-// ÁßÃ¸ÇÑ ½ÇÁ¦ Ãæµ¹ ÄÄÆ÷³ÍÆ®¸¦ ÇÇÇØ ÀÌº¥Æ®¿¡ Àü´ŞÇØ °¢ À¯´ÖÀÇ ºÎÀ§ ¼±ÅÃ ±ÔÄ¢À» Àû¿ëÇÑ´Ù.
+// ì¤‘ì²©í•œ ì‹¤ì œ ì¶©ëŒ ì»´í¬ë„ŒíŠ¸ë¥¼ í”¼í•´ ì´ë²¤íŠ¸ì— ì „ë‹¬í•´ ê° ìœ ë‹›ì˜ ë¶€ìœ„ ì„ íƒ ê·œì¹™ì„ ì ìš©í•œë‹¤.
 void ACharacterBase::OnWeaponOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
 {
 
@@ -787,13 +787,13 @@ void ACharacterBase::OnWeaponOverlap(UPrimitiveComponent* OverlappedComponent, A
 		OtherActor->TakeDamage(0.f, event, GetInstigatorController(), this);
 
 		//UGameplayStatics::ApplyPointDamage(
-		//	OtherActor,                     // µ¥¹ÌÁö¸¦ ¹ŞÀ» ¾×ÅÍ
-		//	finalDamage,                    // Àû¿ëÇÒ ±âº» µ¥¹ÌÁö °ª
-		//	shotDirection,                  // µ¥¹ÌÁö°¡ µé¾î¿Â ¹æÇâ º¤ÅÍ
-		//	SweepResult,                    // Ãæµ¹ Á¤º¸(FHitResult)
-		//	GetInstigatorController(),      // µ¥¹ÌÁö¸¦ À¯¹ßÇÑ ÄÁÆ®·Ñ·¯
-		//	this,                           // µ¥¹ÌÁö ¹ß»ı ÁÖÃ¼ ¾×ÅÍ
-		//	UDamageType::StaticClass()      // »ç¿ëÇÒ µ¥¹ÌÁö Å¸ÀÔ Å¬·¡½º
+		//	OtherActor,                     // ë°ë¯¸ì§€ë¥¼ ë°›ì„ ì•¡í„°
+		//	finalDamage,                    // ì ìš©í•  ê¸°ë³¸ ë°ë¯¸ì§€ ê°’
+		//	shotDirection,                  // ë°ë¯¸ì§€ê°€ ë“¤ì–´ì˜¨ ë°©í–¥ ë²¡í„°
+		//	SweepResult,                    // ì¶©ëŒ ì •ë³´(FHitResult)
+		//	GetInstigatorController(),      // ë°ë¯¸ì§€ë¥¼ ìœ ë°œí•œ ì»¨íŠ¸ë¡¤ëŸ¬
+		//	this,                           // ë°ë¯¸ì§€ ë°œìƒ ì£¼ì²´ ì•¡í„°
+		//	UDamageType::StaticClass()      // ì‚¬ìš©í•  ë°ë¯¸ì§€ íƒ€ì… í´ë˜ìŠ¤
 		//);
 
 
@@ -931,36 +931,36 @@ FUnitPartStat* ACharacterBase::GetHittedPartStat(EBodyPart part, const UPrimitiv
 		return nullptr;
 	return &datas->PartStats[0];
 }
-//ÇÇ°İ½Ã °°Àº ºÎÀ§¸¦ ¸Â¾Ò¾îµµ Á¶°Ç¿¡ µû¶ó µîÀÏ¼öÀÖ°í ¹èÀÏ¼ö ÀÖ´Ù ±×·¯´Ï µ¨¸®°ÔÀÌÆ®¸¦ ÅëÇØ ¾î¶²ÆÄÆ®ÀÎÁö ¼¼ºĞÈ­½ÃÅ³ ÇÊ¿ä°¡ ÀÖÀ»µí? ÇÏ´Ù? 
-// ±»ÀÌ µ¨¸®°ÔÀÌÆ®°¡ ÇÊ¿äÇÒ±î? ±×³É ¿À¹ö¶óÀÌµå ÇÏ³ª·Î µÉ°Í°°±âµµÇÏ´Ù.
-// ¹İÈ¯¹ŞÀ»°ÍÀº ÆÄÆ® , ÀÔ·ÂÇÒ°ÍÀº ÅÂ±×¿Í Ãæµ¹À§Ä¡, 
-// ÀÚ·á·Î ÇÊ¿äÇÑ°Íµµ ´Ù½Ã »ı°¢ÇØº¸ÀÚ ³­ Áö±İ ÆÄÆ®½ºÅÈÀ» °¢ºÎÀ§º°·Î ¹èºĞÇØ³ù´Ù ÀÌ·²ÇÊ¿ä¾øÀ»Áöµµ ¸ğ¸¥´Ù ¸Ê ÇÑ°÷¿¡ ¸ô¾Æ³Ö°í ÅÂ±×ÀÌ¸§À» Å°·Î »ı¼ºÇØ³õÀÚ. 
-// ±¸ºĞµÇ´Â Æ¯¼öÇÑ °æ¿ì°¡ °ÑÀÇ Ç¥¸éÀ» ÆÄ±«ÇßÀ»¶§ »õ·Î¿î ºÎÀ§°¡ ³ªÅ¸³ª´Â°Í. ±×¸®°í µî, ¹è·Î µÑÀÇ ·¹ÀÌ¾î°¡ ´Ù¸¦°æ¿ì ÀÌ·¸°Ô µÎ°¡Áö Á¤µµ°¡ ÀÖ´Ù.
-// ÀÌ¶§ °°Àº ÅÂ±×·Î ÇÇÇØ¸¦ ºÃÁö¸¸ ¸ÕÀú Ã¹¹ø¤Š°¡ ÆÄ±«µÇ¾ß µÎ¹øÂ° ·¹ÀÌ¾î°¡ ³ªÅ¸³ª´Â°æ¿ì°¡ ÀÖ°í 
-// °°ÀºÅÂ±×·Î ÇÇÇØ¸¦ ºÃÁö¸¸ ¸Â´Â À§Ä¡ÀÇ ³ôÀÌ¿¡ µû¶ó ¹è³Ä µîÀÌ³Ä°¡ µÉ¼öÀÖ´Ù. 
-// ¿ì¼± Ä³¸¯ÅÍÀÇ takeDamage´Â °øÅëÀÌ´Ù Áß¿äÇÑ°Ç µ¥¹ÌÁöÀÌº¥Æ®·ÎºÎÅÍ ¹ŞÀº ÇÇ°İÀ§Ä¡¿Í ÅÂ±×¸¦ ÅëÇÚ ·¹ÀÌ¾î°¡ Áß¿äÇÏ´Ù. 
-// ¾Æ¹«·¡µµ ÅÂ±×¸¶´Ù º°°³ÀÇ ¹è¿­À» µÎ´Â°Ç ÇÊ¿äÇÒµíÇÏ´Ù. ¸Ê¿¡ ÇÏ³ªÀÇ Å°¿¡ ¿©·¯ °ªÀ» ³Ö´Â°Ç ºÒ°¡ÇÏ°í Ç®¸µÇß´ø°ÍÃ³·³ ±¸Á¶Ã¼¿Í ±×¾È¿¡ ¹è¿­À» ³Ö´Â¹æ½ÄÀº Á» ±ÍÂú´Ù.
-// ¾îÂ¥ÇÇ ÅÂ±×°¡ ¸¹¾ÆÁ®ºÁ¾ß ¸Ó¸®°¡½¿¹è, ´Ù¸®6°³°¡ ÃÖ´ë. enumÀÇ °ªÀ» ´õ ´Ã¸®ÀÚ 
-//Æø¹ßÄÄÆ÷³ÍÆ®´Â Æø¹ß·Î »ı±ä ÇÇÇØ¸¦ °¢°¢ÀÇ ºÎÀ§¿¡ Àü´ŞÇÏ´Â°Ô ¿Ç´Ù°í ÇÑ´Ù. ¸¸¾à ¹üÀ§°¡ ¾öÃ»Ä¿¼­ ¸ğµçºÎÀ§°¡ Æø¹ß¿¡°ãÃÄÁ³´Ù¸é ±×¿¡ ¸Â°Ô ºÎÀ§¼ö¸¸Å­ TakeDamage¸¦ °É¾îÁà¾ß ¸¶¶¥ÇÏ´Ù.
+//í”¼ê²©ì‹œ ê°™ì€ ë¶€ìœ„ë¥¼ ë§ì•˜ì–´ë„ ì¡°ê±´ì— ë”°ë¼ ë“±ì¼ìˆ˜ìˆê³  ë°°ì¼ìˆ˜ ìˆë‹¤ ê·¸ëŸ¬ë‹ˆ ë¸ë¦¬ê²Œì´íŠ¸ë¥¼ í†µí•´ ì–´ë–¤íŒŒíŠ¸ì¸ì§€ ì„¸ë¶„í™”ì‹œí‚¬ í•„ìš”ê°€ ìˆì„ë“¯? í•˜ë‹¤? 
+// êµ³ì´ ë¸ë¦¬ê²Œì´íŠ¸ê°€ í•„ìš”í• ê¹Œ? ê·¸ëƒ¥ ì˜¤ë²„ë¼ì´ë“œ í•˜ë‚˜ë¡œ ë ê²ƒê°™ê¸°ë„í•˜ë‹¤.
+// ë°˜í™˜ë°›ì„ê²ƒì€ íŒŒíŠ¸ , ì…ë ¥í• ê²ƒì€ íƒœê·¸ì™€ ì¶©ëŒìœ„ì¹˜, 
+// ìë£Œë¡œ í•„ìš”í•œê²ƒë„ ë‹¤ì‹œ ìƒê°í•´ë³´ì ë‚œ ì§€ê¸ˆ íŒŒíŠ¸ìŠ¤íƒ¯ì„ ê°ë¶€ìœ„ë³„ë¡œ ë°°ë¶„í•´ë†¨ë‹¤ ì´ëŸ´í•„ìš”ì—†ì„ì§€ë„ ëª¨ë¥¸ë‹¤ ë§µ í•œê³³ì— ëª°ì•„ë„£ê³  íƒœê·¸ì´ë¦„ì„ í‚¤ë¡œ ìƒì„±í•´ë†“ì. 
+// êµ¬ë¶„ë˜ëŠ” íŠ¹ìˆ˜í•œ ê²½ìš°ê°€ ê²‰ì˜ í‘œë©´ì„ íŒŒê´´í–ˆì„ë•Œ ìƒˆë¡œìš´ ë¶€ìœ„ê°€ ë‚˜íƒ€ë‚˜ëŠ”ê²ƒ. ê·¸ë¦¬ê³  ë“±, ë°°ë¡œ ë‘˜ì˜ ë ˆì´ì–´ê°€ ë‹¤ë¥¼ê²½ìš° ì´ë ‡ê²Œ ë‘ê°€ì§€ ì •ë„ê°€ ìˆë‹¤.
+// ì´ë•Œ ê°™ì€ íƒœê·¸ë¡œ í”¼í•´ë¥¼ ë´¤ì§€ë§Œ ë¨¼ì € ì²«ë²ˆì¨°ê°€ íŒŒê´´ë˜ì•¼ ë‘ë²ˆì§¸ ë ˆì´ì–´ê°€ ë‚˜íƒ€ë‚˜ëŠ”ê²½ìš°ê°€ ìˆê³  
+// ê°™ì€íƒœê·¸ë¡œ í”¼í•´ë¥¼ ë´¤ì§€ë§Œ ë§ëŠ” ìœ„ì¹˜ì˜ ë†’ì´ì— ë”°ë¼ ë°°ëƒ ë“±ì´ëƒê°€ ë ìˆ˜ìˆë‹¤. 
+// ìš°ì„  ìºë¦­í„°ì˜ takeDamageëŠ” ê³µí†µì´ë‹¤ ì¤‘ìš”í•œê±´ ë°ë¯¸ì§€ì´ë²¤íŠ¸ë¡œë¶€í„° ë°›ì€ í”¼ê²©ìœ„ì¹˜ì™€ íƒœê·¸ë¥¼ í†µí•¸ ë ˆì´ì–´ê°€ ì¤‘ìš”í•˜ë‹¤. 
+// ì•„ë¬´ë˜ë„ íƒœê·¸ë§ˆë‹¤ ë³„ê°œì˜ ë°°ì—´ì„ ë‘ëŠ”ê±´ í•„ìš”í• ë“¯í•˜ë‹¤. ë§µì— í•˜ë‚˜ì˜ í‚¤ì— ì—¬ëŸ¬ ê°’ì„ ë„£ëŠ”ê±´ ë¶ˆê°€í•˜ê³  í’€ë§í–ˆë˜ê²ƒì²˜ëŸ¼ êµ¬ì¡°ì²´ì™€ ê·¸ì•ˆì— ë°°ì—´ì„ ë„£ëŠ”ë°©ì‹ì€ ì¢€ ê·€ì°®ë‹¤.
+// ì–´ì§œí”¼ íƒœê·¸ê°€ ë§ì•„ì ¸ë´ì•¼ ë¨¸ë¦¬ê°€ìŠ´ë°°, ë‹¤ë¦¬6ê°œê°€ ìµœëŒ€. enumì˜ ê°’ì„ ë” ëŠ˜ë¦¬ì 
+//í­ë°œì»´í¬ë„ŒíŠ¸ëŠ” í­ë°œë¡œ ìƒê¸´ í”¼í•´ë¥¼ ê°ê°ì˜ ë¶€ìœ„ì— ì „ë‹¬í•˜ëŠ”ê²Œ ì˜³ë‹¤ê³  í•œë‹¤. ë§Œì•½ ë²”ìœ„ê°€ ì—„ì²­ì»¤ì„œ ëª¨ë“ ë¶€ìœ„ê°€ í­ë°œì—ê²¹ì³ì¡Œë‹¤ë©´ ê·¸ì— ë§ê²Œ ë¶€ìœ„ìˆ˜ë§Œí¼ TakeDamageë¥¼ ê±¸ì–´ì¤˜ì•¼ ë§ˆë•…í•˜ë‹¤.
 
 float ACharacterBase::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
 {
 	UAISense_Damage::ReportDamageEvent(
-		GetWorld(),                                // ¿ùµå ÄÁÅØ½ºÆ®
-		this,                                      // µ¥¹ÌÁö ÀÔÀº ¾×ÅÍ (³ª ÀÚ½Å)
-		EventInstigator ? EventInstigator->GetPawn() : DamageCauser, // °¡ÇØÀÚ (Instigator°¡ ÄÁÆ®·Ñ·¯¶ó¸é ÆùÀ» °¡Á®¿È)
-		DamageAmount,                              // µ¥¹ÌÁö ¾ç
-		DamageCauser ? DamageCauser->GetActorLocation() : GetActorLocation(), // °¡ÇØÀÚÀÇ À§Ä¡ (ÃßÁ¤)
-		GetActorLocation()                         // Å¸°İ À§Ä¡ (Á¤È®ÇÑ È÷Æ® À§Ä¡¸¦ ¸ğ¸¦ °æ¿ì ³» À§Ä¡)
+		GetWorld(),                                // ì›”ë“œ ì»¨í…ìŠ¤íŠ¸
+		this,                                      // ë°ë¯¸ì§€ ì…ì€ ì•¡í„° (ë‚˜ ìì‹ )
+		EventInstigator ? EventInstigator->GetPawn() : DamageCauser, // ê°€í•´ì (Instigatorê°€ ì»¨íŠ¸ë¡¤ëŸ¬ë¼ë©´ í°ì„ ê°€ì ¸ì˜´)
+		DamageAmount,                              // ë°ë¯¸ì§€ ì–‘
+		DamageCauser ? DamageCauser->GetActorLocation() : GetActorLocation(), // ê°€í•´ìì˜ ìœ„ì¹˜ (ì¶”ì •)
+		GetActorLocation()                         // íƒ€ê²© ìœ„ì¹˜ (ì •í™•í•œ íˆíŠ¸ ìœ„ì¹˜ë¥¼ ëª¨ë¥¼ ê²½ìš° ë‚´ ìœ„ì¹˜)
 	);
-	//Ä¿½ºÅÒ µ¥¹ÌÁöÀÌº¥Æ®. ÀÌ°÷¿¡ ÇÇÇØ¸¦ ÀÔÀº ºÎÀ§¿Í ÀÏ¹İÇÇÇØ, ³»±¸ÇÇÇØ, Ã¶°Å·Â, °üÅë·Â µîÀ» °¡Á®¿Ã ¼ö ÀÖ´Ù.±×¸®°í »óÅÂÀÌ»óÀ» À¯¹ßÇÑ´Ù¸é ¾ó¸¶³ª°¡ÁßÇÒÁöµµ Æ÷ÇÔµÈ´Ù.
+	//ì»¤ìŠ¤í…€ ë°ë¯¸ì§€ì´ë²¤íŠ¸. ì´ê³³ì— í”¼í•´ë¥¼ ì…ì€ ë¶€ìœ„ì™€ ì¼ë°˜í”¼í•´, ë‚´êµ¬í”¼í•´, ì² ê±°ë ¥, ê´€í†µë ¥ ë“±ì„ ê°€ì ¸ì˜¬ ìˆ˜ ìˆë‹¤.ê·¸ë¦¬ê³  ìƒíƒœì´ìƒì„ ìœ ë°œí•œë‹¤ë©´ ì–¼ë§ˆë‚˜ê°€ì¤‘í• ì§€ë„ í¬í•¨ëœë‹¤.
 	if (DamageEvent.GetTypeID() == FCDamageEvent::ClassID)
 	{
-		// 1. FCDamageEvent Å¸ÀÔÀ¸·Î ¾ÈÀüÇÏ°Ô Ä³½ºÆÃ
-		// &DamageEvent´Â FDamageEvent const*ÀÌ¹Ç·Î, FCDamageEvent const*·Î static_castÇÕ´Ï´Ù.
+		// 1. FCDamageEvent íƒ€ì…ìœ¼ë¡œ ì•ˆì „í•˜ê²Œ ìºìŠ¤íŒ…
+		// &DamageEventëŠ” FDamageEvent const*ì´ë¯€ë¡œ, FCDamageEvent const*ë¡œ static_castí•©ë‹ˆë‹¤.
 		const FCDamageEvent* CustomEvent = static_cast<const FCDamageEvent*>(&DamageEvent);
-		//µ¥¹ÌÁöÅ¸ÀÔÀ» °¡Á®¿Â´Ù ¿©±â¿¡´Â ÇÇÇØÀÇ ¼Ó¼º°ú ÀÌ°ÍÀÌ Ãß°¡ÀûÀÎ»óÅÂÀÌ»ó¼öÄ¡¸¦ À¯¹ßÇÏ´ÂÁö ¿©ºÎ¸¦ °¡Á®¿Â´Ù.
-		//µ¥¹ÌÁöÅ¸ÀÔÀÌ ÀÖ´Ù¸é ±×°ÍÀ¸·ÎÇÏ°í ¾ø´Ù¸é ±âº»Å¬·¡½º¸¦ ¸¸µé¾î »ç¿ë.
+		//ë°ë¯¸ì§€íƒ€ì…ì„ ê°€ì ¸ì˜¨ë‹¤ ì—¬ê¸°ì—ëŠ” í”¼í•´ì˜ ì†ì„±ê³¼ ì´ê²ƒì´ ì¶”ê°€ì ì¸ìƒíƒœì´ìƒìˆ˜ì¹˜ë¥¼ ìœ ë°œí•˜ëŠ”ì§€ ì—¬ë¶€ë¥¼ ê°€ì ¸ì˜¨ë‹¤.
+		//ë°ë¯¸ì§€íƒ€ì…ì´ ìˆë‹¤ë©´ ê·¸ê²ƒìœ¼ë¡œí•˜ê³  ì—†ë‹¤ë©´ ê¸°ë³¸í´ë˜ìŠ¤ë¥¼ ë§Œë“¤ì–´ ì‚¬ìš©.
 		
 
 		if (CustomEvent == nullptr)
@@ -977,7 +977,7 @@ float ACharacterBase::TakeDamage(float DamageAmount, FDamageEvent const& DamageE
 		}
 		
 
-		//»óÅÂÀÌ»óºÎ¿©°¡ °É·ÁÀÖ´Ù¸é »óÅÂÀÌ»óÀ» °Ç´Ù.
+		//ìƒíƒœì´ìƒë¶€ì—¬ê°€ ê±¸ë ¤ìˆë‹¤ë©´ ìƒíƒœì´ìƒì„ ê±´ë‹¤.
 		FUnitPartStat* partStat = ResolveHitPartStat(*CustomEvent);
 		if (!partStat)
 			return 0.f;
@@ -998,21 +998,21 @@ float ACharacterBase::TakeDamage(float DamageAmount, FDamageEvent const& DamageE
 	}
 
 
-	// ±âº» ·ÎÁ÷À» ¹İµå½Ã È£Ãâ
+	// ê¸°ë³¸ ë¡œì§ì„ ë°˜ë“œì‹œ í˜¸ì¶œ
 	return Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
 }
 
 
 void ACharacterBase::WeakStagger(float time)
 {
-	//ÀÌµ¿À» ÀúÁö. ÀÌµ¿¼Óµµ¸¦ 0À¸·Î ¹Ù²Ù°í ¾ÆÁÖÀá±ñ ½½·Î¿ì¸¦ °É¾î ¹Ì¾àÇÑ ÀúÁö·ÂÀ» ¸¸µç´Ù.
+	//ì´ë™ì„ ì €ì§€. ì´ë™ì†ë„ë¥¼ 0ìœ¼ë¡œ ë°”ê¾¸ê³  ì•„ì£¼ì ê¹ ìŠ¬ë¡œìš°ë¥¼ ê±¸ì–´ ë¯¸ì•½í•œ ì €ì§€ë ¥ì„ ë§Œë“ ë‹¤.
 	GetCharacterMovement()->StopMovementImmediately();
 	_stateComp->AddAbnormality(EAbnormality::LightStagger);
 }
 
 void ACharacterBase::StrongStagger(float time)
 {
-	//ÀÌµ¿ ÀúÁö + ½ÇÇàÁßÀÌ´ø Çàµ¿ ÀúÁö.Çàµ¿ºÒ´É Àá½Ã.
+	//ì´ë™ ì €ì§€ + ì‹¤í–‰ì¤‘ì´ë˜ í–‰ë™ ì €ì§€.í–‰ë™ë¶ˆëŠ¥ ì ì‹œ.
 	ActionEnd();
 	GetCharacterMovement()->StopMovementImmediately();
 	_stateComp->AddAbnormality(EAbnormality::StrongStagger);
@@ -1020,9 +1020,14 @@ void ACharacterBase::StrongStagger(float time)
 
 }
 
+void ACharacterBase::ApplyStaggerImpulse(const FCDamageEvent& Damage)
+{
+    KnockBack(Damage.PushForce * Damage.ShotDirection * -1.f);
+}
+
 void ACharacterBase::KnockBack(FVector dir)
 {
-	// ±×¹æÇâÀ¸·Î ¹Ğ¸²
+	// ê·¸ë°©í–¥ìœ¼ë¡œ ë°€ë¦¼
 	float knockbackCo = 10.f;
 	LaunchCharacter(dir* knockbackCo, false, false);
 
@@ -1048,8 +1053,8 @@ void ACharacterBase::ClearHitted()
 
 void ACharacterBase::TakeHitted(FVector hitPoint, float hitPower)
 {
-	//TODO : Ãæ°İÀ» ¹Ş¾ÒÀ»‹š ÈÖÃ»°Å¸² È¤Àº ¹Ğ·Á³² ±¸Çö ÇÊ¿ä
-	//ÇÇ°İ½Ã Ãæ°İÀÌ ÀúÇ×·Âº¸´Ù Å©¸é °æÁ÷, Çï´ÙÀÌ¹ö´Â Ãæ°İ·®ÀÌ2¹èÀÌ»óÀÌ¸é ³Ë´Ù¿î ÀûÀº ÇÇ°İ¹æÇâ¿¡µû¶ó ´Ù¸¥ ¾Ö´Ï¸ŞÀÌ¼Ç È¤Àº ´Ü¼øÈ÷ ¸ùÅ¸ÁÖ Äµ½½¸¸.
+	//TODO : ì¶©ê²©ì„ ë°›ì•˜ì„ë–„ íœ˜ì²­ê±°ë¦¼ í˜¹ì€ ë°€ë ¤ë‚¨ êµ¬í˜„ í•„ìš”
+	//í”¼ê²©ì‹œ ì¶©ê²©ì´ ì €í•­ë ¥ë³´ë‹¤ í¬ë©´ ê²½ì§, í—¬ë‹¤ì´ë²„ëŠ” ì¶©ê²©ëŸ‰ì´2ë°°ì´ìƒì´ë©´ ë„‰ë‹¤ìš´ ì ì€ í”¼ê²©ë°©í–¥ì—ë”°ë¼ ë‹¤ë¥¸ ì• ë‹ˆë©”ì´ì…˜ í˜¹ì€ ë‹¨ìˆœíˆ ëª½íƒ€ì£¼ ìº”ìŠ¬ë§Œ.
 	//if (_statComponent->GetImpactResistance() < hitPower)
 		return;
 
@@ -1062,13 +1067,13 @@ void ACharacterBase::TakeHitted(FVector hitPoint, float hitPower)
 
 void ACharacterBase::PlayHitReaction(float time)
 {
-	//Çàµ¿À» °­Á¦ Á¾·á,
+	//í–‰ë™ì„ ê°•ì œ ì¢…ë£Œ,
 	ActionEnd();
 	_stateComp->ActionBegin();
 	UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
 	if (AnimInstance)
 	{
-		if (_hitReactionMontage) // ÇÇ°İ ¸ùÅ¸ÁÖ ¾Ö¼Â. ¿¡¼Â°ú º°°³·Î È÷Æ® ¸®Ä¿¹ö¸®´Â ÀÏÁ¤.
+		if (_hitReactionMontage) // í”¼ê²© ëª½íƒ€ì£¼ ì• ì…‹. ì—ì…‹ê³¼ ë³„ê°œë¡œ íˆíŠ¸ ë¦¬ì»¤ë²„ë¦¬ëŠ” ì¼ì •.
 		{
 			AnimInstance->Montage_Play(_hitReactionMontage);
 		}
@@ -1085,7 +1090,7 @@ void ACharacterBase::HitRecovery()
 	//
 }
 
-// ÇÇÇØ¿Í ¹æ¾î·Â Á¶È¸°¡ °°Àº ºÎÀ§ ÇØ¼®À» »ç¿ëÇØ¾ß Àå°©À» °Ë»çÇÑ ºÎÀ§¿Í ½ÇÁ¦·Î ÇÇÇØ¸¦ ¹Ş´Â ºÎÀ§°¡ ÀÏÄ¡ÇÑ´Ù.
+// í”¼í•´ì™€ ë°©ì–´ë ¥ ì¡°íšŒê°€ ê°™ì€ ë¶€ìœ„ í•´ì„ì„ ì‚¬ìš©í•´ì•¼ ì¥ê°‘ì„ ê²€ì‚¬í•œ ë¶€ìœ„ì™€ ì‹¤ì œë¡œ í”¼í•´ë¥¼ ë°›ëŠ” ë¶€ìœ„ê°€ ì¼ì¹˜í•œë‹¤.
 FUnitPartStat* ACharacterBase::ResolveHitPartStat(const FCDamageEvent& DamageEvent)
 {
     if (!_statComponent)

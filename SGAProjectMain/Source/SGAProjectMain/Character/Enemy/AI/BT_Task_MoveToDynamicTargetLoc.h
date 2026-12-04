@@ -17,27 +17,27 @@ class SGAPROJECTMAIN_API UBT_Task_MoveToDynamicTargetLoc : public UBTTask_Blackb
 public:
     UBT_Task_MoveToDynamicTargetLoc();
 
-    /** ÅÂ½ºÅ© ½ÇÇà ½Ã È£ÃâµË´Ï´Ù. */
+    /** íƒœìŠ¤í¬ ì‹¤í–‰ ì‹œ í˜¸ì¶œë©ë‹ˆë‹¤. */
     virtual EBTNodeResult::Type ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory) override;
 
-    /** ÅÂ½ºÅ©°¡ ÁøÇà ÁßÀÏ ¶§ ¸Å Æ½¸¶´Ù È£ÃâµË´Ï´Ù. */
+    /** íƒœìŠ¤í¬ê°€ ì§„í–‰ ì¤‘ì¼ ë•Œ ë§¤ í‹±ë§ˆë‹¤ í˜¸ì¶œë©ë‹ˆë‹¤. */
     virtual void TickTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, float DeltaSeconds) override;
 
-    /** ÅÂ½ºÅ©°¡ Áß´ÜµÉ ¶§ È£ÃâµË´Ï´Ù. */
+    /** íƒœìŠ¤í¬ê°€ ì¤‘ë‹¨ë  ë•Œ í˜¸ì¶œë©ë‹ˆë‹¤. */
     virtual EBTNodeResult::Type AbortTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory) override;
 
 protected:
 
-    /** ÀÌµ¿ÀÌ ¿Ï·áµÇ¾ú´ÂÁö È®ÀÎÇÕ´Ï´Ù. */
+    /** ì´ë™ì´ ì™„ë£Œë˜ì—ˆëŠ”ì§€ í™•ì¸í•©ë‹ˆë‹¤. */
     void CheckMoveCompletion(UBehaviorTreeComponent& OwnerComp);
 
 protected:
-    /** AI°¡ ¸ñÇ¥ À§Ä¡¿¡ µµ´ŞÇß´Ù°í ÆÇ´ÜÇÒ Çã¿ë ¹İ°æÀÔ´Ï´Ù. */
+    /** AIê°€ ëª©í‘œ ìœ„ì¹˜ì— ë„ë‹¬í–ˆë‹¤ê³  íŒë‹¨í•  í—ˆìš© ë°˜ê²½ì…ë‹ˆë‹¤. */
     UPROPERTY(EditAnywhere, Category = "Node")
     float AcceptableRadius;
 
-    /** * trueÀÏ °æ¿ì, AI°¡ ÀÌµ¿ Áß¿¡µµ °è¼Ó ¸ñÇ¥ ÁöÁ¡À» ¹Ù¶óº¸°Ô ÇÕ´Ï´Ù.
-     * (CharacterMovementComponentÀÇ bOrientRotationToMovement°¡ false·Î ¼³Á¤µË´Ï´Ù)
+    /** * trueì¼ ê²½ìš°, AIê°€ ì´ë™ ì¤‘ì—ë„ ê³„ì† ëª©í‘œ ì§€ì ì„ ë°”ë¼ë³´ê²Œ í•©ë‹ˆë‹¤.
+     * (CharacterMovementComponentì˜ bOrientRotationToMovementê°€ falseë¡œ ì„¤ì •ë©ë‹ˆë‹¤)
      */
 
 

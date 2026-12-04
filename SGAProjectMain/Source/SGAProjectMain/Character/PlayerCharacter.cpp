@@ -208,6 +208,13 @@ void APlayerCharacter::Tick(float DeltaTime)
 
 	Super::Tick(DeltaTime);
 
+    // 카메라의 월드 오프셋만 골반을 따라가고, 캡슐과 래그돌에는 이동 명령을 보내지 않는다.
+    const FVector CameraOffset = GetRagdollDisplacement();
+    const FVector CameraDelta = CameraOffset - AppliedRagdollCameraOffset;
+    _tpsSpringArm->TargetOffset += CameraDelta;
+    _tpsZoomSpringArm->TargetOffset += CameraDelta;
+    AppliedRagdollCameraOffset = CameraOffset;
+
 	auto statComponent = GetStatComponent();
 
 	FindBestItem();
@@ -613,6 +620,9 @@ void APlayerCharacter::MoveStart(const FInputActionValue& value)
 
 void APlayerCharacter::Move(const FInputActionValue& value)
 {
+    if (IsRagdollActive())
+        return;
+
     DodgeMoveInput = value.Get<FVector2D>();
 	if (_stateComponent->GetActionState() == EActionState::Stratagem)// 스트라타젬입력 모드에서는 동작안함
 		return;
@@ -752,6 +762,12 @@ void APlayerCharacter::Look(const FInputActionValue& value)
 
 void APlayerCharacter::FaceRotation(FRotator NewControlRotation, float DeltaTime)
 {
+    if (IsRagdollActive())
+    {
+        IdleTurnRequestYaw = 0.f;
+        return;
+    }
+
     // The player controller has applied the frame's look input by this point.
     if (Controller && !_isDraggingMap && _stateComponent->GetActionState() != EActionState::InterActing)
     {

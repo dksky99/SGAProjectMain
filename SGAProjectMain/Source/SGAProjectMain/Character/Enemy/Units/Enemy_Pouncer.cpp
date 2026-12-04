@@ -117,14 +117,14 @@ bool AEnemy_Pouncer::JumpAttack(FVector target)
 bool AEnemy_Pouncer::CalculateLaunchDirection(const FVector& Start, const FVector& Target, float Speed, FVector& OutLaunchVelocity)
 {
     FVector ToTarget = Target - Start;
-    float Gravity = GetWorld()->GetGravityZ(); // ÀÏ¹İÀûÀ¸·Î -980.f
+    float Gravity = GetWorld()->GetGravityZ(); // ì¼ë°˜ì ìœ¼ë¡œ -980.f
 
-    // ¼öÆò °Å¸® ¹× ³ôÀÌ °è»ê
+    // ìˆ˜í‰ ê±°ë¦¬ ë° ë†’ì´ ê³„ì‚°
     FVector ToTargetXY = FVector(ToTarget.X, ToTarget.Y, 0.0f);
     float HorizontalDistance = ToTargetXY.Size();
     float VerticalDistance = ToTarget.Z;
 
-    // Áß·ÂÀº À½¼öÀÌ¹Ç·Î -ºÙÀÓ
+    // ì¤‘ë ¥ì€ ìŒìˆ˜ì´ë¯€ë¡œ -ë¶™ì„
     float SpeedSquared = Speed * Speed;
     float GravityAbs = -Gravity;
 
@@ -132,21 +132,21 @@ bool AEnemy_Pouncer::CalculateLaunchDirection(const FVector& Start, const FVecto
 
     if (UnderSqrt < 0)
     {
-        // µµ´Ş ºÒ°¡´ÉÇÑ °æ¿ì
+        // ë„ë‹¬ ë¶ˆê°€ëŠ¥í•œ ê²½ìš°
         return false;
     }
 
-    // µÎ °¡Áö °¢µµ°¡ Á¸ÀçÇÔ (³ô°Ô/³·°Ô)
+    // ë‘ ê°€ì§€ ê°ë„ê°€ ì¡´ì¬í•¨ (ë†’ê²Œ/ë‚®ê²Œ)
     float SqrtPart = FMath::Sqrt(UnderSqrt);
 
-    // ³·Àº °¢µµ (ºü¸£°Ô µµ´Ş)
+    // ë‚®ì€ ê°ë„ (ë¹ ë¥´ê²Œ ë„ë‹¬)
     float Angle = FMath::Atan2(SpeedSquared - SqrtPart, GravityAbs * HorizontalDistance);
 
-    // ¹æÇâ º¤ÅÍ ±¸ÇÔ
+    // ë°©í–¥ ë²¡í„° êµ¬í•¨
     FVector DirectionXY = ToTargetXY.GetSafeNormal();
     FVector LaunchDirection = DirectionXY.RotateAngleAxis(FMath::RadiansToDegrees(Angle), FVector::CrossProduct(DirectionXY, FVector::UpVector));
 
-    // ÃÖÁ¾ ¼Óµµ º¤ÅÍ
+    // ìµœì¢… ì†ë„ ë²¡í„°
     OutLaunchVelocity = LaunchDirection * Speed;
 
     return true;
@@ -154,7 +154,7 @@ bool AEnemy_Pouncer::CalculateLaunchDirection(const FVector& Start, const FVecto
 bool AEnemy_Pouncer::CalculateLaunchDirectionWithTime(const FVector& Start, const FVector& Target, float Speed,FVector& OutLaunchVelocity, float& OutFlightTime)
 {
     FVector ToTarget = Target - Start;
-    float Gravity = GetWorld()->GetGravityZ(); // º¸Åë -980.f
+    float Gravity = GetWorld()->GetGravityZ(); // ë³´í†µ -980.f
 
     FVector ToTargetXY = FVector(ToTarget.X, ToTarget.Y, 0.0f);
     float HorizontalDistance = ToTargetXY.Size();
@@ -167,23 +167,23 @@ bool AEnemy_Pouncer::CalculateLaunchDirectionWithTime(const FVector& Start, cons
 
     if (UnderSqrt < 0)
     {
-        // µµ´Ş ºÒ°¡´É
+        // ë„ë‹¬ ë¶ˆê°€ëŠ¥
         return false;
     }
 
     float SqrtPart = FMath::Sqrt(UnderSqrt);
 
-    // ³·Àº ±ËÀû (¿øÇÏ¸é ³ôÀº ±ËÀûÀ¸·Î ¹Ù²Ü ¼ö ÀÖÀ½)
+    // ë‚®ì€ ê¶¤ì  (ì›í•˜ë©´ ë†’ì€ ê¶¤ì ìœ¼ë¡œ ë°”ê¿€ ìˆ˜ ìˆìŒ)
     float Angle = FMath::Atan2(SpeedSquared - SqrtPart, GravityAbs * HorizontalDistance);
 
-    // ¹æÇâ º¤ÅÍ °è»ê
+    // ë°©í–¥ ë²¡í„° ê³„ì‚°
     FVector DirectionXY = ToTargetXY.GetSafeNormal();
     FVector LaunchDirection = DirectionXY.RotateAngleAxis(FMath::RadiansToDegrees(Angle), FVector::CrossProduct(DirectionXY, FVector::UpVector));
 
-    // ÃÖÁ¾ ¼Óµµ º¤ÅÍ
+    // ìµœì¢… ì†ë„ ë²¡í„°
     OutLaunchVelocity = LaunchDirection * Speed;
 
-    // Ã¼°ø ½Ã°£ °è»ê
+    // ì²´ê³µ ì‹œê°„ ê³„ì‚°
     float Vy = OutLaunchVelocity.Z;
     float Discriminant = Vy * Vy + 2 * Gravity * VerticalDistance;
 
@@ -196,13 +196,13 @@ bool AEnemy_Pouncer::CalculateLaunchDirectionWithTime(const FVector& Start, cons
     float Time1 = (Vy + FMath::Sqrt(Discriminant)) / -Gravity;
     float Time2 = (Vy - FMath::Sqrt(Discriminant)) / -Gravity;
 
-    // µÑ Áß ¾ç¼öÀÎ ½Ã°£ ¹İÈ¯
+    // ë‘˜ ì¤‘ ì–‘ìˆ˜ì¸ ì‹œê°„ ë°˜í™˜
     OutFlightTime = FMath::Max(Time1, Time2);
 
     return true;
 }
 
-// Ç®¿¡¼­ µ¹¾Æ¿Â ÀûÀÌ ÀÌÀü µµ¾àÀ» ½ÇÇàÇÏÁö ¾Êµµ·Ï µµ¾à ¿¹¾à°ú ÁØºñ »óÅÂ¸¦ Áö¿î´Ù.
+// í’€ì—ì„œ ëŒì•„ì˜¨ ì ì´ ì´ì „ ë„ì•½ì„ ì‹¤í–‰í•˜ì§€ ì•Šë„ë¡ ë„ì•½ ì˜ˆì•½ê³¼ ì¤€ë¹„ ìƒíƒœë¥¼ ì§€ìš´ë‹¤.
 void AEnemy_Pouncer::ResetPooledUnitState()
 {
     Super::ResetPooledUnitState();
@@ -222,35 +222,35 @@ void AEnemy_Pouncer::PartInit()
     auto part = partDatas->Find(EBodyPart::Head);
     if (part)
     {
-        //±âº»ÀûÀÎ »ç¸ÁÈ¿°ú.
+        //ê¸°ë³¸ì ì¸ ì‚¬ë§íš¨ê³¼.
         if (part->PartStats.IsEmpty() == false)
             part->PartStats[0]._onPartDestroyed.AddDynamic(this, &AEnemy_Pouncer::Critical);
     }
     part = partDatas->Find(EBodyPart::LeftArm);
     if (part)
     {
-        //±âº»ÀûÀÎ »ç¸ÁÈ¿°ú.
+        //ê¸°ë³¸ì ì¸ ì‚¬ë§íš¨ê³¼.
         if (part->PartStats.IsEmpty() == false)
             part->PartStats[0]._onPartDestroyed.AddDynamic(this, &AEnemy_Pouncer::Critical);
     }
     part = partDatas->Find(EBodyPart::LeftLeg);
     if (part)
     {
-        //±âº»ÀûÀÎ »ç¸ÁÈ¿°ú.
+        //ê¸°ë³¸ì ì¸ ì‚¬ë§íš¨ê³¼.
         if (part->PartStats.IsEmpty() == false)
             part->PartStats[0]._onPartDestroyed.AddDynamic(this, &AEnemy_Pouncer::Critical);
     }
     part = partDatas->Find(EBodyPart::RightArm);
     if (part)
     {
-        //±âº»ÀûÀÎ »ç¸ÁÈ¿°ú.
+        //ê¸°ë³¸ì ì¸ ì‚¬ë§íš¨ê³¼.
         if (part->PartStats.IsEmpty() == false)
             part->PartStats[0]._onPartDestroyed.AddDynamic(this, &AEnemy_Pouncer::Critical);
     }
     part = partDatas->Find(EBodyPart::RightLeg);
     if (part)
     {
-        //±âº»ÀûÀÎ »ç¸ÁÈ¿°ú.
+        //ê¸°ë³¸ì ì¸ ì‚¬ë§íš¨ê³¼.
         if (part->PartStats.IsEmpty() == false)
             part->PartStats[0]._onPartDestroyed.AddDynamic(this, &AEnemy_Pouncer::Critical);
     }

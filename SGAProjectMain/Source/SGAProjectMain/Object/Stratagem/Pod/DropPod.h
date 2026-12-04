@@ -27,16 +27,16 @@ public:
 	void OnBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp,
 		int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
 
-	// ÂøÁö °¡´ÉÇÑ Ç¥¸éÀÎ°¡?
+	// ì°©ì§€ ê°€ëŠ¥í•œ í‘œë©´ì¸ê°€?
 	bool IsLandableSurface(const AActor* OtherActor, const UPrimitiveComponent* OtherComp) const;
 
-	// ÁÖº¯ Ä³¸¯ÅÍ ³¯¸®±â
+	// ì£¼ë³€ ìºë¦­í„° ë‚ ë¦¬ê¸°
 	void LaunchOverlappedActors(const FVector& hitPoint);
 
-	// ³»ºÎ ¾×ÅÍ ½ºÆù
+	// ë‚´ë¶€ ì•¡í„° ìŠ¤í°
 	virtual void SpawnInternalActor(const FVector& SpawnLocation);
 
-	// ¶¥¿¡ ÂøÁö½Ã È£ÃâµÇ´Â ÇÔ¼ö
+	// ë•…ì— ì°©ì§€ì‹œ í˜¸ì¶œë˜ëŠ” í•¨ìˆ˜
 	void HandleGroundLanding(const FVector& hitPoint);
 
 	void DestroySelf();
@@ -57,10 +57,10 @@ protected:
     UPROPERTY(EditDefaultsOnly, Category = "Game/Stratagem/Droppod", meta = (ClampMin = "0"))
     int32 LandingDemolitionDamage = 50;
 
-	// ¹Ù´Ú Ãæµ¹ ¿©ºÎ
+	// ë°”ë‹¥ ì¶©ëŒ ì—¬ë¶€
 	bool _isGrounded = false;
 
-	// Ãæµ¹ÇÑ Ä³¸¯ÅÍ ÀúÀå (Áßº¹ µ¥¹ÌÁö ¹æÁö)
+	// ì¶©ëŒí•œ ìºë¦­í„° ì €ì¥ (ì¤‘ë³µ ë°ë¯¸ì§€ ë°©ì§€)
     TSet<TWeakObjectPtr<AActor>> DamagedActors;
 
 private:

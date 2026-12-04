@@ -9,10 +9,10 @@
 #include "../../GunBase.h"
 #include "../../../Object/CDamageType.h"
 
-// ¶óÀÎ Æ®·¹ÀÌ½ºÀÇ ½ÇÁ¦ ÇÇ°İ ÄÄÆ÷³ÍÆ®¸¦ ÇÇÇØ ÀÌº¥Æ®·Î Àü´ŞÇØ ºÎÀ§ ÆÇÁ¤°ú Àå°© Á¶È¸¿¡ ¾²°Ô ÇÑ´Ù.
+// ë¼ì¸ íŠ¸ë ˆì´ìŠ¤ì˜ ì‹¤ì œ í”¼ê²© ì»´í¬ë„ŒíŠ¸ë¥¼ í”¼í•´ ì´ë²¤íŠ¸ë¡œ ì „ë‹¬í•´ ë¶€ìœ„ íŒì •ê³¼ ì¥ê°‘ ì¡°íšŒì— ì“°ê²Œ í•œë‹¤.
 void UHitscanDamageComponent::DoFireShot(FVector fireLocation, FVector fireDirection)
 {
-	FColor drawColor = FColor::Green; // µğ¹ö±ë¿ë
+	FColor drawColor = FColor::Green; // ë””ë²„ê¹…ìš©
 
 	FVector end = fireLocation + fireDirection * 10000.f;
 

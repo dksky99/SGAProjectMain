@@ -119,13 +119,13 @@ bool UHellDiverStateComponent::FinishCrouch()
 
 bool UHellDiverStateComponent::StartProne()
 {
-	//Çàµ¿ºÒ´É»óÅÂ¿¡¼± »óÅÂ¸¦ ¹Ù²Ü ¼ö ¾ø´Ù.
+	//í–‰ë™ë¶ˆëŠ¥ìƒíƒœì—ì„  ìƒíƒœë¥¼ ë°”ê¿€ ìˆ˜ ì—†ë‹¤.
 	if (!IsActionable())
 		return false;
-	//´©¿î»óÅÂ¿¡¼± ´©¿ï ¼ö ¾ø´Ù.
+	//ëˆ„ìš´ìƒíƒœì—ì„  ëˆ„ìš¸ ìˆ˜ ì—†ë‹¤.
 	if (_characterState == ECharacterState::Proning || _isRolling)
 		return false;
-	//¸ğ¼Ç º¯°æÀ» ½Ãµµ.
+	//ëª¨ì…˜ ë³€ê²½ì„ ì‹œë„.
 	if (TryMotionChange())
 		return false;
 	UE_LOG(LogTemp, Log, TEXT("StartProne"));
@@ -142,13 +142,13 @@ bool UHellDiverStateComponent::StartProne()
 
 bool UHellDiverStateComponent::FinishProne()
 {
-	//ÀÏ¾î³ª´Â°Ç ´©¿öÀÖ´Â »óÅÂ¿¡¼­¸¸ °¡´ÉÇÏ´Ù.
+	//ì¼ì–´ë‚˜ëŠ”ê±´ ëˆ„ì›ŒìˆëŠ” ìƒíƒœì—ì„œë§Œ ê°€ëŠ¥í•˜ë‹¤.
 	if (_characterState != ECharacterState::Proning)
 		return false;
-	//·Ñ¸µÁß¿£ ºÒ°¡ÇÏ´Ù.
+	//ë¡¤ë§ì¤‘ì—” ë¶ˆê°€í•˜ë‹¤.
 	if (_isRolling)
 		return false;
-	//Çàµ¿À» º¯°æÇÑ´Ù.
+	//í–‰ë™ì„ ë³€ê²½í•œë‹¤.
 	if (TryMotionChange())
 		return false;
 	UE_LOG(LogTemp, Log, TEXT("FinishProne"));
@@ -166,10 +166,10 @@ bool UHellDiverStateComponent::FinishProne()
 bool UHellDiverStateComponent::StartRolling()
 {
 
-	// ´©¿öÀÖ´Â »óÅÂ°¡ ¾Æ´Ï¾î¾ßÇÏ°í ·Ñ¸µÁßÀÌ ¾Æ´Ï¾î¾ßÇÑ´Ù.
+	// ëˆ„ì›ŒìˆëŠ” ìƒíƒœê°€ ì•„ë‹ˆì–´ì•¼í•˜ê³  ë¡¤ë§ì¤‘ì´ ì•„ë‹ˆì–´ì•¼í•œë‹¤.
 	if (_characterState == ECharacterState::Proning||_isRolling)
 		return false;
-	// Çàµ¿ÀÌ º¯°æÁß¿£ ºÒ°¡ÇÏ´Ù.
+	// í–‰ë™ì´ ë³€ê²½ì¤‘ì—” ë¶ˆê°€í•˜ë‹¤.
 	if (!CanStartExclusiveAction())
 		return false;
 
@@ -178,7 +178,7 @@ bool UHellDiverStateComponent::StartRolling()
 	return true;
 }
 
-// Áö»ó ÀÚ¼¼¸¦ ÇÁ·ĞÀ¸·Î ¹Ù²Ù´Â ½ÃÁ¡°ú È¸ÇÇ ÂøÁö ¸ğ¼ÇÀÌ ³¡³ª Çàµ¿ Àá±İÀ» Ç® ½ÃÁ¡À» ºĞ¸®ÇÑ´Ù.
+// ì§€ìƒ ìì„¸ë¥¼ í”„ë¡ ìœ¼ë¡œ ë°”ê¾¸ëŠ” ì‹œì ê³¼ íšŒí”¼ ì°©ì§€ ëª¨ì…˜ì´ ëë‚˜ í–‰ë™ ì ê¸ˆì„ í’€ ì‹œì ì„ ë¶„ë¦¬í•œë‹¤.
 bool UHellDiverStateComponent::LandDodge()
 {
     if (!_isRolling || !IsActionable() || _characterState == ECharacterState::Proning)
@@ -219,10 +219,10 @@ bool UHellDiverStateComponent::FinishReload()
 bool UHellDiverStateComponent::StartPakour()
 {
 	if (!CanStartExclusiveAction()) return false;
-	//Áö±İ ¹«¾ğ°¡ Çàµ¿ÁßÀÌ¶ó¸é ÆÄÄí¸£¸¦ ½ÃÀüÇÏÁö ¸øÇÑ´Ù.
+	//ì§€ê¸ˆ ë¬´ì–¸ê°€ í–‰ë™ì¤‘ì´ë¼ë©´ íŒŒì¿ ë¥´ë¥¼ ì‹œì „í•˜ì§€ ëª»í•œë‹¤.
 	if (_isActing)
 		return false;
-	//¾şµå¸®°Å³ª ¸öÀ»´øÁö´ÂÁß¿¡¼± ºÒ°¡ÇÏ´Ù.
+	//ì—ë“œë¦¬ê±°ë‚˜ ëª¸ì„ë˜ì§€ëŠ”ì¤‘ì—ì„  ë¶ˆê°€í•˜ë‹¤.
 	if (_characterState == ECharacterState::Proning || _isRolling)
 		return false;
 
@@ -251,30 +251,30 @@ bool UHellDiverStateComponent::IsStandingCrouchTransition() const
 
 bool UHellDiverStateComponent::IsFocusing(bool bAllowStandingCrouchTransition)
 {
-	//Á¶ÁØÀ» À¯ÁöÇÏ´Â »óÈ².
-	//Çàµ¿ºÒ´É»óÅÂ°¡ ¾Æ´Ï¿©¾ßÇÑ´Ù.
+	//ì¡°ì¤€ì„ ìœ ì§€í•˜ëŠ” ìƒí™©.
+	//í–‰ë™ë¶ˆëŠ¥ìƒíƒœê°€ ì•„ë‹ˆì—¬ì•¼í•œë‹¤.
 	if (!IsActionable())
 		return false;
 	if (_isMotionChange && !(bAllowStandingCrouchTransition && IsStandingCrouchTransition())) return false;
-	//None»óÅÂ°¡ ¾Æ´Ï¶ó¸é false. ¸ÊÀ» º¸°Å³ª ¹°Ã¼¿Í »óÈ£ÀÛ¿ëÁßÀÌ°Å³ª ½ºÆ®¶óÅ¸ÁªÀ» ÀÔ·ÂÁßÀÌ°Å³ª.
+	//Noneìƒíƒœê°€ ì•„ë‹ˆë¼ë©´ false. ë§µì„ ë³´ê±°ë‚˜ ë¬¼ì²´ì™€ ìƒí˜¸ì‘ìš©ì¤‘ì´ê±°ë‚˜ ìŠ¤íŠ¸ë¼íƒ€ì ¬ì„ ì…ë ¥ì¤‘ì´ê±°ë‚˜.
 	if (_actionState != EActionState::None)
 		return false;
-	//ÀçÀåÀüÁß¿¡µµ 
+	//ì¬ì¥ì „ì¤‘ì—ë„ 
 	if (_isReloading)
 		return false;
-	//¹«±â¸¦ º¯°æÁß¿¡µµ
+	//ë¬´ê¸°ë¥¼ ë³€ê²½ì¤‘ì—ë„
 	if (_isWeaponChange)
 		return false;
-	//Çàµ¿Áß¿¡µµ
+	//í–‰ë™ì¤‘ì—ë„
 	if (_isActing)
 		return false;
-	//»ç°İÁß¿¡´Â ¹«Á¶²« true
+	//ì‚¬ê²©ì¤‘ì—ëŠ” ë¬´ì¡°ê»€ true
 	if (_isFiring)
 		return true;
-	//tpsZoom»óÅÂ³ª fpv»óÅÂ¿¡¼± ¹«Á¶²«
+	//tpsZoomìƒíƒœë‚˜ fpvìƒíƒœì—ì„  ë¬´ì¡°ê»€
 	if (IsAiming())
 		return true;
-	//Æò¹üÇÑ»óÅÂ¿¡¼­µµ Á¶ÁØÀ» ÇÏÁö¸¸ ÀÌµ¿Áß¿¡´Â ±×¹æÇâÀ¸·Î ¸öÅëÀ» ¿Å±â±â ¶§¹®¿¡ Æ÷Ä¿½ÌÁßÀÌ¸é ¾ÈµÈ´Ù.
+	//í‰ë²”í•œìƒíƒœì—ì„œë„ ì¡°ì¤€ì„ í•˜ì§€ë§Œ ì´ë™ì¤‘ì—ëŠ” ê·¸ë°©í–¥ìœ¼ë¡œ ëª¸í†µì„ ì˜®ê¸°ê¸° ë•Œë¬¸ì— í¬ì»¤ì‹±ì¤‘ì´ë©´ ì•ˆëœë‹¤.
 	if (IsMoving())
 		return false;
 
@@ -303,7 +303,7 @@ void UHellDiverStateComponent::Dead()
 
 bool UHellDiverStateComponent::IsActionable()
 {
-	//Çàµ¿À» À§ÇØ¼± »ì¾ÆÀÖ¾î¾ßÇÏ°í Çàµ¿ºÒ´ÉÀÇ »óÅÂ°¡ ¾Æ´Ï¾î¾ßÇÑ´Ù.
+	//í–‰ë™ì„ ìœ„í•´ì„  ì‚´ì•„ìˆì–´ì•¼í•˜ê³  í–‰ë™ë¶ˆëŠ¥ì˜ ìƒíƒœê°€ ì•„ë‹ˆì–´ì•¼í•œë‹¤.
 	if(_lifeState!=ELifeState::Alive)	
 		return false;
 	if (_characterState == ECharacterState::Knockdown)
@@ -319,7 +319,7 @@ bool UHellDiverStateComponent::IsActionable()
 
 bool UHellDiverStateComponent::IsMovable()
 {
-	//Çàµ¿ °¡´ÉÇÑ »óÅÂ¿©¾ßÇÏ°í ¸öÀ» ´øÁø»óÅÂ°¡ ¾Æ´Ï¿©¾ßÇÑ´Ù.
+	//í–‰ë™ ê°€ëŠ¥í•œ ìƒíƒœì—¬ì•¼í•˜ê³  ëª¸ì„ ë˜ì§„ìƒíƒœê°€ ì•„ë‹ˆì—¬ì•¼í•œë‹¤.
 	if (IsActionable() == false)
 		return false;
 	if (_isRolling)
@@ -330,7 +330,7 @@ bool UHellDiverStateComponent::IsMovable()
 
 //void UHellDiverStateComponent::MoveChangeFinish(FString newState)
 //{
-//	//Çàµ¿ÀÔ·ÂÀ» ¹Ş°í ¹Ù·Î »óÅÂ°¡ ¹Ù²îÁö ¾Êµµ·Ï ¾ÆÁ÷ ÀÏ¾î³ªÁö¾Ê¾Ò´Âµ¥ ÀÌµ¿¼Óµµ°¡ ÀÏ¾î³ªÀÖ´Â »óÅÂÀÇ ¼öÁØÀÌ µÇ¼± ¾ÈµÈ´Ù.
+//	//í–‰ë™ì…ë ¥ì„ ë°›ê³  ë°”ë¡œ ìƒíƒœê°€ ë°”ë€Œì§€ ì•Šë„ë¡ ì•„ì§ ì¼ì–´ë‚˜ì§€ì•Šì•˜ëŠ”ë° ì´ë™ì†ë„ê°€ ì¼ì–´ë‚˜ìˆëŠ” ìƒíƒœì˜ ìˆ˜ì¤€ì´ ë˜ì„  ì•ˆëœë‹¤.
 //	UE_LOG(LogTemp, Log, TEXT("Try Move UnLock"));
 //	if (_isMotionChange == false)
 //		return;
@@ -350,7 +350,7 @@ bool UHellDiverStateComponent::IsMovable()
 
 //void UHellDiverStateComponent::LookChangeFinish(FString newState)
 //{
-//	//¹«±â ±³Ã¼°¡ ¾È‰ç´Âµ¥µµ ¸¶Âù°¡Áö.
+//	//ë¬´ê¸° êµì²´ê°€ ì•ˆë¬ëŠ”ë°ë„ ë§ˆì°¬ê°€ì§€.
 //	UE_LOG(LogTemp, Log, TEXT("Try Look UnLock"));
 //	if (_isWeaponChange == false)
 //		return;
@@ -380,7 +380,7 @@ bool UHellDiverStateComponent::FinishTPSAiming()
 	return true;
 }
 
-//Çàµ¿ º¯°æÁß¿£ ´Ù¸¥ »óÅÂ·Î º¯°æÀÌ ¾È‰çÀ¸¸é 
+//í–‰ë™ ë³€ê²½ì¤‘ì—” ë‹¤ë¥¸ ìƒíƒœë¡œ ë³€ê²½ì´ ì•ˆë¬ìœ¼ë©´ 
 bool UHellDiverStateComponent::TryMotionChange()
 {
     // Existing callers use true to mean rejection. Acquisition is explicit below.
@@ -392,7 +392,7 @@ bool UHellDiverStateComponent::TryWeaponChange()
     return !CanStartExclusiveAction();
 }
 
-// È¸ÇÇ ÇÃ·¡±×´Â ÀÌ °øÅë °Ë»ç¿¡¼­ Á¦¿ÜµÈ´Ù. »ç°İµµ ÀÌ °Ë»ç¸¦ ¾²¹Ç·Î È¸ÇÇ¸¸À¸·Î´Â »õ »ç°İ ¿äÃ»À» Â÷´ÜÇÏÁö ¾Ê´Â´Ù.
+// íšŒí”¼ í”Œë˜ê·¸ëŠ” ì´ ê³µí†µ ê²€ì‚¬ì—ì„œ ì œì™¸ëœë‹¤. ì‚¬ê²©ë„ ì´ ê²€ì‚¬ë¥¼ ì“°ë¯€ë¡œ íšŒí”¼ë§Œìœ¼ë¡œëŠ” ìƒˆ ì‚¬ê²© ìš”ì²­ì„ ì°¨ë‹¨í•˜ì§€ ì•ŠëŠ”ë‹¤.
 bool UHellDiverStateComponent::CanStartExclusiveAction()
 {
     return IsActionable() && !_isActing &&  !_isMotionChange && !_isWeaponChange;

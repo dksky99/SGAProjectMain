@@ -47,7 +47,7 @@ void UExplosionComponent::Explode(FVector explosionCenter, bool canDamageOwner)
 		return;
 	}
 
-	// ÆÄ¶ó¹ÌÅÍ°¡ (0,0,0)ÀÌ¸é Owner À§Ä¡¸¦ »ç¿ë
+	// íŒŒë¼ë¯¸í„°ê°€ (0,0,0)ì´ë©´ Owner ìœ„ì¹˜ë¥¼ ì‚¬ìš©
 	const bool bUseOwnerLocation = explosionCenter.IsNearlyZero(1.0f);
 	const FVector centerLocation = bUseOwnerLocation
 		? GetOwner()->GetActorLocation()
@@ -57,7 +57,7 @@ void UExplosionComponent::Explode(FVector explosionCenter, bool canDamageOwner)
 }
 void UExplosionComponent::HandleExplosion(const FVector& centerLocation, bool canDamageOwner)
 {
-	// 1) Overlap °Ë»ç
+	// 1) Overlap ê²€ì‚¬
 	TArray<FOverlapResult> overlaps;
 	FCollisionQueryParams params(NAME_None, false, GetOwner());
 	GetWorld()->OverlapMultiByChannel(
@@ -74,21 +74,21 @@ void UExplosionComponent::HandleExplosion(const FVector& centerLocation, bool ca
 		ApplyDamageToOverlaps(overlaps, centerLocation, canDamageOwner);
 	}
 
-	// 2) ÀÌÆåÆ® Àç»ı
-	if (_effect)
+	// 2) ì´í™íŠ¸ ì¬ìƒ
+	if (_effect && FMath::IsFinite(_radius) && _radius > 0.f)
 	{
-		UGameplayStatics::SpawnEmitterAtLocation(
-			GetWorld(),
-			_effect,
-			centerLocation
-		);
+		const float ReferenceRadius = FMath::IsFinite(EffectReferenceRadius)
+			? FMath::Max(EffectReferenceRadius, 1.f) : 300.f;
+		const float EffectScale = _radius / ReferenceRadius;
+		UGameplayStatics::SpawnEmitterAtLocation(GetWorld(), _effect, centerLocation,
+			FRotator::ZeroRotator, FVector(EffectScale));
 	}
 }
 
-// Æø¹ß Áß½É¿¡ °¡±î¿î Ãæµ¹Ã¼ºÎÅÍ È®ÀÎÇØ °°Àº À¯´ÖÀÇ °°Àº ºÎÀ§¿¡´Â ÇÑ ¹ø¸¸ ÇÇÇØ¸¦ ÁÖ°í ¼­·Î ´Ù¸¥ ºÎÀ§´Â °¢°¢ Ã³¸®ÇÑ´Ù.
+// í­ë°œ ì¤‘ì‹¬ì— ê°€ê¹Œìš´ ì¶©ëŒì²´ë¶€í„° í™•ì¸í•´ ê°™ì€ ìœ ë‹›ì˜ ê°™ì€ ë¶€ìœ„ì—ëŠ” í•œ ë²ˆë§Œ í”¼í•´ë¥¼ ì£¼ê³  ì„œë¡œ ë‹¤ë¥¸ ë¶€ìœ„ëŠ” ê°ê° ì²˜ë¦¬í•œë‹¤.
 void UExplosionComponent::ApplyDamageToOverlaps(const TArray<FOverlapResult>& Overlaps, const FVector& centerLocation, bool canDamageOwner)
 {
-	// Æø½ÉÁö(Æø¹ß Áß½É)´Â º¸Åë ÀÌ ÄÄÆ÷³ÍÆ®¸¦ °¡Áø ¾×ÅÍÀÇ À§Ä¡·Î »ç¿ëÇÑ´Ù.
+	// í­ì‹¬ì§€(í­ë°œ ì¤‘ì‹¬)ëŠ” ë³´í†µ ì´ ì»´í¬ë„ŒíŠ¸ë¥¼ ê°€ì§„ ì•¡í„°ì˜ ìœ„ì¹˜ë¡œ ì‚¬ìš©í•œë‹¤.
 	const FVector center = centerLocation;
 
     // Keep distinct body parts but count a body part only once per blast.
@@ -106,37 +106,37 @@ void UExplosionComponent::ApplyDamageToOverlaps(const TArray<FOverlapResult>& Ov
 		AActor* hitActor = overlap.GetActor();
 		UPrimitiveComponent* hitComp = overlap.GetComponent();
 
-		// ¾×ÅÍ³ª ÄÄÆ÷³ÍÆ®°¡ À¯È¿ÇÏÁö ¾ÊÀ¸¸é ½ºÅµ
+		// ì•¡í„°ë‚˜ ì»´í¬ë„ŒíŠ¸ê°€ ìœ íš¨í•˜ì§€ ì•Šìœ¼ë©´ ìŠ¤í‚µ
 		if (!IsValid(hitActor) || !IsValid(hitComp))
 		{
 			continue;
 		}
 
-		// ÀÚ±â ÀÚ½Å¿¡°Ô ÇÇÇØ¸¦ ÁÙ °ÍÀÎ°¡?
+		// ìê¸° ìì‹ ì—ê²Œ í”¼í•´ë¥¼ ì¤„ ê²ƒì¸ê°€?
 		if (!canDamageOwner && hitActor == GetOwner())
 		{
 			continue;
 		}
 
-		// È÷Æ®¹Ú½º°¡ ¾Æ´Ñ Äİ¸®ÀüÀÌ¶ó¸é ½ºÅµ (¿¹: HitBox ÅÂ±×·Î ±¸ºĞÇÑ´Ù°í °¡Á¤)
+		// íˆíŠ¸ë°•ìŠ¤ê°€ ì•„ë‹Œ ì½œë¦¬ì „ì´ë¼ë©´ ìŠ¤í‚µ (ì˜ˆ: HitBox íƒœê·¸ë¡œ êµ¬ë¶„í•œë‹¤ê³  ê°€ì •)
 		//if (!hitComp->ComponentTags.Contains("HitBox"))
 		//{
 		//	continue;
 		//}
 				
-		// Æø½ÉÁö¿Í Äİ¸®Àü À§Ä¡ »çÀÌ °Å¸®·Î ÇÇÇØ ºñÀ² °è»ê
+		// í­ì‹¬ì§€ì™€ ì½œë¦¬ì „ ìœ„ì¹˜ ì‚¬ì´ ê±°ë¦¬ë¡œ í”¼í•´ ë¹„ìœ¨ ê³„ì‚°
 		const FVector colliderLoc = hitComp->GetComponentLocation();
 		const float distance = FVector::Dist(center, colliderLoc);
 		const float ratio = FMath::Clamp(1.0f - (distance / _radius), 0.0f, 1.0f);
 		const float actualDmg = _damage * ratio;
 
-		// ½ÇÁ¦ ÇÇÇØ·®ÀÌ 0 ÀÌÇÏ¶ó¸é ÀÇ¹Ì°¡ ¾øÀ¸¹Ç·Î ½ºÅµ
+		// ì‹¤ì œ í”¼í•´ëŸ‰ì´ 0 ì´í•˜ë¼ë©´ ì˜ë¯¸ê°€ ì—†ìœ¼ë¯€ë¡œ ìŠ¤í‚µ
 		if (actualDmg <= 0.0f)
 		{
 			continue;
 		}
 
-		// FPointDamageEvent ±â¹İ ÇÊµå(FHitResult)¸¦ Ã¤¿öÁØ´Ù.
+		// FPointDamageEvent ê¸°ë°˜ í•„ë“œ(FHitResult)ë¥¼ ì±„ì›Œì¤€ë‹¤.
 		FHitResult hitInfo;
 		hitInfo.TraceStart = center;
         FVector SurfacePoint;
@@ -145,20 +145,20 @@ void UExplosionComponent::ApplyDamageToOverlaps(const TArray<FOverlapResult>& Ov
 		hitInfo.Component = hitComp;
 		hitInfo.bBlockingHit = true;
 
-		// ÀÌ¹ø Äİ¸®Àü¿¡ ´ëÇÑ Ä¿½ºÅÒ µ¥¹ÌÁö ÀÌº¥Æ®¸¦ »õ·Î »ı¼ºÇÑ´Ù.
+		// ì´ë²ˆ ì½œë¦¬ì „ì— ëŒ€í•œ ì»¤ìŠ¤í…€ ë°ë¯¸ì§€ ì´ë²¤íŠ¸ë¥¼ ìƒˆë¡œ ìƒì„±í•œë‹¤.
 		FCDamageEvent damageEvent;
 		damageEvent.HitInfo = hitInfo;
-		// Æø½ÉÁö -> Äİ¸®Àü ¹æÇâ(³Ë¹é/ÀÌÆåÆ® ¹æÇâ µîÀ¸·Î È°¿ë °¡´É)
+		// í­ì‹¬ì§€ -> ì½œë¦¬ì „ ë°©í–¥(ë„‰ë°±/ì´í™íŠ¸ ë°©í–¥ ë“±ìœ¼ë¡œ í™œìš© ê°€ëŠ¥)
 		damageEvent.ShotDirection = (colliderLoc - center).GetSafeNormal();
 
-		// Æø¹ßÀÌ ÁÖ´Â ½ÇÁ¦ ÇÇÇØ·®À» BaseDamage·Î Àü´Ş
+		// í­ë°œì´ ì£¼ëŠ” ì‹¤ì œ í”¼í•´ëŸ‰ì„ BaseDamageë¡œ ì „ë‹¬
 		damageEvent.BaseDamage = static_cast<int32>(actualDmg);
-		// ÇÊ¿äÇÏ¸é ¿©±â¼­ ³»±¸ ÇÇÇØ/Ã¶°Å ÇÇÇØ¸¦ µû·Î ¼³Á¤ÇÒ ¼ö ÀÖ´Ù.
+		// í•„ìš”í•˜ë©´ ì—¬ê¸°ì„œ ë‚´êµ¬ í”¼í•´/ì² ê±° í”¼í•´ë¥¼ ë”°ë¡œ ì„¤ì •í•  ìˆ˜ ìˆë‹¤.
 		damageEvent.DurabilityDamage = static_cast<int32>(actualDmg);
 		damageEvent.DemolitionDamage = static_cast<int32>(_demolitionDamage);
 		damageEvent.PenetrationLevel = static_cast<int32>(_penetrationLevel);
 
-		// Æø¹ß ÇÇÇØ ÇÃ·¡±×¿Í ÀÌ¹ø¿¡ ¸ÂÀº Äİ¸®Àü ÄÄÆ÷³ÍÆ® ¼³Á¤
+		// í­ë°œ í”¼í•´ í”Œë˜ê·¸ì™€ ì´ë²ˆì— ë§ì€ ì½œë¦¬ì „ ì»´í¬ë„ŒíŠ¸ ì„¤ì •
 		damageEvent.IsExplosionDamage = true;
         damageEvent.ColComp = hitComp;
 
@@ -177,11 +177,11 @@ void UExplosionComponent::ApplyDamageToOverlaps(const TArray<FOverlapResult>& Ov
             Parts.Add(Part);
         }
 
-		// µ¥¹ÌÁö Å¸ÀÔ (³ªÁß¿¡ Æø¹ß Àü¿ë UCDamageType BP·Î ±³Ã¼ °¡´É)
+		// ë°ë¯¸ì§€ íƒ€ì… (ë‚˜ì¤‘ì— í­ë°œ ì „ìš© UCDamageType BPë¡œ êµì²´ ê°€ëŠ¥)
 		damageEvent.DamageTypeClass = UCDamageType::StaticClass();
 
-		// ÃÖÁ¾ÀûÀ¸·Î ÀÌ ¾×ÅÍÀÇ TakeDamage¸¦ È£ÃâÇÑ´Ù.
-		// ACharacterBase¶ó¸é FCDamageEvent¸¦ ¹Ş¾Æ¼­ ºÎÀ§/Àå°©/Æø¹ßÀúÇ×±îÁö ¸ğµÎ °è»êÇÑ´Ù.
+		// ìµœì¢…ì ìœ¼ë¡œ ì´ ì•¡í„°ì˜ TakeDamageë¥¼ í˜¸ì¶œí•œë‹¤.
+		// ACharacterBaseë¼ë©´ FCDamageEventë¥¼ ë°›ì•„ì„œ ë¶€ìœ„/ì¥ê°‘/í­ë°œì €í•­ê¹Œì§€ ëª¨ë‘ ê³„ì‚°í•œë‹¤.
 		hitActor->TakeDamage(
 			actualDmg,
 			damageEvent,

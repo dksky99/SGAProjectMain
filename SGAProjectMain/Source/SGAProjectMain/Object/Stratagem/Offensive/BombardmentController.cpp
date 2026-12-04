@@ -72,7 +72,7 @@ void ABombardmentController::SpawnOneShellAt(const FVector& target)
 
 	const FVector spawnLocation = GetShellSpawnLocation(target);
 
-	// ¹æÇâ = Å¸±ê - ½ºÆù À§Ä¡
+	// ë°©í–¥ = íƒ€ê¹ƒ - ìŠ¤í° ìœ„ì¹˜
 	const FVector direction = (target - spawnLocation).GetSafeNormal();
 	const FRotator spawnRotation = direction.Rotation();
 
@@ -84,7 +84,7 @@ void ABombardmentController::SpawnOneShellAt(const FVector& target)
 	AActor* shell = GetWorld()->SpawnActor<AActor>(_projectileClass, spawnLocation, spawnRotation, sp);
 	if (shell)
 	{
-		// ProjectileMovement°¡ ÀÖÀ¸¸é ³«ÇÏ ¼Óµµ Àû¿ë
+		// ProjectileMovementê°€ ìˆìœ¼ë©´ ë‚™í•˜ ì†ë„ ì ìš©
 		if (UProjectileMovementComponent* pm = shell->FindComponentByClass<UProjectileMovementComponent>())
 		{
 			pm->Velocity = direction * _dropSpeed;
@@ -94,7 +94,7 @@ void ABombardmentController::SpawnOneShellAt(const FVector& target)
 
 FVector ABombardmentController::SampleTargetLocation() const
 {
-	// ·£´ı »êÆ÷: _impactCenter ±âÁØÀ¸·Î ¹İ°æ _scatterRadius ³» ±Õµî »ùÇÃ¸µ
+	// ëœë¤ ì‚°í¬: _impactCenter ê¸°ì¤€ìœ¼ë¡œ ë°˜ê²½ _scatterRadius ë‚´ ê· ë“± ìƒ˜í”Œë§
 	const float r = _rng.FRandRange(0.0f, _scatterRadius);
 	const float th = _rng.FRandRange(0.0f, 2.0f * PI);
 	return _impactCenter + FVector(FMath::Cos(th) * r, FMath::Sin(th) * r, 0.0f);
@@ -113,14 +113,14 @@ FVector ABombardmentController::GetShellSpawnLocation(const FVector& Target) con
 
 void ABombardmentController::InitializeBombardment(float startDelay, AActor* InLaunchActor)
 {
-	// ÇÇ°İ Áß½ÉÀº ÄÁÆ®·Ñ·¯ ½ºÆù À§Ä¡(= ½ÅÈ£±â À§Ä¡)
+	// í”¼ê²© ì¤‘ì‹¬ì€ ì»¨íŠ¸ë¡¤ëŸ¬ ìŠ¤í° ìœ„ì¹˜(= ì‹ í˜¸ê¸° ìœ„ì¹˜)
 	_impactCenter = GetActorLocation();
     LaunchActor = InLaunchActor;
 
-	// ¿À³Ê ÂüÁ¶
+	// ì˜¤ë„ˆ ì°¸ì¡°
 	_owner = GetOwner();
 
-	// RNG ÃÊ±âÈ­
+	// RNG ì´ˆê¸°í™”
 	if (_seed != 0)
 	{
 		_rng.Initialize(_seed);
@@ -132,7 +132,7 @@ void ABombardmentController::InitializeBombardment(float startDelay, AActor* InL
 	_startDelay = FMath::Max(startDelay, 0.0f);
 
 	FTimerHandle startTimer;
-	// _startDelay ÈÄ¿¡ Ã¹ ¿şÀÌºê ½ÃÀÛ
+	// _startDelay í›„ì— ì²« ì›¨ì´ë¸Œ ì‹œì‘
 	GetWorldTimerManager().SetTimer(
 		startTimer,
 		this,
@@ -144,7 +144,7 @@ void ABombardmentController::InitializeBombardment(float startDelay, AActor* InL
 
 float ABombardmentController::GetEstimatedFirstImpactDelay() const
 {
-	// ¿şÀÌºê³ª Æ÷Åº ¼ö°¡ 0ÀÌ¸é Æø°İÀÌ ÀÏ¾î³ªÁö ¾ÊÀ¸¹Ç·Î 0.0f ¹İÈ¯
+	// ì›¨ì´ë¸Œë‚˜ í¬íƒ„ ìˆ˜ê°€ 0ì´ë©´ í­ê²©ì´ ì¼ì–´ë‚˜ì§€ ì•Šìœ¼ë¯€ë¡œ 0.0f ë°˜í™˜
 	if (_waveCount <= 0 || _shellsPerWave <= 0)
 	{
 		return 0.0f;
@@ -152,25 +152,25 @@ float ABombardmentController::GetEstimatedFirstImpactDelay() const
 
 	const float speed = FMath::Max(_dropSpeed, KINDA_SMALL_NUMBER);
 
-	// Ã¹ ¹øÂ° Æ÷Åº ½ºÆù ½ÃÁ¡ = BeginPlay ±âÁØ _startDelay + _intraWaveInterval ÈÄ
+	// ì²« ë²ˆì§¸ í¬íƒ„ ìŠ¤í° ì‹œì  = BeginPlay ê¸°ì¤€ _startDelay + _intraWaveInterval í›„
 	const float firstShellSpawnDelay = _startDelay + _intraWaveInterval;
 
 	const FVector spawnLocation = GetShellSpawnLocation(_impactCenter);
 
-	// µµÂø ÁöÁ¡: Æø°İ Áß½É(_impactCenter) ±ÙÃ³¶ó°í º¸°í, Áß½É±îÁö °Å¸®·Î ±Ù»ç
+	// ë„ì°© ì§€ì : í­ê²© ì¤‘ì‹¬(_impactCenter) ê·¼ì²˜ë¼ê³  ë³´ê³ , ì¤‘ì‹¬ê¹Œì§€ ê±°ë¦¬ë¡œ ê·¼ì‚¬
 	const FVector impactLocation = _impactCenter;
 
-	// ½ºÆù À§Ä¡ ¡æ Æø°İ Áß½É±îÁö ½ÇÁ¦ ÀÌµ¿ °Å¸®
+	// ìŠ¤í° ìœ„ì¹˜ â†’ í­ê²© ì¤‘ì‹¬ê¹Œì§€ ì‹¤ì œ ì´ë™ ê±°ë¦¬
 	const float travelDistance = FVector::Dist(spawnLocation, impactLocation);
 	const float dropTime = travelDistance / speed;
 
-	// BeginPlay ±âÁØ Ã¹ Åº µµÂø±îÁö = ½ºÆù µô·¹ÀÌ + ÀÌµ¿ ½Ã°£
+	// BeginPlay ê¸°ì¤€ ì²« íƒ„ ë„ì°©ê¹Œì§€ = ìŠ¤í° ë”œë ˆì´ + ì´ë™ ì‹œê°„
 	return firstShellSpawnDelay + dropTime;
 }
 
 float ABombardmentController::GetEstimatedBombardDuration() const
 {
-	// ¿şÀÌºê³ª Æ÷Åº ¼ö°¡ 0ÀÌ¸é Æø°İÀÌ ÀÏ¾î³ªÁö ¾ÊÀ¸¹Ç·Î 0.0f ¹İÈ¯
+	// ì›¨ì´ë¸Œë‚˜ í¬íƒ„ ìˆ˜ê°€ 0ì´ë©´ í­ê²©ì´ ì¼ì–´ë‚˜ì§€ ì•Šìœ¼ë¯€ë¡œ 0.0f ë°˜í™˜
 	if (_waveCount <= 0 || _shellsPerWave <= 0)
 	{
 		return 0.0f;
@@ -185,7 +185,7 @@ float ABombardmentController::GetEstimatedBombardDuration() const
 	const float interWaveTimeTotal =
 		static_cast<float>(wavesMinusOne) * _waveInterval;
 
-	// Ã¹ Åº µµÂø ÀÌÈÄ ¡æ ¸¶Áö¸· Åº µµÂø±îÁö °É¸®´Â ½Ã°£
+	// ì²« íƒ„ ë„ì°© ì´í›„ â†’ ë§ˆì§€ë§‰ íƒ„ ë„ì°©ê¹Œì§€ ê±¸ë¦¬ëŠ” ì‹œê°„
 	return intraWaveTimeTotal + interWaveTimeTotal;
 }
 

@@ -2,92 +2,92 @@
 
 
 #include "AIActingHelperLibrary.h"
-#include "Math/UnrealMathUtility.h" // FMath::DegreesToRadians Æ÷ÇÔ
+#include "Math/UnrealMathUtility.h" // FMath::DegreesToRadians í¬í•¨
 
 bool UAIActingHelperLibrary::CalculateLaunchDirection(FVector& OutLaunchDirection, const FVector& StartLocation, const FVector& TargetLocation, float LaunchSpeed, bool bPreferHighArc, float GravityMagnitude)
 {
-    // ½ÃÀÛÁ¡¿¡¼­ ¸ñÇ¥Á¡±îÁöÀÇ º¯À§ º¤ÅÍ¸¦ °è»êÇÕ´Ï´Ù.
+    // ì‹œì‘ì ì—ì„œ ëª©í‘œì ê¹Œì§€ì˜ ë³€ìœ„ ë²¡í„°ë¥¼ ê³„ì‚°í•©ë‹ˆë‹¤.
     const FVector Displacement = TargetLocation - StartLocation;
 
-    // º¯À§ º¤ÅÍ¸¦ ¼öÆò(XY Æò¸é)°ú ¼öÁ÷(ZÃà) ¼ººĞÀ¸·Î ºĞ¸®ÇÕ´Ï´Ù.
+    // ë³€ìœ„ ë²¡í„°ë¥¼ ìˆ˜í‰(XY í‰ë©´)ê³¼ ìˆ˜ì§(Zì¶•) ì„±ë¶„ìœ¼ë¡œ ë¶„ë¦¬í•©ë‹ˆë‹¤.
     const FVector DisplacementXY = FVector(Displacement.X, Displacement.Y, 0.0f);
 
-    // ¼öÆò °Å¸®(x)¿Í ¼öÁ÷ °Å¸®(y)¸¦ ±¸ÇÕ´Ï´Ù.
+    // ìˆ˜í‰ ê±°ë¦¬(x)ì™€ ìˆ˜ì§ ê±°ë¦¬(y)ë¥¼ êµ¬í•©ë‹ˆë‹¤.
     const float x = DisplacementXY.Size();
     const float y = Displacement.Z;
 
-    // ¹ß»ç ¼Ó·ÂÀÇ Á¦°öÀ» ¹Ì¸® °è»êÇØ µÓ´Ï´Ù. (°è»ê È¿À²¼º)
+    // ë°œì‚¬ ì†ë ¥ì˜ ì œê³±ì„ ë¯¸ë¦¬ ê³„ì‚°í•´ ë‘¡ë‹ˆë‹¤. (ê³„ì‚° íš¨ìœ¨ì„±)
     const float v_sq = FMath::Square(LaunchSpeed);
 
-    // Áß·Â Å©±â¸¦ ¾ç¼ö·Î °íÁ¤ÇÕ´Ï´Ù. ¾ğ¸®¾óÀÇ Áß·ÂÀº º¸Åë À½¼öÀÌ¹Ç·Î Àı´ë°ªÀ» »ç¿ëÇÕ´Ï´Ù.
+    // ì¤‘ë ¥ í¬ê¸°ë¥¼ ì–‘ìˆ˜ë¡œ ê³ ì •í•©ë‹ˆë‹¤. ì–¸ë¦¬ì–¼ì˜ ì¤‘ë ¥ì€ ë³´í†µ ìŒìˆ˜ì´ë¯€ë¡œ ì ˆëŒ€ê°’ì„ ì‚¬ìš©í•©ë‹ˆë‹¤.
     const float g = FMath::Abs(GravityMagnitude);
 
-    // Æ÷¹°¼± ±ËÀû °ø½Ä(y = x * tan(¥è) - (g * x^2) / (2 * v^2 * cos^2(¥è)))À» tan(¥è)¿¡ ´ëÇÑ 2Â÷ ¹æÁ¤½ÄÀ¸·Î º¯È¯ÇÏ±â À§ÇÑ ÁØºñ °úÁ¤ÀÔ´Ï´Ù.
-    // a*T^2 + b*T + c = 0 ÇüÅÂ (¿©±â¼­ T = tan(¥è))
+    // í¬ë¬¼ì„  ê¶¤ì  ê³µì‹(y = x * tan(Î¸) - (g * x^2) / (2 * v^2 * cos^2(Î¸)))ì„ tan(Î¸)ì— ëŒ€í•œ 2ì°¨ ë°©ì •ì‹ìœ¼ë¡œ ë³€í™˜í•˜ê¸° ìœ„í•œ ì¤€ë¹„ ê³¼ì •ì…ë‹ˆë‹¤.
+    // a*T^2 + b*T + c = 0 í˜•íƒœ (ì—¬ê¸°ì„œ T = tan(Î¸))
     const float a = (g * FMath::Square(x)) / (2.0f * v_sq);
     const float b = -x;
     const float c = y + a;
 
-    // 2Â÷ ¹æÁ¤½ÄÀÇ ÆÇº°½Ä(b^2 - 4ac)À» °è»êÇÕ´Ï´Ù. ÀÌ °ªÀÌ 0º¸´Ù ÀÛÀ¸¸é ÇØ°¡ ¾øÀ¸¹Ç·Î ¸ñÇ¥¿¡ µµ´ŞÇÒ ¼ö ¾ø½À´Ï´Ù.
+    // 2ì°¨ ë°©ì •ì‹ì˜ íŒë³„ì‹(b^2 - 4ac)ì„ ê³„ì‚°í•©ë‹ˆë‹¤. ì´ ê°’ì´ 0ë³´ë‹¤ ì‘ìœ¼ë©´ í•´ê°€ ì—†ìœ¼ë¯€ë¡œ ëª©í‘œì— ë„ë‹¬í•  ìˆ˜ ì—†ìŠµë‹ˆë‹¤.
     const float Discriminant = FMath::Square(b) - 4.0f * a * c;
 
-    // ÆÇº°½ÄÀÌ 0º¸´Ù ÀÛÀ¸¸é ¹°¸®ÀûÀ¸·Î µµ´ŞÇÒ ¼ö ¾ø´Â °Å¸®ÀÌ¹Ç·Î false¸¦ ¹İÈ¯ÇÏ°í ÇÔ¼ö¸¦ Á¾·áÇÕ´Ï´Ù.
+    // íŒë³„ì‹ì´ 0ë³´ë‹¤ ì‘ìœ¼ë©´ ë¬¼ë¦¬ì ìœ¼ë¡œ ë„ë‹¬í•  ìˆ˜ ì—†ëŠ” ê±°ë¦¬ì´ë¯€ë¡œ falseë¥¼ ë°˜í™˜í•˜ê³  í•¨ìˆ˜ë¥¼ ì¢…ë£Œí•©ë‹ˆë‹¤.
     if (Discriminant < 0.0f)
     {
-        OutLaunchDirection = FVector::ZeroVector; // ¹æÇâ º¤ÅÍ¸¦ 0À¸·Î ÃÊ±âÈ­ÇÕ´Ï´Ù.
-        return false; // ½ÇÆĞ¸¦ ¾Ë¸³´Ï´Ù.
+        OutLaunchDirection = FVector::ZeroVector; // ë°©í–¥ ë²¡í„°ë¥¼ 0ìœ¼ë¡œ ì´ˆê¸°í™”í•©ë‹ˆë‹¤.
+        return false; // ì‹¤íŒ¨ë¥¼ ì•Œë¦½ë‹ˆë‹¤.
     }
 
-    // ÆÇº°½ÄÀÇ Á¦°ö±ÙÀ» °è»êÇÕ´Ï´Ù.
+    // íŒë³„ì‹ì˜ ì œê³±ê·¼ì„ ê³„ì‚°í•©ë‹ˆë‹¤.
     const float SqrtDiscriminant = FMath::Sqrt(Discriminant);
 
-    // 2Â÷ ¹æÁ¤½ÄÀÇ µÎ ±Ù(tanÀÇ µÎ ÇØ)À» ±¸ÇÕ´Ï´Ù. °¢°¢ ³·Àº ±ËÀû°ú ³ôÀº ±ËÀû¿¡ ÇØ´çÇÕ´Ï´Ù.
+    // 2ì°¨ ë°©ì •ì‹ì˜ ë‘ ê·¼(tanì˜ ë‘ í•´)ì„ êµ¬í•©ë‹ˆë‹¤. ê°ê° ë‚®ì€ ê¶¤ì ê³¼ ë†’ì€ ê¶¤ì ì— í•´ë‹¹í•©ë‹ˆë‹¤.
     const float TanTheta1 = (-b + SqrtDiscriminant) / (2.0f * a);
     const float TanTheta2 = (-b - SqrtDiscriminant) / (2.0f * a);
 
-    // »ç¿ëÀÚÀÇ ¼±ÅÃ(bPreferHighArc)¿¡ µû¶ó µÎ °¢µµ Áß ÇÏ³ª¸¦ ¼±ÅÃÇÕ´Ï´Ù. atan(³ôÀº °ª)ÀÌ ´õ Å« °¢µµ¸¦ ¹İÈ¯ÇÕ´Ï´Ù.
+    // ì‚¬ìš©ìì˜ ì„ íƒ(bPreferHighArc)ì— ë”°ë¼ ë‘ ê°ë„ ì¤‘ í•˜ë‚˜ë¥¼ ì„ íƒí•©ë‹ˆë‹¤. atan(ë†’ì€ ê°’)ì´ ë” í° ê°ë„ë¥¼ ë°˜í™˜í•©ë‹ˆë‹¤.
     const float SelectedTanTheta = bPreferHighArc ? FMath::Max(TanTheta1, TanTheta2) : FMath::Min(TanTheta1, TanTheta2);
 
-    // tan °ªÀ¸·ÎºÎÅÍ ¹ß»ç °¢µµ¸¦ ¶óµğ¾È ´ÜÀ§·Î ±¸ÇÕ´Ï´Ù.
+    // tan ê°’ìœ¼ë¡œë¶€í„° ë°œì‚¬ ê°ë„ë¥¼ ë¼ë””ì•ˆ ë‹¨ìœ„ë¡œ êµ¬í•©ë‹ˆë‹¤.
     const float LaunchAngleRadians = FMath::Atan(SelectedTanTheta);
 
-    // ½ÃÀÛÁ¡¿¡¼­ ¸ñÇ¥Á¡±îÁöÀÇ ¼öÆò ¹æÇâ º¤ÅÍ¸¦ ±¸ÇÕ´Ï´Ù. (Á¤±ÔÈ­ÇÏ¿© ¹æÇâ¸¸ ³²±è)
+    // ì‹œì‘ì ì—ì„œ ëª©í‘œì ê¹Œì§€ì˜ ìˆ˜í‰ ë°©í–¥ ë²¡í„°ë¥¼ êµ¬í•©ë‹ˆë‹¤. (ì •ê·œí™”í•˜ì—¬ ë°©í–¥ë§Œ ë‚¨ê¹€)
     const FVector HorizontalDirection = DisplacementXY.GetSafeNormal();
 
-    // ÃÊ±â ¹ß»ç ¼ÓµµÀÇ ¼öÆò ¼ººĞ Å©±â¸¦ °è»êÇÕ´Ï´Ù. (¼Ó·Â * cos(°¢µµ))
+    // ì´ˆê¸° ë°œì‚¬ ì†ë„ì˜ ìˆ˜í‰ ì„±ë¶„ í¬ê¸°ë¥¼ ê³„ì‚°í•©ë‹ˆë‹¤. (ì†ë ¥ * cos(ê°ë„))
     const float HorizontalSpeed = LaunchSpeed * FMath::Cos(LaunchAngleRadians);
 
-    // ÃÊ±â ¹ß»ç ¼ÓµµÀÇ ¼öÁ÷ ¼ººĞ Å©±â¸¦ °è»êÇÕ´Ï´Ù. (¼Ó·Â * sin(°¢µµ))
+    // ì´ˆê¸° ë°œì‚¬ ì†ë„ì˜ ìˆ˜ì§ ì„±ë¶„ í¬ê¸°ë¥¼ ê³„ì‚°í•©ë‹ˆë‹¤. (ì†ë ¥ * sin(ê°ë„))
     const float VerticalSpeed = LaunchSpeed * FMath::Sin(LaunchAngleRadians);
 
-    // 3D °ø°£¿¡¼­ÀÇ ÃÊ±â ¹ß»ç ¼Óµµ º¤ÅÍ¸¦ Á¶ÇÕÇÕ´Ï´Ù. (¼öÆò ¹æÇâ º¤ÅÍ * ¼öÆò ¼Ó·Â + À§ÂÊ ¹æÇâ º¤ÅÍ * ¼öÁ÷ ¼Ó·Â)
+    // 3D ê³µê°„ì—ì„œì˜ ì´ˆê¸° ë°œì‚¬ ì†ë„ ë²¡í„°ë¥¼ ì¡°í•©í•©ë‹ˆë‹¤. (ìˆ˜í‰ ë°©í–¥ ë²¡í„° * ìˆ˜í‰ ì†ë ¥ + ìœ„ìª½ ë°©í–¥ ë²¡í„° * ìˆ˜ì§ ì†ë ¥)
     const FVector LaunchVelocity = (HorizontalDirection * HorizontalSpeed) + (FVector::UpVector * VerticalSpeed);
 
-    // ÃÖÁ¾ÀûÀ¸·Î °è»êµÈ ¼Óµµ º¤ÅÍ¸¦ Á¤±ÔÈ­ÇÏ¿© ¹æÇâ º¤ÅÍ(´ÜÀ§ º¤ÅÍ)·Î ¸¸µì´Ï´Ù.
+    // ìµœì¢…ì ìœ¼ë¡œ ê³„ì‚°ëœ ì†ë„ ë²¡í„°ë¥¼ ì •ê·œí™”í•˜ì—¬ ë°©í–¥ ë²¡í„°(ë‹¨ìœ„ ë²¡í„°)ë¡œ ë§Œë“­ë‹ˆë‹¤.
     OutLaunchDirection = LaunchVelocity.GetSafeNormal();
 
     
 
-    // ¼º°øÀûÀ¸·Î °è»êµÇ¾úÀ½À» ¾Ë¸³´Ï´Ù.
+    // ì„±ê³µì ìœ¼ë¡œ ê³„ì‚°ë˜ì—ˆìŒì„ ì•Œë¦½ë‹ˆë‹¤.
     return true;
 }
 
 bool UAIActingHelperLibrary::IsFacingTarget(const FVector& ForwardVector, const FVector& StartLocation, const FVector& TargetLocation, float AngleTolerance)
 {
-    // 1. ½ÃÀÛÁ¡¿¡¼­ ¸ñÇ¥Á¡±îÁöÀÇ ¹æÇâ º¤ÅÍ¸¦ °è»êÇÏ°í Á¤±ÔÈ­ÇÕ´Ï´Ù.
+    // 1. ì‹œì‘ì ì—ì„œ ëª©í‘œì ê¹Œì§€ì˜ ë°©í–¥ ë²¡í„°ë¥¼ ê³„ì‚°í•˜ê³  ì •ê·œí™”í•©ë‹ˆë‹¤.
     const FVector DirectionToTarget = (TargetLocation - StartLocation).GetSafeNormal();
 
-    // 2. È®ÀÎÇÒ ¹æÇâ º¤ÅÍµµ Á¤±ÔÈ­ÇÕ´Ï´Ù. (¾ÈÀü ÀåÄ¡)
+    // 2. í™•ì¸í•  ë°©í–¥ ë²¡í„°ë„ ì •ê·œí™”í•©ë‹ˆë‹¤. (ì•ˆì „ ì¥ì¹˜)
     const FVector NormalizedForward = ForwardVector.GetSafeNormal();
 
-    // 3. µÎ ¹æÇâ º¤ÅÍ¸¦ ³»Àû(Dot Product)ÇÕ´Ï´Ù.
+    // 3. ë‘ ë°©í–¥ ë²¡í„°ë¥¼ ë‚´ì (Dot Product)í•©ë‹ˆë‹¤.
     const float DotProduct = FVector::DotProduct(NormalizedForward, DirectionToTarget);
 
-    // 4. Çã¿ë °¢µµ(Degree)¸¦ ÄÚ»çÀÎ °ªÀ¸·Î º¯È¯ÇÕ´Ï´Ù.
-    // °¢µµ°¡ 0ÀÏ ¶§ ÄÚ»çÀÎ °ªÀº 1, 90µµÀÏ ¶§ 0ÀÔ´Ï´Ù.
+    // 4. í—ˆìš© ê°ë„(Degree)ë¥¼ ì½”ì‚¬ì¸ ê°’ìœ¼ë¡œ ë³€í™˜í•©ë‹ˆë‹¤.
+    // ê°ë„ê°€ 0ì¼ ë•Œ ì½”ì‚¬ì¸ ê°’ì€ 1, 90ë„ì¼ ë•Œ 0ì…ë‹ˆë‹¤.
     const float ToleranceCosine = FMath::Cos(FMath::DegreesToRadians(AngleTolerance));
 
-    // 5. ³»Àû °á°ú°¡ Çã¿ë ÄÚ»çÀÎ °ªº¸´Ù Å©°Å³ª °°À¸¸é, Çã¿ë °¢µµ ³»¿¡ ÀÖ´Â °ÍÀÔ´Ï´Ù.
+    // 5. ë‚´ì  ê²°ê³¼ê°€ í—ˆìš© ì½”ì‚¬ì¸ ê°’ë³´ë‹¤ í¬ê±°ë‚˜ ê°™ìœ¼ë©´, í—ˆìš© ê°ë„ ë‚´ì— ìˆëŠ” ê²ƒì…ë‹ˆë‹¤.
     return DotProduct >= ToleranceCosine;
 }
 
@@ -102,42 +102,42 @@ EAimStatus UAIActingHelperLibrary::CheckAimAndSuggestCorrection(const AActor* Ch
     const FVector CharForward = Character->GetActorForwardVector();
     const FVector CharUp = Character->GetActorUpVector();
 
-    // ¸ñÇ¥¸¦ ÇâÇÏ´Â ÀüÃ¼ 3D ¹æÇâ º¤ÅÍ
+    // ëª©í‘œë¥¼ í–¥í•˜ëŠ” ì „ì²´ 3D ë°©í–¥ ë²¡í„°
     const FVector DirectionToTarget3D = (TargetLocation - CharLocation).GetSafeNormal();
 
-    // --- ÁÂ¿ì (Yaw) Á¤·Ä È®ÀÎ ---
-    // Ä³¸¯ÅÍÀÇ À§ÂÊ º¤ÅÍ(UpVector)¸¦ ¹ı¼±À¸·Î ÇÏ´Â ¼öÆò¸é¿¡ µÎ º¤ÅÍ¸¦ Åõ¿µÇÏ¿©
-    // ¼ø¼öÇÏ°Ô ÁÂ¿ì °¢µµ Â÷ÀÌ¸¸ ºñ±³ÇÕ´Ï´Ù.
+    // --- ì¢Œìš° (Yaw) ì •ë ¬ í™•ì¸ ---
+    // ìºë¦­í„°ì˜ ìœ„ìª½ ë²¡í„°(UpVector)ë¥¼ ë²•ì„ ìœ¼ë¡œ í•˜ëŠ” ìˆ˜í‰ë©´ì— ë‘ ë²¡í„°ë¥¼ íˆ¬ì˜í•˜ì—¬
+    // ìˆœìˆ˜í•˜ê²Œ ì¢Œìš° ê°ë„ ì°¨ì´ë§Œ ë¹„êµí•©ë‹ˆë‹¤.
 
-    // 1. Ä³¸¯ÅÍÀÇ Á¤¸é º¤ÅÍ¸¦ ¼öÆò¸é¿¡ Åõ¿µÇÕ´Ï´Ù.
+    // 1. ìºë¦­í„°ì˜ ì •ë©´ ë²¡í„°ë¥¼ ìˆ˜í‰ë©´ì— íˆ¬ì˜í•©ë‹ˆë‹¤.
     const FVector ForwardHorizontal = FVector::VectorPlaneProject(CharForward, CharUp).GetSafeNormal();
 
-    // 2. ¸ñÇ¥ ¹æÇâ º¤ÅÍ¸¦ ¼öÆò¸é¿¡ Åõ¿µÇÕ´Ï´Ù.
+    // 2. ëª©í‘œ ë°©í–¥ ë²¡í„°ë¥¼ ìˆ˜í‰ë©´ì— íˆ¬ì˜í•©ë‹ˆë‹¤.
     const FVector TargetDirHorizontal = FVector::VectorPlaneProject(DirectionToTarget3D, CharUp).GetSafeNormal();
 
-    // 3. Åõ¿µµÈ º¤ÅÍµé·Î ³»ÀûÇÏ¿© Yaw °¢µµ¸¦ È®ÀÎÇÕ´Ï´Ù.
+    // 3. íˆ¬ì˜ëœ ë²¡í„°ë“¤ë¡œ ë‚´ì í•˜ì—¬ Yaw ê°ë„ë¥¼ í™•ì¸í•©ë‹ˆë‹¤.
     const float YawDot = FVector::DotProduct(ForwardHorizontal, TargetDirHorizontal);
     const float YawToleranceCosine = FMath::Cos(FMath::DegreesToRadians(YawAngleTolerance));
 
     if (YawDot < YawToleranceCosine)
     {
-        // ÁÂ¿ì Á¶ÁØºÎÅÍ ¸ÂÁö ¾ÊÀ¸¸é, ¿ÏÀüÈ÷ ºø³ª°£ »óÅÂÀÔ´Ï´Ù.
+        // ì¢Œìš° ì¡°ì¤€ë¶€í„° ë§ì§€ ì•Šìœ¼ë©´, ì™„ì „íˆ ë¹—ë‚˜ê°„ ìƒíƒœì…ë‹ˆë‹¤.
         return EAimStatus::Misaligned;
     }
 
-    // --- Yaw°¡ ¸Â¾Ò´Ù¸é, Pitch±îÁö ¸Â´ÂÁö È®ÀÎ ---
-    // Yaw´Â Åë°úÇßÀ¸¹Ç·Î, ÀÌÁ¦ ÀüÃ¼ 3D º¤ÅÍ¸¦ ºñ±³ÇÏ¿© Pitch°¡ ¸Â´ÂÁö È®ÀÎÇÕ´Ï´Ù.
-    // ¿©±â¼­´Â ¸Å¿ì ¾ö°İÇÑ Çã¿ë °¢µµ(¿¹: 2µµ)¸¦ »ç¿ëÇØ '¿Ïº®ÇÑ Á¶ÁØ'À» Ã¼Å©ÇÕ´Ï´Ù.
+    // --- Yawê°€ ë§ì•˜ë‹¤ë©´, Pitchê¹Œì§€ ë§ëŠ”ì§€ í™•ì¸ ---
+    // YawëŠ” í†µê³¼í–ˆìœ¼ë¯€ë¡œ, ì´ì œ ì „ì²´ 3D ë²¡í„°ë¥¼ ë¹„êµí•˜ì—¬ Pitchê°€ ë§ëŠ”ì§€ í™•ì¸í•©ë‹ˆë‹¤.
+    // ì—¬ê¸°ì„œëŠ” ë§¤ìš° ì—„ê²©í•œ í—ˆìš© ê°ë„(ì˜ˆ: 2ë„)ë¥¼ ì‚¬ìš©í•´ 'ì™„ë²½í•œ ì¡°ì¤€'ì„ ì²´í¬í•©ë‹ˆë‹¤.
     const bool bIsFullyAligned = IsFacingTarget(CharForward, CharLocation, TargetLocation, 2.0f);
 
     if (bIsFullyAligned)
     {
-        // 3D ÀüÃ¼ Á¶ÁØÀÌ ¿Ïº®ÇÏ¸é Aligned »óÅÂÀÔ´Ï´Ù.
+        // 3D ì „ì²´ ì¡°ì¤€ì´ ì™„ë²½í•˜ë©´ Aligned ìƒíƒœì…ë‹ˆë‹¤.
         return EAimStatus::Aligned;
     }
     else
     {
-        // Yaw´Â ¸Â¾ÒÁö¸¸ 3D ÀüÃ¼ Á¶ÁØÀº ½ÇÆĞÇßÀ¸¹Ç·Î, Pitch¸¸ Á¶Á¤ÇÏ¸é µË´Ï´Ù.
+        // YawëŠ” ë§ì•˜ì§€ë§Œ 3D ì „ì²´ ì¡°ì¤€ì€ ì‹¤íŒ¨í–ˆìœ¼ë¯€ë¡œ, Pitchë§Œ ì¡°ì •í•˜ë©´ ë©ë‹ˆë‹¤.
         return EAimStatus::NeedsPitchCorrection;
     }
 }
@@ -158,19 +158,19 @@ bool UAIActingHelperLibrary::IsFacingTarget_WithAngle(const FVector& OwnerLoc, c
 
 FVector UAIActingHelperLibrary::CalculateSpreadDirection(const FVector& Dir, float ErrorAngleDeg)
 {
-    // 0. ¿ÀÂ÷ °¢µµ°¡ 0 ÀÌÇÏ¸é, °è»êÇÒ ÇÊ¿ä ¾øÀÌ ¿øº» ¹æÇâ¸¸ Á¤±ÔÈ­ÇÏ¿© ¹İÈ¯
+    // 0. ì˜¤ì°¨ ê°ë„ê°€ 0 ì´í•˜ë©´, ê³„ì‚°í•  í•„ìš” ì—†ì´ ì›ë³¸ ë°©í–¥ë§Œ ì •ê·œí™”í•˜ì—¬ ë°˜í™˜
     if (ErrorAngleDeg <= 0.0f)
     {
         return Dir.GetSafeNormal();
     }
 
-    // 1. FMath::VRandConeÀº '¶óµğ¾È' ´ÜÀ§¸¦ »ç¿ëÇÏ¹Ç·Î, ÀÔ·Â¹ŞÀº 'µµ'(Degree)¸¦ '¶óµğ¾È'(Radian)À¸·Î º¯È¯
+    // 1. FMath::VRandConeì€ 'ë¼ë””ì•ˆ' ë‹¨ìœ„ë¥¼ ì‚¬ìš©í•˜ë¯€ë¡œ, ì…ë ¥ë°›ì€ 'ë„'(Degree)ë¥¼ 'ë¼ë””ì•ˆ'(Radian)ìœ¼ë¡œ ë³€í™˜
     const float ErrorAngleRad = FMath::DegreesToRadians(ErrorAngleDeg);
 
-    // 2. FMath::VRandConeÀ» È£ÃâÇÏ¿© ¹«ÀÛÀ§ º¤ÅÍ »ı¼º
-    //    ÀÌ ÇÔ¼ö´Â DirÀ» ±âÁØÀ¸·Î ErrorAngleRad °¢µµ ³»¿¡¼­ ±ÕÀÏÇÏ°Ô ºĞÆ÷µÈ
-    //    ¹«ÀÛÀ§ ¹æÇâ º¤ÅÍ¸¦ ¹İÈ¯ÇÕ´Ï´Ù.
-    //    ÀÔ·ÂµÇ´Â DirÀÌ Á¤±ÔÈ­(Normalized)µÇ¾î ÀÖ¾î¾ß ÇÏ¹Ç·Î GetSafeNormal()À» »ç¿ëÇÕ´Ï´Ù.
+    // 2. FMath::VRandConeì„ í˜¸ì¶œí•˜ì—¬ ë¬´ì‘ìœ„ ë²¡í„° ìƒì„±
+    //    ì´ í•¨ìˆ˜ëŠ” Dirì„ ê¸°ì¤€ìœ¼ë¡œ ErrorAngleRad ê°ë„ ë‚´ì—ì„œ ê· ì¼í•˜ê²Œ ë¶„í¬ëœ
+    //    ë¬´ì‘ìœ„ ë°©í–¥ ë²¡í„°ë¥¼ ë°˜í™˜í•©ë‹ˆë‹¤.
+    //    ì…ë ¥ë˜ëŠ” Dirì´ ì •ê·œí™”(Normalized)ë˜ì–´ ìˆì–´ì•¼ í•˜ë¯€ë¡œ GetSafeNormal()ì„ ì‚¬ìš©í•©ë‹ˆë‹¤.
     return FMath::VRandCone(Dir.GetSafeNormal(), ErrorAngleRad);
 }
 

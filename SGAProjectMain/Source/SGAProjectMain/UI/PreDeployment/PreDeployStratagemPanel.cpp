@@ -19,55 +19,55 @@ void UPreDeployStratagemPanel::InitializePanel(UPreDeploymentState* state)
     if (!GI) return;
     const TArray<FOwnedItem>& purchasedItems = GI->GetPurchasedShopItems();
 
-    // ¹«±â Å¸ÀÔº°·Î ½ºÆ®¶óÅ¸ÁªÀ» ±×·ìÈ­ (Ä«Å×°í¸® & id)
+    // ë¬´ê¸° íƒ€ì…ë³„ë¡œ ìŠ¤íŠ¸ë¼íƒ€ì ¬ì„ ê·¸ë£¹í™” (ì¹´í…Œê³ ë¦¬ & id)
     TMap<EStratagemType, TArray<int32>> groupedStgs;
     for (const FOwnedItem& item : purchasedItems)
 	{
-        if (item._type != EShopType::Stratagem) continue; // ½ºÆ®¶óÅ¸Áª ¾ÆÀÌÅÛ¸¸ Ã³¸®
+        if (item._type != EShopType::Stratagem) continue; // ìŠ¤íŠ¸ë¼íƒ€ì ¬ ì•„ì´í…œë§Œ ì²˜ë¦¬
         int32 itemID = item._id;
         TSubclassOf<AStratagem> stgClass = GI->GetStratagemClassFromTable(itemID);
 		const AStratagem* stg = stgClass.GetDefaultObject();
         if (!stg) continue;
-        groupedStgs.FindOrAdd(stg->GetStgType()).Add(itemID); // Ä«Å×°í¸®º°·Î ¹è¿­¿¡ Ãß°¡
+        groupedStgs.FindOrAdd(stg->GetStgType()).Add(itemID); // ì¹´í…Œê³ ë¦¬ë³„ë¡œ ë°°ì—´ì— ì¶”ê°€
 	}
 
-  //  for (auto& row : stgTable->GetRowMap()) // ¸ğµç ½ºÆ®¶óÅ¸Áª µ¥ÀÌÅÍ¸¦ ºÒ·¯¿À±â
+  //  for (auto& row : stgTable->GetRowMap()) // ëª¨ë“  ìŠ¤íŠ¸ë¼íƒ€ì ¬ ë°ì´í„°ë¥¼ ë¶ˆëŸ¬ì˜¤ê¸°
   //  {
   //      FStratagemSlot* stgSlot = (FStratagemSlot*)row.Value;
   //      TSubclassOf<AStratagem> stgClass = stgSlot->StratagemClass;
   //      const AStratagem* stg = stgClass->GetDefaultObject<AStratagem>();
 
   //      int32 id = FCString::Atoi(*row.Key.ToString());
-		//groupedStgs.FindOrAdd(stg->GetStgType()).Add(id); // Ä«Å×°í¸®º°·Î ¹è¿­¿¡ Ãß°¡
+		//groupedStgs.FindOrAdd(stg->GetStgType()).Add(id); // ì¹´í…Œê³ ë¦¬ë³„ë¡œ ë°°ì—´ì— ì¶”ê°€
   //  }
 
     int32 sectionIndex = 0;
 
-    // ±×·ìÈ­µÈ ÃÑµé·Î Ä«Å×°í¸® ¼½¼Ç ¼³Á¤
+    // ê·¸ë£¹í™”ëœ ì´ë“¤ë¡œ ì¹´í…Œê³ ë¦¬ ì„¹ì…˜ ì„¤ì •
     for (auto& group : groupedStgs)
     {
         UPreDeployCategorySection* section = CreateWidget<UPreDeployCategorySection>(this, _categoryClass);
-        section->_onEntrySpawnedEvent.AddUObject(this, &UPreDeployStratagemPanel::OnEntrySpawned); // ¼½¼ÇÀÇ ¿£Æ®¸® »ı¼º ÀÌº¥Æ® ¹ÙÀÎµù
+        section->_onEntrySpawnedEvent.AddUObject(this, &UPreDeployStratagemPanel::OnEntrySpawned); // ì„¹ì…˜ì˜ ì—”íŠ¸ë¦¬ ìƒì„± ì´ë²¤íŠ¸ ë°”ì¸ë”©
         FString type = StaticEnum<EStratagemType>()->GetNameStringByValue((int64)group.Key);
 		FText title = FText::FromString(type);
         section->InitializeSection(title, group.Value, sectionIndex);
-        //section->_onSectionPickedEvent.AddUObject(this, &UPreDeployStratagemPanel::HandlePicked); // ¼½¼ÇÀÇ ¼±ÅÃ ÀÌº¥Æ® ¹ÙÀÎµù
+        //section->_onSectionPickedEvent.AddUObject(this, &UPreDeployStratagemPanel::HandlePicked); // ì„¹ì…˜ì˜ ì„ íƒ ì´ë²¤íŠ¸ ë°”ì¸ë”©
 
-        _sectionPanel->AddChild(section); // ¸ŞÀÎ ÆĞ³Î¿¡ ¼½¼Ç Ãß°¡
+        _sectionPanel->AddChild(section); // ë©”ì¸ íŒ¨ë„ì— ì„¹ì…˜ ì¶”ê°€
         _sections.Add(section);
 
         sectionIndex++;
     }
 
-    // ½ºÆ®¶óÅ¸Áª ½½·Ô ¼³Á¤
+    // ìŠ¤íŠ¸ë¼íƒ€ì ¬ ìŠ¬ë¡¯ ì„¤ì •
 	TArray<UWidget*> children = _slotPanel->GetAllChildren();
     int32 i = 0;
     for (auto* child : children)
     {
-        if (UPreDeployEntryBase* slot = Cast<UPreDeployEntryBase>(child)) // entry¸¦ ½½·ÔÀ¸·Î Àç»ç¿ë
+        if (UPreDeployEntryBase* slot = Cast<UPreDeployEntryBase>(child)) // entryë¥¼ ìŠ¬ë¡¯ìœ¼ë¡œ ì¬ì‚¬ìš©
         {
             slot->_onPickedEvent.AddLambda([this, i](UPreDeployEntryBase* slot) {
-                HandleSlotPicked(slot, i);     // ½½·Ô ¼±ÅÃ ÀÌº¥Æ® ¹ÙÀÎµù
+                HandleSlotPicked(slot, i);     // ìŠ¬ë¡¯ ì„ íƒ ì´ë²¤íŠ¸ ë°”ì¸ë”©
                 });
 
             i++;
@@ -86,7 +86,7 @@ void UPreDeployStratagemPanel::HandleEntrySelected(UPreDeployEntryBase* entry)
     int32 stgID = entry->GetItemID();
 
     if (stgIDs.Contains(stgID))
-		return; // ÀÌ¹Ì ¼±ÅÃµÈ ½ºÆ®¶óÅ¸ÁªÀÌ¸é ¹«½Ã
+		return; // ì´ë¯¸ ì„ íƒëœ ìŠ¤íŠ¸ë¼íƒ€ì ¬ì´ë©´ ë¬´ì‹œ
 
     if (_curSlotIndex == INDEX_NONE)
         _curSlotIndex = FindEmptySlotIndex();
@@ -94,7 +94,7 @@ void UPreDeployStratagemPanel::HandleEntrySelected(UPreDeployEntryBase* entry)
 
     entry->SetEquipped(true);
 
-    int32 prevID = stgIDs[_curSlotIndex]; // ÀÌÀü¿¡ ÀÖ¾ú´ø ½ºÆ®¶óÅ¸ÁªÀÇ ¾ÆÀÌµğ
+    int32 prevID = stgIDs[_curSlotIndex]; // ì´ì „ì— ìˆì—ˆë˜ ìŠ¤íŠ¸ë¼íƒ€ì ¬ì˜ ì•„ì´ë””
     _equippedStgEntries.RemoveAll([prevID](UPreDeployEntryBase* SelectedEntry)
     {
         if (SelectedEntry && prevID != INDEX_NONE && SelectedEntry->GetItemID() == prevID)
@@ -108,25 +108,25 @@ void UPreDeployStratagemPanel::HandleEntrySelected(UPreDeployEntryBase* entry)
     _state->SetStratagemID(_curSlotIndex, stgID);
 
     entry->SetSelected(true);
-	_equippedStgEntries.Add(entry); // ¼±ÅÃµÈ ¿£Æ®¸® ¸ñ·Ï¿¡ Ãß°¡
+	_equippedStgEntries.Add(entry); // ì„ íƒëœ ì—”íŠ¸ë¦¬ ëª©ë¡ì— ì¶”ê°€
 
     auto slot = Cast<UPreDeployEntryBase>(_slotPanel->GetChildAt(_curSlotIndex));
-    slot->InitializeEntry(stgID); // ¼±ÅÃµÈ ½½·Ô¿¡ ½ºÆ®¶óÅ¸Áª Á¤º¸ ¼³Á¤
+    slot->InitializeEntry(stgID); // ì„ íƒëœ ìŠ¬ë¡¯ì— ìŠ¤íŠ¸ë¼íƒ€ì ¬ ì •ë³´ ì„¤ì •
 
     HideWidget(false);
 
-	_detailPanel->SetDetail(stgID); // »ó¼¼ ÆĞ³Î¿¡ Á¤º¸ ¼³Á¤
+	_detailPanel->SetDetail(stgID); // ìƒì„¸ íŒ¨ë„ì— ì •ë³´ ì„¤ì •
 
 	int32 nextIndex = FindEmptySlotIndex();
     if (nextIndex != INDEX_NONE)
-		SelectSlot(nextIndex); // ´ÙÀ½ ºó ½½·Ô ¼±ÅÃ
+		SelectSlot(nextIndex); // ë‹¤ìŒ ë¹ˆ ìŠ¬ë¡¯ ì„ íƒ
     else
-	    ClosePanel(); // ¸ğµç ½½·ÔÀÌ Ã¤¿öÁ® ÀÖÀ¸¸é ÆĞ³Î ´İ±â
+	    ClosePanel(); // ëª¨ë“  ìŠ¬ë¡¯ì´ ì±„ì›Œì ¸ ìˆìœ¼ë©´ íŒ¨ë„ ë‹«ê¸°
 }
 
 void UPreDeployStratagemPanel::HandleSlotPicked(UPreDeployEntryBase* slot, int32 slotIndex)
 {
-	SelectSlot(slotIndex); // ½½·Ô ¼±ÅÃ Ã³¸®
+	SelectSlot(slotIndex); // ìŠ¬ë¡¯ ì„ íƒ ì²˜ë¦¬
 }
 
 FText UPreDeployStratagemPanel::GetSectionText(UPreDeployEntryBase* entry)
@@ -146,25 +146,25 @@ void UPreDeployStratagemPanel::SelectSlot(int32 slotIndex)
     if (!_state || !_slotPanel || !_state->GetStratagemIDs().IsValidIndex(slotIndex)) return;
     auto* curSlot = Cast<UPreDeployEntryBase>(_slotPanel->GetChildAt(slotIndex));
     if (!curSlot) return;
-	if (_curSlotIndex >= 0 && _curSlotIndex < 4) // ÀÌÀü¿¡ ¼±ÅÃµÈ ½½·ÔÀÌ ÀÖÀ¸¸é
+	if (_curSlotIndex >= 0 && _curSlotIndex < 4) // ì´ì „ì— ì„ íƒëœ ìŠ¬ë¡¯ì´ ìˆìœ¼ë©´
     {
         auto prevSlot = Cast<UPreDeployEntryBase>(_slotPanel->GetChildAt(_curSlotIndex));
-        if (prevSlot) prevSlot->SetSelected(false); // ÀÌÀü¿¡ ¼±ÅÃµÈ ½½·Ô ¼±ÅÃ ÇØÁ¦
+        if (prevSlot) prevSlot->SetSelected(false); // ì´ì „ì— ì„ íƒëœ ìŠ¬ë¡¯ ì„ íƒ í•´ì œ
     }
 
-    _curSlotIndex = slotIndex;     // ÇöÀç ¼±ÅÃµÈ ½½·Ô ÀÎµ¦½º °»½Å
+    _curSlotIndex = slotIndex;     // í˜„ì¬ ì„ íƒëœ ìŠ¬ë¡¯ ì¸ë±ìŠ¤ ê°±ì‹ 
 
-	curSlot->SetSelected(true); // ÇöÀç ½½·Ô ¼±ÅÃ Ç¥½Ã
+	curSlot->SetSelected(true); // í˜„ì¬ ìŠ¬ë¡¯ ì„ íƒ í‘œì‹œ
 
-	OpenPanel(); // ½½·Ô ¼±ÅÃ ½Ã ÆĞ³Î ¿­±â
+	OpenPanel(); // ìŠ¬ë¡¯ ì„ íƒ ì‹œ íŒ¨ë„ ì—´ê¸°
 }
 
 void UPreDeployStratagemPanel::HideWidget(bool isHidden)
 {
     if (isHidden)
     {
-        _sectionPanel->SetVisibility(ESlateVisibility::Hidden); // ¼½¼Ç ÆĞ³Î ¼û±è
-        _detailPanel->SetVisibility(ESlateVisibility::Hidden); // »ó¼¼ ÆĞ³Î ¼û±è
+        _sectionPanel->SetVisibility(ESlateVisibility::Hidden); // ì„¹ì…˜ íŒ¨ë„ ìˆ¨ê¹€
+        _detailPanel->SetVisibility(ESlateVisibility::Hidden); // ìƒì„¸ íŒ¨ë„ ìˆ¨ê¹€
         _backgroundBorder->SetVisibility(ESlateVisibility::Hidden);
         _curSectionText->SetVisibility(ESlateVisibility::Hidden);
         _ZKey->SetVisibility(ESlateVisibility::Hidden);
@@ -172,8 +172,8 @@ void UPreDeployStratagemPanel::HideWidget(bool isHidden)
     }
     else
     {
-        _sectionPanel->SetVisibility(ESlateVisibility::Visible); // ¼½¼Ç ÆĞ³Î Ç¥½Ã
-        _detailPanel->SetVisibility(ESlateVisibility::Visible); // »ó¼¼ ÆĞ³Î Ç¥½Ã
+        _sectionPanel->SetVisibility(ESlateVisibility::Visible); // ì„¹ì…˜ íŒ¨ë„ í‘œì‹œ
+        _detailPanel->SetVisibility(ESlateVisibility::Visible); // ìƒì„¸ íŒ¨ë„ í‘œì‹œ
         _backgroundBorder->SetVisibility(ESlateVisibility::Visible);
         _curSectionText->SetVisibility(ESlateVisibility::Visible);
         _ZKey->SetVisibility(ESlateVisibility::Visible);
@@ -187,7 +187,7 @@ int32 UPreDeployStratagemPanel::FindEmptySlotIndex()
     TArray<int32> stgIDs = _state->GetStratagemIDs();
     for (int32 i = 0; i < stgIDs.Num(); ++i)
     {
-        if (stgIDs[i] == -1) // ºó ½½·Ô Ã£±â
+        if (stgIDs[i] == -1) // ë¹ˆ ìŠ¬ë¡¯ ì°¾ê¸°
             return i;
 	}
 
@@ -205,7 +205,7 @@ void UPreDeployStratagemPanel::OpenPanel()
     _isPanelOpen = true;
 
     if (_slotPanelUp)
-		PlayAnimation(_slotPanelUp, 0.f, 1, EUMGSequencePlayMode::Forward, 2.f); // ½½·Ô ÆĞ³Î ¾Ö´Ï¸ŞÀÌ¼Ç Àç»ı
+		PlayAnimation(_slotPanelUp, 0.f, 1, EUMGSequencePlayMode::Forward, 2.f); // ìŠ¬ë¡¯ íŒ¨ë„ ì• ë‹ˆë©”ì´ì…˜ ì¬ìƒ
 
     HideWidget(false);
 
@@ -241,7 +241,7 @@ void UPreDeployStratagemPanel::OpenPanel()
         Super::HandleEntrySelected(entrySelected);
 
 	if (_panelOpenedEvent.IsBound())
-	    _panelOpenedEvent.Broadcast(true); // Çãºê À§Á¬¿¡¼­ Ã³¸®
+	    _panelOpenedEvent.Broadcast(true); // í—ˆë¸Œ ìœ„ì ¯ì—ì„œ ì²˜ë¦¬
 }
 
 void UPreDeployStratagemPanel::ClosePanel()
@@ -252,10 +252,10 @@ void UPreDeployStratagemPanel::ClosePanel()
     _isPanelOpen = false;
 
     if (_slotPanelUp)
-        PlayAnimation(_slotPanelUp, 0.f, 1, EUMGSequencePlayMode::Reverse, 2.f); // ½½·Ô ÆĞ³Î ¾Ö´Ï¸ŞÀÌ¼Ç ¿ªÀç»ı
+        PlayAnimation(_slotPanelUp, 0.f, 1, EUMGSequencePlayMode::Reverse, 2.f); // ìŠ¬ë¡¯ íŒ¨ë„ ì• ë‹ˆë©”ì´ì…˜ ì—­ì¬ìƒ
 	
     HideWidget(true);
 
 	if (_panelOpenedEvent.IsBound())
-		_panelOpenedEvent.Broadcast(false); // Çãºê À§Á¬¿¡¼­ Ã³¸®
+		_panelOpenedEvent.Broadcast(false); // í—ˆë¸Œ ìœ„ì ¯ì—ì„œ ì²˜ë¦¬
 }

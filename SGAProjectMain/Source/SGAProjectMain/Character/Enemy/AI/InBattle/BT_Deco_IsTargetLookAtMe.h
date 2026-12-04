@@ -21,19 +21,19 @@ protected:
 
         virtual bool CalculateRawConditionValue(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory) const override;
 protected:
-    /** Å¸°Ù ¾×ÅÍ¸¦ °¡Á®¿Ã ºí·¢º¸µå Å°ÀÔ´Ï´Ù. (Actor Å¸ÀÔ) */
+    /** íƒ€ê²Ÿ ì•¡í„°ë¥¼ ê°€ì ¸ì˜¬ ë¸”ë™ë³´ë“œ í‚¤ì…ë‹ˆë‹¤. (Actor íƒ€ì…) */
     UPROPERTY(EditAnywhere, Category = "Blackboard")
     FBlackboardKeySelector TargetActorKey;
 
-    /** Å¸°ÙÀÇ ½Ã¼± Çã¿ë ¿ÀÂ÷ °¢µµ (µµ Degree) */
+    /** íƒ€ê²Ÿì˜ ì‹œì„  í—ˆìš© ì˜¤ì°¨ ê°ë„ (ë„ Degree) */
     UPROPERTY(EditAnywhere, Category = "Condition")
     float AngleTolerance = 15.0f;
 
     /**
-     * µ¥ÄÚ·¹ÀÌÅÍÀÇ Á¶°Ç °Ë»ç ·ÎÁ÷ÀÔ´Ï´Ù.
-     * @param OwnerComp - Behavior Tree ÄÄÆ÷³ÍÆ®
-     * @param NodeMemory - ³ëµå ¸Ş¸ğ¸®
-     * @return Á¶°ÇÀÌ ÃæÁ·µÇ¸é true, ¾Æ´Ï¸é false
+     * ë°ì½”ë ˆì´í„°ì˜ ì¡°ê±´ ê²€ì‚¬ ë¡œì§ì…ë‹ˆë‹¤.
+     * @param OwnerComp - Behavior Tree ì»´í¬ë„ŒíŠ¸
+     * @param NodeMemory - ë…¸ë“œ ë©”ëª¨ë¦¬
+     * @return ì¡°ê±´ì´ ì¶©ì¡±ë˜ë©´ true, ì•„ë‹ˆë©´ false
      */
 	
 };

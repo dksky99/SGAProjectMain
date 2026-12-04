@@ -33,12 +33,12 @@ void UShopSlotWidgetBase::InitializeSlot(const FShopItemData& itemData)
 
 	if (_text)
 	{
-		//if (itemData._shopType == EShopType::Gun) // ÃÑÀÏ °æ¿ì °¡°ÝÀ» ¸Þ´Þ·Î Ç¥½Ã
+		//if (itemData._shopType == EShopType::Gun) // ì´ì¼ ê²½ìš° ê°€ê²©ì„ ë©”ë‹¬ë¡œ í‘œì‹œ
 		//{
 		//	FString priceString = FString::Printf(TEXT("Price: %d"), itemData._price._medals);
 		//	_text->SetText(FText::FromString(priceString));
 		//}
-		//if (itemData._shopType == EShopType::Stratagem) // ½ºÆ®¶óÅ¸ÁªÀÏ °æ¿ì ÀÌ¸§ Ç¥½Ã
+		//if (itemData._shopType == EShopType::Stratagem) // ìŠ¤íŠ¸ë¼íƒ€ì ¬ì¼ ê²½ìš° ì´ë¦„ í‘œì‹œ
 		{
 			_text->SetText(FText::FromString(itemData._itemName));
 		}
@@ -49,23 +49,23 @@ void UShopSlotWidgetBase::InitializeSlot(const FShopItemData& itemData)
 
 	if (GI->IsShopItemPurchased(itemData._shopType, itemData._itemID))
 	{
-		SetPurchased(); // ÀÌ¹Ì ±¸¸ÅÇßÀ» °æ¿ì
+		SetPurchased(); // ì´ë¯¸ êµ¬ë§¤í–ˆì„ ê²½ìš°
 		return;
 	}
 
 	if (!GI->IsShopItemUnlockConditionMet(itemData._condition))
 	{
-		SetLocked(); // Àá±Ý Á¶°ÇÀÌ ÃæÁ·µÇÁö ¾Ê¾ÒÀ» °æ¿ì
+		SetLocked(); // ìž ê¸ˆ ì¡°ê±´ì´ ì¶©ì¡±ë˜ì§€ ì•Šì•˜ì„ ê²½ìš°
 		return;
 	}
 
 	if (GI->CanAffordShopItem(itemData._price))
 	{
-		SetAffordable(); // ±¸¸Å °¡´É
+		SetAffordable(); // êµ¬ë§¤ ê°€ëŠ¥
 	}
 	else
 	{
-		SetUnaffordable(); // ±¸¸Å ºÒ°¡
+		SetUnaffordable(); // êµ¬ë§¤ ë¶ˆê°€
 	}
 }
 

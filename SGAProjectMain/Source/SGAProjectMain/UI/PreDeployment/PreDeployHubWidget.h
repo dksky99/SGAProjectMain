@@ -57,16 +57,16 @@ protected:
 	class UPreDeployStratagemPanel* _stratagemPanel;
 
 	UPROPERTY(meta = (BindWidget))
-	class UWidgetSwitcher* _pageSwitcher; // Àåºñ <-> ½ºÆ®¶óÅ¸Áª
+	class UWidgetSwitcher* _pageSwitcher; // ì¥ë¹„ <-> ìŠ¤íŠ¸ë¼íƒ€ì ¬
 	UPROPERTY(meta = (BindWidget))
-	class UButton* _equipBtn; // ½ºÆ®¶óÅ¸Áª¿¡¼­ Àåºñ·Î
+	class UButton* _equipBtn; // ìŠ¤íŠ¸ë¼íƒ€ì ¬ì—ì„œ ì¥ë¹„ë¡œ
 	UPROPERTY(meta = (BindWidget))
-	class UButton* _stgBtn; // Àåºñ¿¡¼­ ½ºÆ®¶óÅ¸ÁªÀ¸·Î
+	class UButton* _stgBtn; // ì¥ë¹„ì—ì„œ ìŠ¤íŠ¸ë¼íƒ€ì ¬ìœ¼ë¡œ
 
 	UPROPERTY(meta = (BindWidget))
 	class UButton* _launchBtn;
 
-	// EIC ¾×¼Ç
+	// EIC ì•¡ì…˜
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Input")
 	class UInputAction* _navigateAction;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Input")

@@ -16,14 +16,14 @@ AThrowable::AThrowable()
 	RootComponent = _mesh;
 
 
-	_projectileMovement = CreateDefaultSubobject<UProjectileMovementComponent>(TEXT("ProjectileMovement"));	// ÀÌ ÄÄÆ÷³ÍÆ®´Â Åõ»çÃ¼ÀÇ ¹°¸® ±â¹İ ÀÌµ¿°ú Áß·Â, ¹İ»ç µîÀ» ÀÚµ¿À¸·Î Ã³¸®ÇÕ´Ï´Ù
-	_projectileMovement->bRotationFollowsVelocity = true;	// Åõ»çÃ¼°¡ ÀÌµ¿ ¹æÇâ(¼Óµµ º¤ÅÍ)À» µû¶ó È¸ÀüÇÏµµ·Ï ¼³Á¤ÇÕ´Ï´Ù
-	_projectileMovement->ProjectileGravityScale = 1.0f;	// Áß·ÂÀÇ ¿µÇâÀ» ¹Ş´Â Á¤µµ¸¦ ¼³Á¤ÇÕ´Ï´Ù (1.0 = ±âº» Áß·Â)
-	_projectileMovement->InitialSpeed = 800.0f;	// Åõ»çÃ¼°¡ »ı¼ºµÉ ¶§ ÃÊ±â ¼ÓµµÀÔ´Ï´Ù
-	_projectileMovement->MaxSpeed = 3000.0f;	// Åõ»çÃ¼°¡ °¡Áú ¼ö ÀÖ´Â ÃÖ´ë ¼ÓµµÀÔ´Ï´Ù (¼Óµµ Á¦ÇÑ)
-	_projectileMovement->bShouldBounce = true;	// Ãæµ¹ ½Ã ¹İ»ç(Æ¨±è)¸¦ È°¼ºÈ­ÇÕ´Ï´Ù
-	_projectileMovement->Bounciness = 0.3f;	// Æ¨±èÀÇ ¹İ»ç Á¤µµÀÔ´Ï´Ù (1.0 = ¿ÏÀü ¹İ»ç, 0.0 = ¹İ»ç ¾øÀ½)
-	_projectileMovement->Friction = 0.3f;	// ¸¶Âû °è¼öÀÔ´Ï´Ù (0 = ¹Ì²ô·¯¿ò, 1 = ¸Å¿ì Àß ¸ØÃã)
+	_projectileMovement = CreateDefaultSubobject<UProjectileMovementComponent>(TEXT("ProjectileMovement"));	// ì´ ì»´í¬ë„ŒíŠ¸ëŠ” íˆ¬ì‚¬ì²´ì˜ ë¬¼ë¦¬ ê¸°ë°˜ ì´ë™ê³¼ ì¤‘ë ¥, ë°˜ì‚¬ ë“±ì„ ìë™ìœ¼ë¡œ ì²˜ë¦¬í•©ë‹ˆë‹¤
+	_projectileMovement->bRotationFollowsVelocity = true;	// íˆ¬ì‚¬ì²´ê°€ ì´ë™ ë°©í–¥(ì†ë„ ë²¡í„°)ì„ ë”°ë¼ íšŒì „í•˜ë„ë¡ ì„¤ì •í•©ë‹ˆë‹¤
+	_projectileMovement->ProjectileGravityScale = 1.0f;	// ì¤‘ë ¥ì˜ ì˜í–¥ì„ ë°›ëŠ” ì •ë„ë¥¼ ì„¤ì •í•©ë‹ˆë‹¤ (1.0 = ê¸°ë³¸ ì¤‘ë ¥)
+	_projectileMovement->InitialSpeed = 800.0f;	// íˆ¬ì‚¬ì²´ê°€ ìƒì„±ë  ë•Œ ì´ˆê¸° ì†ë„ì…ë‹ˆë‹¤
+	_projectileMovement->MaxSpeed = 3000.0f;	// íˆ¬ì‚¬ì²´ê°€ ê°€ì§ˆ ìˆ˜ ìˆëŠ” ìµœëŒ€ ì†ë„ì…ë‹ˆë‹¤ (ì†ë„ ì œí•œ)
+	_projectileMovement->bShouldBounce = true;	// ì¶©ëŒ ì‹œ ë°˜ì‚¬(íŠ•ê¹€)ë¥¼ í™œì„±í™”í•©ë‹ˆë‹¤
+	_projectileMovement->Bounciness = 0.3f;	// íŠ•ê¹€ì˜ ë°˜ì‚¬ ì •ë„ì…ë‹ˆë‹¤ (1.0 = ì™„ì „ ë°˜ì‚¬, 0.0 = ë°˜ì‚¬ ì—†ìŒ)
+	_projectileMovement->Friction = 0.3f;	// ë§ˆì°° ê³„ìˆ˜ì…ë‹ˆë‹¤ (0 = ë¯¸ë„ëŸ¬ì›€, 1 = ë§¤ìš° ì˜ ë©ˆì¶¤)
 }
 
 // Called when the game starts or when spawned
@@ -62,7 +62,7 @@ void AThrowable::AttachToHand(FName socketName)
 		{
 			AttachToComponent(characterMesh, FAttachmentTransformRules::SnapToTargetNotIncludingScale, socketName);
 
-			// ¹°¸® & Ãæµ¹ ºñÈ°¼ºÈ­
+			// ë¬¼ë¦¬ & ì¶©ëŒ ë¹„í™œì„±í™”
 			if (GetMesh())
 			{
 				GetMesh()->SetSimulatePhysics(false);
@@ -121,7 +121,7 @@ void AThrowable::OnLifeTimeExpired()
 
 void AThrowable::DestroySelf()
 {
-	if (_owner && _owner->GetHeldThrowable() == this) // ¼Õ¿¡ µé°í ÀÖ´ø ¼ö·ùÅºÀÏ °æ¿ì¸¸
+	if (_owner && _owner->GetHeldThrowable() == this) // ì†ì— ë“¤ê³  ìˆë˜ ìˆ˜ë¥˜íƒ„ì¼ ê²½ìš°ë§Œ
 	{
 		_owner->StopThrowPreview();
 	}
@@ -133,7 +133,7 @@ void AThrowable::DestroySelf()
 void AThrowable::OnHit(UPrimitiveComponent* HitComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit)
 {
 	if (!OtherActor || OtherActor == this || OtherActor == _owner)
-		return; // ¹«½Ã: ÀÚ±â ÀÚ½Å ¶Ç´Â ¼ÒÀ¯ÀÚ
+		return; // ë¬´ì‹œ: ìê¸° ìì‹  ë˜ëŠ” ì†Œìœ ì
 }
 
 void AThrowable::OnStopped(const FHitResult& Hit)

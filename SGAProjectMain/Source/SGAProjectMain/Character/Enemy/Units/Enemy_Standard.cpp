@@ -125,7 +125,7 @@ void AEnemy_Standard::CallingReinforce()
 }
 
 
-// ±¼ÆÄ±â´Â ÀÔÀå°ú ÁöÇÏ ´ë±â ¹× ÃâÇöÀ» ÇÏ³ªÀÇ Çàµ¿À¸·Î ÃßÀûÇÏ¸ç Ãë¼Ò ½Ã ÀúÀåÇØ µÐ ÀÌµ¿°ú Ç¥½Ã »óÅÂ¸¦ º¹±¸ÇÑ´Ù.
+// êµ´íŒŒê¸°ëŠ” ìž…ìž¥ê³¼ ì§€í•˜ ëŒ€ê¸° ë° ì¶œí˜„ì„ í•˜ë‚˜ì˜ í–‰ë™ìœ¼ë¡œ ì¶”ì í•˜ë©° ì·¨ì†Œ ì‹œ ì €ìž¥í•´ ë‘” ì´ë™ê³¼ í‘œì‹œ ìƒíƒœë¥¼ ë³µêµ¬í•œë‹¤.
 bool AEnemy_Standard::TryBurrow(AActor* target)
 {
 	// Direct callers must pass the same gate before doing a navigation query.
@@ -260,35 +260,35 @@ void AEnemy_Standard::PartInit()
 	auto part = partDatas->Find(EBodyPart::Head);
 	if (part)
 	{
-		//±âº»ÀûÀÎ »ç¸ÁÈ¿°ú.
+		//ê¸°ë³¸ì ì¸ ì‚¬ë§íš¨ê³¼.
 		if (part->PartStats.IsEmpty() == false)
 			part->PartStats[0]._onPartDestroyed.AddDynamic(this, &AEnemy_Standard::Critical);
 	}
 	part = partDatas->Find(EBodyPart::LeftArm);
 	if (part)
 	{
-		//±âº»ÀûÀÎ »ç¸ÁÈ¿°ú.
+		//ê¸°ë³¸ì ì¸ ì‚¬ë§íš¨ê³¼.
 		if (part->PartStats.IsEmpty() == false)
 			part->PartStats[0]._onPartDestroyed.AddDynamic(this, &AEnemy_Standard::Critical);
 	}
 	part = partDatas->Find(EBodyPart::LeftLeg);
 	if (part)
 	{
-		//±âº»ÀûÀÎ »ç¸ÁÈ¿°ú.
+		//ê¸°ë³¸ì ì¸ ì‚¬ë§íš¨ê³¼.
 		if (part->PartStats.IsEmpty() == false)
 			part->PartStats[0]._onPartDestroyed.AddDynamic(this, &AEnemy_Standard::Critical);
 	}
 	part = partDatas->Find(EBodyPart::RightArm);
 	if (part)
 	{
-		//±âº»ÀûÀÎ »ç¸ÁÈ¿°ú.
+		//ê¸°ë³¸ì ì¸ ì‚¬ë§íš¨ê³¼.
 		if (part->PartStats.IsEmpty() == false)
 			part->PartStats[0]._onPartDestroyed.AddDynamic(this, &AEnemy_Standard::Critical);
 	}
 	part = partDatas->Find(EBodyPart::RightLeg);
 	if (part)
 	{
-		//±âº»ÀûÀÎ »ç¸ÁÈ¿°ú.
+		//ê¸°ë³¸ì ì¸ ì‚¬ë§íš¨ê³¼.
 		if (part->PartStats.IsEmpty() == false)
 			part->PartStats[0]._onPartDestroyed.AddDynamic(this, &AEnemy_Standard::Critical);
 	}

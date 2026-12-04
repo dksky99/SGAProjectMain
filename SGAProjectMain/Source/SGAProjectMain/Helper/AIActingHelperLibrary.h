@@ -14,11 +14,11 @@
 UENUM(BlueprintType)
 enum class EAimStatus : uint8
 {
-    // ¿Ïº®È÷ Á¶ÁØÀÌ ³¡³­ »óÅÂ
+    // ì™„ë²½íˆ ì¡°ì¤€ì´ ëë‚œ ìƒíƒœ
     Aligned UMETA(DisplayName = "Aligned"),
-    // ÁÂ¿ì(Yaw)´Â ¸Â¾ÒÁö¸¸, »óÇÏ(Pitch) Á¶ÁØÀÌ ÇÊ¿äÇÑ »óÅÂ
+    // ì¢Œìš°(Yaw)ëŠ” ë§ì•˜ì§€ë§Œ, ìƒí•˜(Pitch) ì¡°ì¤€ì´ í•„ìš”í•œ ìƒíƒœ
     NeedsPitchCorrection UMETA(DisplayName = "Needs Pitch Correction"),
-    // Á¶ÁØÀÌ ¿ÏÀüÈ÷ ºø³ª°£ »óÅÂ
+    // ì¡°ì¤€ì´ ì™„ì „íˆ ë¹—ë‚˜ê°„ ìƒíƒœ
     Misaligned UMETA(DisplayName = "Misaligned")
 };
 
@@ -28,15 +28,15 @@ class SGAPROJECTMAIN_API UAIActingHelperLibrary : public UBlueprintFunctionLibra
 	GENERATED_BODY()
 public:
     
-     // ¸ñÇ¥ ÁöÁ¡°ú ¹ß»ç ¼Óµµ¸¦ ±â¹İÀ¸·Î Æ÷¹°¼± ¿îµ¿ÀÇ ¹ß»ç ¹æÇâ º¤ÅÍ¸¦ °è»êÇÕ´Ï´Ù.
+     // ëª©í‘œ ì§€ì ê³¼ ë°œì‚¬ ì†ë„ë¥¼ ê¸°ë°˜ìœ¼ë¡œ í¬ë¬¼ì„  ìš´ë™ì˜ ë°œì‚¬ ë°©í–¥ ë²¡í„°ë¥¼ ê³„ì‚°í•©ë‹ˆë‹¤.
     UFUNCTION(BlueprintCallable, Category = "AI|Trajectory")
-    static bool CalculateLaunchDirection(   // @return ¸ñÇ¥¿¡ µµ´ŞÇÒ ¼ö ÀÖ´Â °æ·Î°¡ Á¸ÀçÇÏ¸é true¸¦, ±×·¸Áö ¾ÊÀ¸¸é false¸¦ ¹İÈ¯ÇÕ´Ï´Ù.
-        FVector& OutLaunchDirection,        // @param  OutLaunchDirection - °è»êµÈ ¹ß»ç ¹æÇâ º¤ÅÍ (´ÜÀ§ º¤ÅÍ)°¡ ÀúÀåµÉ º¯¼öÀÔ´Ï´Ù.
-        const FVector& StartLocation,       // @param  StartLocation - ¹ß»çÃ¼ÀÇ ½ÃÀÛ À§Ä¡ÀÔ´Ï´Ù.
-        const FVector& TargetLocation,      // @param  TargetLocation - ¹ß»çÃ¼ÀÇ ¸ñÇ¥ À§Ä¡ÀÔ´Ï´Ù.
-        float LaunchSpeed,                  // @param  LaunchSpeed - ¹ß»çÃ¼ÀÇ ÃÊ±â ¼Ó·Â (Èû)ÀÔ´Ï´Ù.
-        bool bPreferHighArc = false,        // @param  bPreferHighArc - trueÀÏ °æ¿ì µÎ °³ÀÇ °¡´ÉÇÑ °æ·Î Áß ³ôÀº Æ÷¹°¼±À», falseÀÏ °æ¿ì ³·Àº Æ÷¹°¼±À» ¼±ÅÃÇÕ´Ï´Ù.
-        float GravityMagnitude = 980.0f     // @param  GravityMagnitude - Áß·ÂÀÇ Å©±âÀÔ´Ï´Ù. ±âº»°ªÀº Áö±¸ Áß·Â(980 cm/s^2)ÀÔ´Ï´Ù.
+    static bool CalculateLaunchDirection(   // @return ëª©í‘œì— ë„ë‹¬í•  ìˆ˜ ìˆëŠ” ê²½ë¡œê°€ ì¡´ì¬í•˜ë©´ trueë¥¼, ê·¸ë ‡ì§€ ì•Šìœ¼ë©´ falseë¥¼ ë°˜í™˜í•©ë‹ˆë‹¤.
+        FVector& OutLaunchDirection,        // @param  OutLaunchDirection - ê³„ì‚°ëœ ë°œì‚¬ ë°©í–¥ ë²¡í„° (ë‹¨ìœ„ ë²¡í„°)ê°€ ì €ì¥ë  ë³€ìˆ˜ì…ë‹ˆë‹¤.
+        const FVector& StartLocation,       // @param  StartLocation - ë°œì‚¬ì²´ì˜ ì‹œì‘ ìœ„ì¹˜ì…ë‹ˆë‹¤.
+        const FVector& TargetLocation,      // @param  TargetLocation - ë°œì‚¬ì²´ì˜ ëª©í‘œ ìœ„ì¹˜ì…ë‹ˆë‹¤.
+        float LaunchSpeed,                  // @param  LaunchSpeed - ë°œì‚¬ì²´ì˜ ì´ˆê¸° ì†ë ¥ (í˜)ì…ë‹ˆë‹¤.
+        bool bPreferHighArc = false,        // @param  bPreferHighArc - trueì¼ ê²½ìš° ë‘ ê°œì˜ ê°€ëŠ¥í•œ ê²½ë¡œ ì¤‘ ë†’ì€ í¬ë¬¼ì„ ì„, falseì¼ ê²½ìš° ë‚®ì€ í¬ë¬¼ì„ ì„ ì„ íƒí•©ë‹ˆë‹¤.
+        float GravityMagnitude = 980.0f     // @param  GravityMagnitude - ì¤‘ë ¥ì˜ í¬ê¸°ì…ë‹ˆë‹¤. ê¸°ë³¸ê°’ì€ ì§€êµ¬ ì¤‘ë ¥(980 cm/s^2)ì…ë‹ˆë‹¤.
     );
 
 
@@ -44,30 +44,30 @@ public:
    
 
     /**
-    // * Ä³¸¯ÅÍÀÇ ÁÂ¿ì(Yaw) Á¶ÁØÀÌ ¸Â¾Ò´ÂÁö, ¾Æ´Ï¸é »óÇÏ(Pitch) Á¶ÁØ¸¸ ÇÊ¿äÇÑÁö »ó¼¼È÷ È®ÀÎÇÕ´Ï´Ù.
+    // * ìºë¦­í„°ì˜ ì¢Œìš°(Yaw) ì¡°ì¤€ì´ ë§ì•˜ëŠ”ì§€, ì•„ë‹ˆë©´ ìƒí•˜(Pitch) ì¡°ì¤€ë§Œ í•„ìš”í•œì§€ ìƒì„¸íˆ í™•ì¸í•©ë‹ˆë‹¤.
      */
     UFUNCTION(BlueprintPure, Category = "AI|Aiming", meta = (DefaultToSelf = "Character"))
-    static EAimStatus CheckAimAndSuggestCorrection(     // * @return ÇöÀç Á¶ÁØ »óÅÂ¸¦ EAimStatus ¿­°ÅÇüÀ¸·Î ¹İÈ¯ÇÕ´Ï´Ù.
-        const AActor* Character,                        // * @param Character - È®ÀÎÇÒ Ä³¸¯ÅÍ ¾×ÅÍÀÔ´Ï´Ù. Ä³¸¯ÅÍÀÇ Á¤¸é°ú À§ÂÊ ¹æÇâÀ» ±âÁØÀ¸·Î »ï½À´Ï´Ù.
-        const FVector& TargetLocation,                  // * @param TargetLocation - ¸ñÇ¥ ÁöÁ¡ÀÇ À§Ä¡ÀÔ´Ï´Ù.
-        float YawAngleTolerance = 10.0f                 // * @param YawAngleTolerance - ÁÂ¿ì(Yaw) Á¶ÁØÀÇ Çã¿ë °¢µµ (Degree ´ÜÀ§) ÀÔ´Ï´Ù.
+    static EAimStatus CheckAimAndSuggestCorrection(     // * @return í˜„ì¬ ì¡°ì¤€ ìƒíƒœë¥¼ EAimStatus ì—´ê±°í˜•ìœ¼ë¡œ ë°˜í™˜í•©ë‹ˆë‹¤.
+        const AActor* Character,                        // * @param Character - í™•ì¸í•  ìºë¦­í„° ì•¡í„°ì…ë‹ˆë‹¤. ìºë¦­í„°ì˜ ì •ë©´ê³¼ ìœ„ìª½ ë°©í–¥ì„ ê¸°ì¤€ìœ¼ë¡œ ì‚¼ìŠµë‹ˆë‹¤.
+        const FVector& TargetLocation,                  // * @param TargetLocation - ëª©í‘œ ì§€ì ì˜ ìœ„ì¹˜ì…ë‹ˆë‹¤.
+        float YawAngleTolerance = 10.0f                 // * @param YawAngleTolerance - ì¢Œìš°(Yaw) ì¡°ì¤€ì˜ í—ˆìš© ê°ë„ (Degree ë‹¨ìœ„) ì…ë‹ˆë‹¤.
     );
 
 
     UFUNCTION(BlueprintPure, Category = "AI|Aiming", meta = (DefaultToSelf = "Character"))
-    static bool IsFacingTarget_WithAngle(       // return »ó´ëÀÇ ½Ã¼±È¤Àº Á¤¸éº¤ÅÍ°¡ ÀÚ½Å°ú ¾ó¸¶³ª ÀÏÄ¡ÇÏ´ÂÁö È®ÀÎ. 
+    static bool IsFacingTarget_WithAngle(       // return ìƒëŒ€ì˜ ì‹œì„ í˜¹ì€ ì •ë©´ë²¡í„°ê°€ ìì‹ ê³¼ ì–¼ë§ˆë‚˜ ì¼ì¹˜í•˜ëŠ”ì§€ í™•ì¸. 
         const FVector& OwnerLoc,        // OwnerLoc.  
-        const FVector& TargetLoc ,      // TargetLoc  :´ë»óÀÇ ½Ã¼±ÀÇ ½ÃÀÛÁ¡. ¸Ó¸®ÀÏ¼ö ÀÖ°í ÃÑ±¸ÀÏ¼ö ÀÖ°í ±×³É Ä³¸¯ÅÍÀÇ ·çÆ® ÄÄÆ÷³ÍÆ®ÀÇ À§Ä¡ÀÏ ¼ö ÀÖ´Ù.
-        const FVector& TargetLook,      // TargetLook  :´ë»óÀÇ ½Ã¼± ¹æÇâ.
+        const FVector& TargetLoc ,      // TargetLoc  :ëŒ€ìƒì˜ ì‹œì„ ì˜ ì‹œì‘ì . ë¨¸ë¦¬ì¼ìˆ˜ ìˆê³  ì´êµ¬ì¼ìˆ˜ ìˆê³  ê·¸ëƒ¥ ìºë¦­í„°ì˜ ë£¨íŠ¸ ì»´í¬ë„ŒíŠ¸ì˜ ìœ„ì¹˜ì¼ ìˆ˜ ìˆë‹¤.
+        const FVector& TargetLook,      // TargetLook  :ëŒ€ìƒì˜ ì‹œì„  ë°©í–¥.
         float& OutputAngle,
-        float AngleTolerance = 15.0f     // ´ë»óÀÇ ½Ã¼±ÀÇ Áß½É¿¡¼­ ¾ó¸¶¸¸Å­ ¹ş¾î³ªÀÖ¾î¾ß º¸°íÀÖÁö ¾Ê´Â°ÍÀ¸·Î Ä¡´ÂÁö
+        float AngleTolerance = 15.0f     // ëŒ€ìƒì˜ ì‹œì„ ì˜ ì¤‘ì‹¬ì—ì„œ ì–¼ë§ˆë§Œí¼ ë²—ì–´ë‚˜ìˆì–´ì•¼ ë³´ê³ ìˆì§€ ì•ŠëŠ”ê²ƒìœ¼ë¡œ ì¹˜ëŠ”ì§€
         );
     UFUNCTION(BlueprintPure, Category = "AI|Aiming", meta = (DefaultToSelf = "Character"))
-    static bool IsFacingTarget(       // return »ó´ëÀÇ ½Ã¼±È¤Àº Á¤¸éº¤ÅÍ°¡ ÀÚ½Å°ú ¾ó¸¶³ª ÀÏÄ¡ÇÏ´ÂÁö È®ÀÎ. 
+    static bool IsFacingTarget(       // return ìƒëŒ€ì˜ ì‹œì„ í˜¹ì€ ì •ë©´ë²¡í„°ê°€ ìì‹ ê³¼ ì–¼ë§ˆë‚˜ ì¼ì¹˜í•˜ëŠ”ì§€ í™•ì¸. 
         const FVector& OwnerLoc,        // OwnerLoc.  
-        const FVector& TargetLoc,      // TargetLoc  :´ë»óÀÇ ½Ã¼±ÀÇ ½ÃÀÛÁ¡. ¸Ó¸®ÀÏ¼ö ÀÖ°í ÃÑ±¸ÀÏ¼ö ÀÖ°í ±×³É Ä³¸¯ÅÍÀÇ ·çÆ® ÄÄÆ÷³ÍÆ®ÀÇ À§Ä¡ÀÏ ¼ö ÀÖ´Ù.
-        const FVector& TargetLook,      // TargetLook  :´ë»óÀÇ ½Ã¼± ¹æÇâ.
-        float AngleTolerance = 15.0f     // ´ë»óÀÇ ½Ã¼±ÀÇ Áß½É¿¡¼­ ¾ó¸¶¸¸Å­ ¹ş¾î³ªÀÖ¾î¾ß º¸°íÀÖÁö ¾Ê´Â°ÍÀ¸·Î Ä¡´ÂÁö
+        const FVector& TargetLoc,      // TargetLoc  :ëŒ€ìƒì˜ ì‹œì„ ì˜ ì‹œì‘ì . ë¨¸ë¦¬ì¼ìˆ˜ ìˆê³  ì´êµ¬ì¼ìˆ˜ ìˆê³  ê·¸ëƒ¥ ìºë¦­í„°ì˜ ë£¨íŠ¸ ì»´í¬ë„ŒíŠ¸ì˜ ìœ„ì¹˜ì¼ ìˆ˜ ìˆë‹¤.
+        const FVector& TargetLook,      // TargetLook  :ëŒ€ìƒì˜ ì‹œì„  ë°©í–¥.
+        float AngleTolerance = 15.0f     // ëŒ€ìƒì˜ ì‹œì„ ì˜ ì¤‘ì‹¬ì—ì„œ ì–¼ë§ˆë§Œí¼ ë²—ì–´ë‚˜ìˆì–´ì•¼ ë³´ê³ ìˆì§€ ì•ŠëŠ”ê²ƒìœ¼ë¡œ ì¹˜ëŠ”ì§€
     );
     UFUNCTION(BlueprintPure, Category = "MyMath|Helpers", meta = (DisplayName = "Calculate Spread Direction"))
     static FVector CalculateSpreadDirection(const FVector& Dir, float ErrorAngleDeg);

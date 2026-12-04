@@ -6,7 +6,7 @@
 #include "GameFramework/Character.h"
 #include "../Interface/Targetable.h"
 
-#include "Perception/AIPerceptionTypes.h"	//°¨°¢ ±¸ºĞ Á¦¾î, °¨°¢ ÀÚ±Ø °ü¸®
+#include "Perception/AIPerceptionTypes.h"	//ê°ê° êµ¬ë¶„ ì œì–´, ê°ê° ìê·¹ ê´€ë¦¬
 #include "GenericTeamAgentInterface.h"
 
 #include "../SGAProjectMain.h"
@@ -51,13 +51,13 @@ protected:
 
 	struct FCDamageEvent AttackDataToDamageEvent(class UUnitAttackDataAsset* attackData);
 
-	//°¢ ÆÄÆ®¿¡ ÆÄ±«½Ã È£ÃâµÉ µ¨¸®°ÔÀÌÆ®¸¦ Ãß°¡ÇÏ´Â ¸Ş¼Òµå
+	//ê° íŒŒíŠ¸ì— íŒŒê´´ì‹œ í˜¸ì¶œë  ë¸ë¦¬ê²Œì´íŠ¸ë¥¼ ì¶”ê°€í•˜ëŠ” ë©”ì†Œë“œ
 	virtual void PartInit();
 
-	//Áï»ç ÇÔ¼ö´Ù. ºÎÀ§ÆÄ±«½Ã Áï»çÇÑ´Ù¸é ÀÌÇÔ¼ö¸¦ È£ÃâÇÏ¿© ÄÚ¾îhp¸¦ 0À¸·Î ¸¸µé°ÍÀÌ´Ù.
+	//ì¦‰ì‚¬ í•¨ìˆ˜ë‹¤. ë¶€ìœ„íŒŒê´´ì‹œ ì¦‰ì‚¬í•œë‹¤ë©´ ì´í•¨ìˆ˜ë¥¼ í˜¸ì¶œí•˜ì—¬ ì½”ì–´hpë¥¼ 0ìœ¼ë¡œ ë§Œë“¤ê²ƒì´ë‹¤.
 	UFUNCTION()
 	void Critical();
-	//ºÎÀ§ÆÄ±«½Ã »ç¸ÁÇØ¾ßÇÏÁö¸¸ ¸îÃÊÁ¤µµ À¯¿¹±â°£À» ¹Ş´Â ÇÔ¼ö.Ãß°¡Ã¼·ÂÀ» ¹Ş°í ¸îÃÊ¿¡°ÉÃÄ ÇÇÇØ¸¦ ÀÔ´Ù »ç¸ÁÇÏ°ÔµÈ´Ù.
+	//ë¶€ìœ„íŒŒê´´ì‹œ ì‚¬ë§í•´ì•¼í•˜ì§€ë§Œ ëª‡ì´ˆì •ë„ ìœ ì˜ˆê¸°ê°„ì„ ë°›ëŠ” í•¨ìˆ˜.ì¶”ê°€ì²´ë ¥ì„ ë°›ê³  ëª‡ì´ˆì—ê±¸ì³ í”¼í•´ë¥¼ ì…ë‹¤ ì‚¬ë§í•˜ê²Œëœë‹¤.
 	virtual void TimeLimit() {}
 
 	
@@ -98,10 +98,10 @@ public:
 	void KnockDownRecovery();
 
 	//virtual float TakeDamage(float damageAmount, FDamageEvent const& damageEvent, AController* eventInstigator, AActor* damageCauser) override;
-	//°í½ºÆ® ¾×ÅÍ¸¦ »ÌÀ¸´Ï µµÀúÈ÷ ÀÚ¿¬½º·´Áö ¸øÇÏ´Ù Æ÷Áî º¹»çµµ Á¦´ë·Î¾ÈµÇ°íÀÖ°í ¾×ÅÍ»ı¼ººÎºĞµµ ºÎÀÚ¿¬½º·´´Ù
-	//±×³É ¸Ş½Ã¸¦ ·¡±×µ¹·Î µå¶øÇÏ°í »ç¸ÁÈÄ 1ºĞµ¿¾È Ä³¸¯ÅÍ¸¦ ¿ÏÀüÈ÷ ¹«·ÂÈ­ÇØ³õ°í 1ºĞµÚ ½½±×¸Ó´Ï ·¹º§¿¡¼­ Áö¿î ÈÄ º¹±¸ÇØ¼­ ½á¸Ô´Â °ÍÀ¸·Î °¡ÀÚ
-	//Ä³¸¯ÅÍÀÇ ¼øÈ¯Àº ½ºÆù-> »ç¸Á->·¡±×µ¹->·¡±×µ¹¿¡¼­ È¸º¹,Ç®·Î º¹±Í->»óÅÂ º¹±¸ ÈÄ ½ºÆù
-	void CharacterToRagdoll();
+	//ê³ ìŠ¤íŠ¸ ì•¡í„°ë¥¼ ë½‘ìœ¼ë‹ˆ ë„ì €íˆ ìì—°ìŠ¤ëŸ½ì§€ ëª»í•˜ë‹¤ í¬ì¦ˆ ë³µì‚¬ë„ ì œëŒ€ë¡œì•ˆë˜ê³ ìˆê³  ì•¡í„°ìƒì„±ë¶€ë¶„ë„ ë¶€ìì—°ìŠ¤ëŸ½ë‹¤
+	//ê·¸ëƒ¥ ë©”ì‹œë¥¼ ë˜ê·¸ëŒë¡œ ë“œëí•˜ê³  ì‚¬ë§í›„ 1ë¶„ë™ì•ˆ ìºë¦­í„°ë¥¼ ì™„ì „íˆ ë¬´ë ¥í™”í•´ë†“ê³  1ë¶„ë’¤ ìŠ¬ê·¸ë¨¸ë‹ˆ ë ˆë²¨ì—ì„œ ì§€ìš´ í›„ ë³µêµ¬í•´ì„œ ì¨ë¨¹ëŠ” ê²ƒìœ¼ë¡œ ê°€ì
+	//ìºë¦­í„°ì˜ ìˆœí™˜ì€ ìŠ¤í°-> ì‚¬ë§->ë˜ê·¸ëŒ->ë˜ê·¸ëŒì—ì„œ íšŒë³µ,í’€ë¡œ ë³µê·€->ìƒíƒœ ë³µêµ¬ í›„ ìŠ¤í°
+	virtual void CharacterToRagdoll();
 	virtual void KnockDown(float time=3.f);
 	virtual void RecoverFromKnockDown();
 	virtual void Dead();
@@ -118,7 +118,7 @@ public:
 	virtual void CalcFocusingLoc();
 
 	FVector GetFocusingLoc() { return _focusingLoc; }
-	// ITargetableÀ»(¸¦) ÅëÇØ »ó¼ÓµÊ
+	// ITargetableì„(ë¥¼) í†µí•´ ìƒì†ë¨
 	virtual bool GetTargetLook(FVector& loc,FVector& dir)  override;
 
 
@@ -135,64 +135,65 @@ public:
 	class UStatComponent* GetStatComponent() ;
 	class UCharacterStateComponent* GetStateComponent();
 	UFUNCTION()
-	virtual void OnPartDestroyed_Handler(EBodyPart part); // »ó¼Ó¹Ş¾Æ¼­ °¢ ºÎÀ§º° ºÎÀ§ÆÄ±« ±¸Çö
+	virtual void OnPartDestroyed_Handler(EBodyPart part); // ìƒì†ë°›ì•„ì„œ ê° ë¶€ìœ„ë³„ ë¶€ìœ„íŒŒê´´ êµ¬í˜„
 
 	UFUNCTION()
-	virtual void RestoreAllParts(); // ¸ğµç ÆÄ¼ÕºÎÀ§ º¹±¸ (ÆÄ¼ÕÃ¼Å© x)
+	virtual void RestoreAllParts(); // ëª¨ë“  íŒŒì†ë¶€ìœ„ ë³µêµ¬ (íŒŒì†ì²´í¬ x)
 
 	UFUNCTION()
-	virtual void OnDeath_Handler(); // »ó¼Ó¹Ş¾Æ¼­ Á×¾úÀ» ½Ã µ¿ÀÛ ±¸Çö
+	virtual void OnDeath_Handler(); // ìƒì†ë°›ì•„ì„œ ì£½ì—ˆì„ ì‹œ ë™ì‘ êµ¬í˜„
 
 
 	UFUNCTION()
-	virtual void OnCharacterStateChange_Handler(ECharacterState state); // »ó¼Ó¹Ş¾Æ¼­ Á×¾úÀ» ½Ã µ¿ÀÛ ±¸Çö
+	virtual void OnCharacterStateChange_Handler(ECharacterState state); // ìƒì†ë°›ì•„ì„œ ì£½ì—ˆì„ ì‹œ ë™ì‘ êµ¬í˜„
 
-	// ITargetableÀ»(¸¦) ÅëÇØ »ó¼ÓµÊ
+	// ITargetableì„(ë¥¼) í†µí•´ ìƒì†ë¨
 	bool IsTargetable() const override;
-	// ITargetableÀ»(¸¦) ÅëÇØ »ó¼ÓµÊ
+	// ITargetableì„(ë¥¼) í†µí•´ ìƒì†ë¨
 	FTransform GetTargetTransform() const override;
 
 
-	//±ÙÁ¢°ø°İ ±â´ÉÀº ¿ì¼± ºí·çÇÁ¸°Æ®¿¡¼­ Ãæµ¹Ã¼µéÀ» ¸Ş½Ã¿¡ ºÎÂøÇÏ°í ¹Ğ¸®Äİ¸®´õ ¸Ê¿¡ ÀÌ¸§°ú Äİ¸®ÀüÀ» Àû¾î¼­ Ãß°¡ÇÏ´Â°ÍÀ» ½ÃÀÛÀ¸·Î ÀüºÎ Ãß°¡ ÈÄ ¾Æ·¡ ÇÔ¼ö¸¦ È£ÃâÇØ ÃÊ±âÈ­ÇØÁØ´Ù.
+	//ê·¼ì ‘ê³µê²© ê¸°ëŠ¥ì€ ìš°ì„  ë¸”ë£¨í”„ë¦°íŠ¸ì—ì„œ ì¶©ëŒì²´ë“¤ì„ ë©”ì‹œì— ë¶€ì°©í•˜ê³  ë°€ë¦¬ì½œë¦¬ë” ë§µì— ì´ë¦„ê³¼ ì½œë¦¬ì „ì„ ì ì–´ì„œ ì¶”ê°€í•˜ëŠ”ê²ƒì„ ì‹œì‘ìœ¼ë¡œ ì „ë¶€ ì¶”ê°€ í›„ ì•„ë˜ í•¨ìˆ˜ë¥¼ í˜¸ì¶œí•´ ì´ˆê¸°í™”í•´ì¤€ë‹¤.
 	UFUNCTION(BlueprintCallable)
 	virtual void InitMeleeColliders();
 
-	//Ãæµ¹½Ã È£ÃâµÉ ÇÔ¼ö
+	//ì¶©ëŒì‹œ í˜¸ì¶œë  í•¨ìˆ˜
 	UFUNCTION()
 	void OnWeaponOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor,
 		UPrimitiveComponent* OtherComp, int32 OtherBodyIndex,
 		bool bFromSweep, const FHitResult& SweepResult);
-	//·£´ıÀ¸·Î °¡Áö°íÀÖ´Â °ø°İ µ¥ÀÌÅÍÁßÇÏ³ª¸¦ °ñ¶ó¼­ È£Ãâ
+	//ëœë¤ìœ¼ë¡œ ê°€ì§€ê³ ìˆëŠ” ê³µê²© ë°ì´í„°ì¤‘í•˜ë‚˜ë¥¼ ê³¨ë¼ì„œ í˜¸ì¶œ
 	virtual bool AttackMelee();
 	virtual void ActionEnd();
-	//°ø°İÀÌ ½Ç½ÃµÇ±âÀü °ø°İµ¥ÀÌÅÍ¿¡¼­ ÀÌ °ø°İ¿¡ »ç¿ëÇÏ´Â Äİ¸®´õµéÀ» ¸®½ºÆ®¿¡ Ãß°¡
+	//ê³µê²©ì´ ì‹¤ì‹œë˜ê¸°ì „ ê³µê²©ë°ì´í„°ì—ì„œ ì´ ê³µê²©ì— ì‚¬ìš©í•˜ëŠ” ì½œë¦¬ë”ë“¤ì„ ë¦¬ìŠ¤íŠ¸ì— ì¶”ê°€
 	virtual void SetMeleeColisions(class UUnitAttackDataAsset* data);
-	//°ø°İ¸ğ¼ÇÀÌ ³¡³­ ÈÄ »ç¿ëÇß´ø Äİ¸®´õµéÀ» ¸®½ºÆ®¿¡¼­ ÇØÁ¦
+	//ê³µê²©ëª¨ì…˜ì´ ëë‚œ í›„ ì‚¬ìš©í–ˆë˜ ì½œë¦¬ë”ë“¤ì„ ë¦¬ìŠ¤íŠ¸ì—ì„œ í•´ì œ
 	virtual void ReleaseMeleeColision();
-	//¸®½ºÆ®¿¡ ÀÖ´Â Äİ¸®´õµé È°¼ºÈ­, ºñÈ°¼ºÈ­
+	//ë¦¬ìŠ¤íŠ¸ì— ìˆëŠ” ì½œë¦¬ë”ë“¤ í™œì„±í™”, ë¹„í™œì„±í™”
 	virtual void ActivateMeleeColision();
 	virtual void DeactivateMeleeColision();
 
-	//µ¥¹ÌÁöÀÌº¥Æ®¿¡ ±â·ÏµÈ ÄÄÆ÷³ÍÆ®·ÎºÎÅÍ ¾î´À ºÎÀ§ÀÎÁö »Ì¾Æ³»´Â ÇÔ¼ö
+	//ë°ë¯¸ì§€ì´ë²¤íŠ¸ì— ê¸°ë¡ëœ ì»´í¬ë„ŒíŠ¸ë¡œë¶€í„° ì–´ëŠ ë¶€ìœ„ì¸ì§€ ë½‘ì•„ë‚´ëŠ” í•¨ìˆ˜
 	EBodyPart GetHittedPart( const struct FCDamageEvent * DamageEvent);
-	//»Ì¾ÆÁø ºÎÀ§¿¡¼­ Ä³¸¯ÅÍ¸¶´Ù ÆÇÁ¤ÀÌ ´Ù¸¦ ¼öÀÖ´Ù ¸¸¾à Æ¯º°ÇÑ ÆÄÆ® ÆÇÁ¤À» °®´ÂÀ¯´ÖµéÀº ÀÌ°ÍÀ» ¿À¹ö¶óÀÌµå.
-	//±âº»ÀûÀ¸·Î´Â Á¦ÀÏ Ã¹¹øÂ° ·¹ÀÌ¾î¸¦ °¡Á®¿Àµµ·Ï ÇØ³ù´Ù. ÆÇÁ¤ÀÌ ÇÊ¿äÇÏ´Ù¸é switch¹®°ú enumÀ» È°¿ëÇØ 
+	//ë½‘ì•„ì§„ ë¶€ìœ„ì—ì„œ ìºë¦­í„°ë§ˆë‹¤ íŒì •ì´ ë‹¤ë¥¼ ìˆ˜ìˆë‹¤ ë§Œì•½ íŠ¹ë³„í•œ íŒŒíŠ¸ íŒì •ì„ ê°–ëŠ”ìœ ë‹›ë“¤ì€ ì´ê²ƒì„ ì˜¤ë²„ë¼ì´ë“œ.
+	//ê¸°ë³¸ì ìœ¼ë¡œëŠ” ì œì¼ ì²«ë²ˆì§¸ ë ˆì´ì–´ë¥¼ ê°€ì ¸ì˜¤ë„ë¡ í•´ë†¨ë‹¤. íŒì •ì´ í•„ìš”í•˜ë‹¤ë©´ switchë¬¸ê³¼ enumì„ í™œìš©í•´ 
 	virtual struct FUnitPartStat* GetHittedPartStat(EBodyPart part, const UPrimitiveComponent* OverlappedComponent=nullptr, FVector hitLoc=FVector::ZeroVector);
 
-	//ºÎÀ§ÀÇ º¹±¸¸¦ ÇÒ‹š »ç¿ë. ÆÄ±«µÇ¾î È¿°ú¸¦ ¹ßµ¿ÇÑ°Ô ÀÖ´Ù¸é º¹±¸ÇÒ‹š ÀÌ°É ¿À¹ö¶óÀÌµåÇØ¼­ º¹±¸.
+	//ë¶€ìœ„ì˜ ë³µêµ¬ë¥¼ í• ë–„ ì‚¬ìš©. íŒŒê´´ë˜ì–´ íš¨ê³¼ë¥¼ ë°œë™í•œê²Œ ìˆë‹¤ë©´ ë³µêµ¬í• ë–„ ì´ê±¸ ì˜¤ë²„ë¼ì´ë“œí•´ì„œ ë³µêµ¬.
 	virtual void RestoreParts() {}
 
 	virtual float TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
 
-	// ¾àÇÑ ºñÆ²°Å¸². Çï´ÙÀÌ¹ö¶ó¸é Àá½Ã Á¶ÁØÁ¡ÀÌ Æ¢°í ÀûÀÌ¶ó¸é ¸Â´Â¼ø°£ ÀÌµ¿¼Óµµ°¡ ÃÊ±âÈ­µÈ´Ù.
+	// ì•½í•œ ë¹„í‹€ê±°ë¦¼. í—¬ë‹¤ì´ë²„ë¼ë©´ ì ì‹œ ì¡°ì¤€ì ì´ íŠ€ê³  ì ì´ë¼ë©´ ë§ëŠ”ìˆœê°„ ì´ë™ì†ë„ê°€ ì´ˆê¸°í™”ëœë‹¤.
 	virtual void WeakStagger(float time);
 
-	// °­ÇÑ ºñÆ²°Å¸². Çï´ÙÀÌ¹ö¶ó¸é ³Ë´Ù¿îÀÌµÇ°í ¹ĞÄ¡±â ¼öÄ¡¸¸Å­ Æ¨°Ü³ª°£´Ù. ÀûÀÌ¶ó¸é ¸ùÅ¸ÁÖ°¡ Äµ½½µÈ´Ù.
+	// ê°•í•œ ë¹„í‹€ê±°ë¦¼. í—¬ë‹¤ì´ë²„ë¼ë©´ ë„‰ë‹¤ìš´ì´ë˜ê³  ë°€ì¹˜ê¸° ìˆ˜ì¹˜ë§Œí¼ íŠ•ê²¨ë‚˜ê°„ë‹¤. ì ì´ë¼ë©´ ëª½íƒ€ì£¼ê°€ ìº”ìŠ¬ëœë‹¤.
 	virtual void StrongStagger(float time);
 
 	void KnockBack(FVector dir);
+	virtual void ApplyStaggerImpulse(const struct FCDamageEvent& Damage);
 
-	//ÇÑ¹øÀÇ OnOff·Î ÇÑ ¾×ÅÍ°¡ ¿©·¯¹øÀÇ Å¸°İÀ» ¹æÁö.
+	//í•œë²ˆì˜ OnOffë¡œ í•œ ì•¡í„°ê°€ ì—¬ëŸ¬ë²ˆì˜ íƒ€ê²©ì„ ë°©ì§€.
 	bool CheckHitted(AActor* target);
 	void AddHitted(AActor* target);
 	void ClearHitted();
@@ -207,8 +208,8 @@ public:
 
 	virtual float GetCurStateMoveSpeed() { return 0.0f; }
 
-	// Æ¯Á¤ ÆÄÆ®°¡ ¾î´ÀÁ¤µµÀÇ AV¸¦ °®´ÂÁö ¹İÈ¯. ÃÑ¾Ë ÂÊ¿¡¼­ »ç¿ëÇÏ·Á°í ¸¸µé¾ú½À´Ï´Ù
-	// ÇÇ°İ ºÎÀ§¿Í Àå°© ÆÇÁ¤Àº °°Àº ºÎÀ§ ½ºÅÈ Á¶È¸¸¦ °ÅÄ£´Ù.
+	// íŠ¹ì • íŒŒíŠ¸ê°€ ì–´ëŠì •ë„ì˜ AVë¥¼ ê°–ëŠ”ì§€ ë°˜í™˜. ì´ì•Œ ìª½ì—ì„œ ì‚¬ìš©í•˜ë ¤ê³  ë§Œë“¤ì—ˆìŠµë‹ˆë‹¤
+	// í”¼ê²© ë¶€ìœ„ì™€ ì¥ê°‘ íŒì •ì€ ê°™ì€ ë¶€ìœ„ ìŠ¤íƒ¯ ì¡°íšŒë¥¼ ê±°ì¹œë‹¤.
 	FUnitPartStat* ResolveHitPartStat(const FCDamageEvent& DamageEvent);
 
 public:
@@ -216,7 +217,7 @@ public:
 	
 protected:
 	//=================================
-	//±ÙÁ¢ °ø°İ °ü·Ã
+	//ê·¼ì ‘ ê³µê²© ê´€ë ¨
 	//=================================
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Melee", meta = (AllowPrivateAccess = "true"))
 	TMap< FName, UShapeComponent*> _meleeColliders;
@@ -292,7 +293,7 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "Game/Squad", meta = (AllowPrivateAccess = "true"))
 	float _respawnCoolDown;
 
-	UPROPERTY() // GC ÃßÀûÀ» À§ÇØ ÇÊ¼ö
+	UPROPERTY() // GC ì¶”ì ì„ ìœ„í•´ í•„ìˆ˜
 	TScriptInterface<IAnimInstanceInterface> _cachedAnimInterface;
 
 

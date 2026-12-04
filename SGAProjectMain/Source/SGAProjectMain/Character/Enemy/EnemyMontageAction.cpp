@@ -143,6 +143,7 @@ void AEnemy::FinishMontageAction(uint32 ActionId, EEnemyMontageActionResult Resu
             Instance->Stop(FAlphaBlend(BlendOut), Result == EEnemyMontageActionResult::Interrupted);
         }
     }
+    FinishFactoryEmergence();
     if (Result == EEnemyMontageActionResult::Interrupted)
     {
         OnMontageActionCancelled();
@@ -229,7 +230,9 @@ void AEnemy::Tick(float DeltaSeconds)
     if (Anim != GetMesh()->GetAnimInstance() || !Instance)
     {
         CancelMontageAction(ActiveMontageActionId);
+        return;
     }
+    TickFactoryEmergence(*Instance);
 }
 
 bool AEnemy::CheckAbleTryNear(AActor* Target)

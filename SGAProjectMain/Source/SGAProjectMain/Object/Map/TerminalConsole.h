@@ -41,19 +41,19 @@ protected:
 	void OnTaskCompleted();
 
 protected:
-	// À§Á¬
+	// ìœ„ì ¯
 	UPROPERTY(EditAnywhere, Category = "Game/UI")
 	class UWidgetComponent* _terminalWidgetComponent;
 
 	UPROPERTY()
 	class UUserWidget* _terminalWidget;
 
-	// Ä«¸Ş¶ó
+	// ì¹´ë©”ë¼
 	UPROPERTY()
 	ACameraActor* _cutInCam;
 	
 	UPROPERTY(VisibleAnywhere, Category = "Game/Camera")
-	USceneComponent* _camAnchor; // Ä«¸Ş¶ó °íÁ¤ À§Ä¡
+	USceneComponent* _camAnchor; // ì¹´ë©”ë¼ ê³ ì • ìœ„ì¹˜
 
 	UPROPERTY(VisibleAnywhere, Category = "Game/Camera")
 	USceneComponent* _lookAt;
@@ -61,9 +61,9 @@ protected:
 	UPROPERTY()
 	AActor* _playerViewTarget;
 
-	// Ä³¸¯ÅÍ
+	// ìºë¦­í„°
 	UPROPERTY(VisibleAnywhere, Category = "Game/Camera")
-	USceneComponent* _playerAnchor; // Ä³¸¯ÅÍ °íÁ¤ À§Ä¡
+	USceneComponent* _playerAnchor; // ìºë¦­í„° ê³ ì • ìœ„ì¹˜
 
 	UPROPERTY()
 	class APlayerCharacter* _player;
@@ -71,8 +71,8 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Game/Console")
 	bool _isInteractable = true;
 
-	// ÇöÀç ¼öÇàÁßÀÎ ÀÛ¾÷
-	UPROPERTY(EditAnywhere, Category = "Terminal Tasks") // ÃßÈÄ ¹è¿­·Î º¯°æ
+	// í˜„ì¬ ìˆ˜í–‰ì¤‘ì¸ ì‘ì—…
+	UPROPERTY(EditAnywhere, Category = "Terminal Tasks") // ì¶”í›„ ë°°ì—´ë¡œ ë³€ê²½
 	class UTerminalTaskBase* _curTask = nullptr;
 
 };

@@ -37,11 +37,11 @@ private:
 	UPROPERTY(meta = (BindWidget))
 	class UImage* _compassImage;
 
-	// °¢µµ Ç¥½Ã
+	// ê°ë„ í‘œì‹œ
 	UPROPERTY(meta = (BindWidget))
 	class UTextBlock* _angleText;
 
-	// ¹æÇâ Ç¥½Ã
+	// ë°©í–¥ í‘œì‹œ
 	UPROPERTY(meta = (BindWidget))
 	class UTextBlock* _northText;
 	UPROPERTY(meta = (BindWidget))
@@ -51,7 +51,7 @@ private:
 	UPROPERTY(meta = (BindWidget))
 	class UTextBlock* _westText;
 
-	// ÇÎ Ç¥½Ã
+	// í•‘ í‘œì‹œ
 	UPROPERTY(meta = (BindWidget))
 	class UImage* _pingImage;
 

@@ -23,7 +23,7 @@ protected:
 	virtual void BeginPlay() override;
 
 	//UFUNCTION()
-	//void OnBreakEvent(const FChaosBreakEvent& BreakEvent); // ºÎ¼­Áö´Â Æ®¸®°Å
+	//void OnBreakEvent(const FChaosBreakEvent& BreakEvent); // ë¶€ì„œì§€ëŠ” íŠ¸ë¦¬ê±°
 
 public:	
 	// Called every frame

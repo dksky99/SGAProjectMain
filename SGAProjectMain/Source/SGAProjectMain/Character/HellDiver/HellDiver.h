@@ -12,12 +12,12 @@ class UAnimSequenceBase;
 
 DECLARE_MULTICAST_DELEGATE_TwoParams(FGrenadeChanged, int32, int32);
 
-//Çï´ÙÀÌ¹öÀÇ º¯°æÇÒ ³»¿ë...
-//¹«ºê¸ÕÆ® ÄÄÆ÷³ÍÆ®¸¦ ¿À¹ö¶óÀÌµå ÇÑ°ÍÀ¸·Î ±³Ã¼ÇÒ ¿¹Á¤. ¾şµå¸² »óÅÂ±îÁö ÀÖ´Â Ä¿½ºÅÒ ¹«ºê¸ÕÆ® ÄÄÆ÷³ÍÆ®·Î ±³Ã¼ÇÏ´Â ÆíÀÌ ÁÁ´Ù°í º»´Ù.
+//í—¬ë‹¤ì´ë²„ì˜ ë³€ê²½í•  ë‚´ìš©...
+//ë¬´ë¸Œë¨¼íŠ¸ ì»´í¬ë„ŒíŠ¸ë¥¼ ì˜¤ë²„ë¼ì´ë“œ í•œê²ƒìœ¼ë¡œ êµì²´í•  ì˜ˆì •. ì—ë“œë¦¼ ìƒíƒœê¹Œì§€ ìˆëŠ” ì»¤ìŠ¤í…€ ë¬´ë¸Œë¨¼íŠ¸ ì»´í¬ë„ŒíŠ¸ë¡œ êµì²´í•˜ëŠ” í¸ì´ ì¢‹ë‹¤ê³  ë³¸ë‹¤.
 // 
 //
 UCLASS()
-// È¸ÇÇ ¹æÇâ°ú ÂøÁö ´Ü°èÀÇ ¼ö¸íÀº PawnÀÌ ¼ÒÀ¯ÇØ ÀÔ·Â°ú ¾Ö´Ï¸ŞÀÌ¼ÇÀÌ °°Àº °æ°è¸¦ ÀĞ´Â´Ù.
+// íšŒí”¼ ë°©í–¥ê³¼ ì°©ì§€ ë‹¨ê³„ì˜ ìˆ˜ëª…ì€ Pawnì´ ì†Œìœ í•´ ì…ë ¥ê³¼ ì• ë‹ˆë©”ì´ì…˜ì´ ê°™ì€ ê²½ê³„ë¥¼ ì½ëŠ”ë‹¤.
 class SGAPROJECTMAIN_API AHellDiver : public ACharacterBase
 {
 	GENERATED_BODY()
@@ -36,7 +36,7 @@ public:
 	class UMotionWarpingComponent* GetMotionWarp() const;
 	class UHellDiverInvenComponent* GetInvenComponent();
 
-	// ÅõÃ´¹°
+	// íˆ¬ì²™ë¬¼
 	void EquipGrenade();
 	void EquipStratagem(TOptional<EWeaponType> PreviousWeapon = {});
 
@@ -52,7 +52,7 @@ public:
 	class AThrowable* GetHeldThrowable() { return _heldThrowable; }
 
 	virtual bool AttackMelee() override;
-	// °¢¼ºÁ¦
+	// ê°ì„±ì œ
 	void UseStimPack();
 
 	void StartSprint();
@@ -76,14 +76,14 @@ public:
 	void Crouching();
 	void Proning();
 
-	// ÃÑ
-	virtual void InitWeapon(); // Ã³À½ ÇÑ ¹ø¸¸ ½ÇÇà
-	void EquipGun(int32 index); // ½½·Ô¿¡¼­ ÀÎµ¦½º·Î ÀåÂø
-	virtual void PickupGun(class AGunBase* gun); // ÃÑÀ» Á÷Á¢ ½Àµæ
+	// ì´
+	virtual void InitWeapon(); // ì²˜ìŒ í•œ ë²ˆë§Œ ì‹¤í–‰
+	void EquipGun(int32 index); // ìŠ¬ë¡¯ì—ì„œ ì¸ë±ìŠ¤ë¡œ ì¥ì°©
+	virtual void PickupGun(class AGunBase* gun); // ì´ì„ ì§ì ‘ ìŠµë“
 	void SwitchGun(int32 index);
 	AGunBase* GetEquippedGun();
 
-	void UnequipGun();	//4¹øÅ°³ª ½ºÆ®¶óÅ¸ÁªÀ» ÀÔ·Â ¿Ï·áÇßÀ»¶§ ¼Õ¿¡ Áã¾ú´ø Àåºñ¸¦ ±âÁ¸ÀÇ ½½·í¿¡ ÀüºÎ µ¹·Á³õ´Â´Ù.
+	void UnequipGun();	//4ë²ˆí‚¤ë‚˜ ìŠ¤íŠ¸ë¼íƒ€ì ¬ì„ ì…ë ¥ ì™„ë£Œí–ˆì„ë•Œ ì†ì— ì¥ì—ˆë˜ ì¥ë¹„ë¥¼ ê¸°ì¡´ì˜ ìŠ¬ë£»ì— ì „ë¶€ ëŒë ¤ë†“ëŠ”ë‹¤.
 	
 	void SaveLastState(int32 index);
 	void BackupLastState();
@@ -94,13 +94,13 @@ public:
 	void StopAiming();
 
 	void Reload();
-	bool CanReloadUsingBackpack(); // gun¿¡¼­ reload ½Ã È£Ãâ
+	bool CanReloadUsingBackpack(); // gunì—ì„œ reload ì‹œ í˜¸ì¶œ
 
 	void EquipBackpack(class ABackpack* backpack);
 	void UseBackpack(int32 amount = 1);
 	virtual void AddSample(struct FSampleBundle sample);
 
-	// º¸±Ş
+	// ë³´ê¸‰
 	void RefillAllItem();
 	void RefillSpare();
 	void RefillGrenade();
@@ -111,6 +111,20 @@ public:
 	void MotionChangeFinish();
     virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 private:
+    void SetRagdollMomentum(FVector Velocity);
+    void FinishRagdoll();
+    bool FindRagdollRecoveryLocation(FVector& CapsuleLocation) const;
+
+    FTransform RagdollMeshRelativeTransform;
+    FName RagdollMeshCollisionProfile;
+    FCollisionResponseContainer RagdollMeshResponses;
+    ECollisionChannel RagdollMeshObjectType = ECC_Pawn;
+    ECollisionEnabled::Type RagdollMeshCollision = ECollisionEnabled::QueryOnly;
+    ECollisionEnabled::Type RagdollCapsuleCollision = ECollisionEnabled::QueryAndPhysics;
+    FVector RagdollStartBodyLocation = FVector::ZeroVector;
+    FVector RagdollLandingNormal = FVector::ZeroVector;
+    bool bRagdollActive = false;
+
     void PrepareMotionChange();
     void UpdateAnimationChanges();
     void CancelAnimationChanges();
@@ -146,7 +160,12 @@ public:
 	FGrenadeChanged _grenadeChanged;
 
 	virtual void KnockDown(float time=3.0f) override;
-	virtual void RecoverFromKnockDown() override;
+    virtual void CharacterToRagdoll() override;
+    virtual void RecoverFromKnockDown() override;
+    virtual void ApplyStaggerImpulse(const FCDamageEvent& Damage) override;
+    bool IsRagdollActive() const { return bRagdollActive; }
+    FVector GetRagdollDisplacement() const;
+    FVector GetRagdollBodyLocation() const;
 	virtual void Dead() override;
 	virtual void AfterDead();
 	virtual void RecoverFromDead() override;
@@ -180,7 +199,7 @@ protected:
 	virtual void SetCrouchingCollisionCamera();
 	virtual void SetProningCollisionCamera() ;
 
-	// ÇÃ·¹ÀÌ¾î¿¡¼­ À§Á¬ °ü¸® À§Ä¡ (¼ø¼­ º¸Àå)
+	// í”Œë ˆì´ì–´ì—ì„œ ìœ„ì ¯ ê´€ë¦¬ ìœ„ì¹˜ (ìˆœì„œ ë³´ì¥)
 	virtual void OnPreSwitchGun(class AGunBase* prevGun) {};
 	virtual void OnPostSwitchGun(class AGunBase* newGun) {};
 
@@ -219,7 +238,7 @@ protected:
 
 	FTimerHandle _rollingTimerHandle;
 
-	// »óÅÂ
+	// ìƒíƒœ
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/HellDiver/State", meta = (AllowPrivateAccess = "true"))
 	class UHellDiverStateComponent* _stateComponent;
 	
@@ -232,15 +251,15 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/HellDiver/akour", meta = (AllowPrivateAccess = "true"))
 	class UMotionWarpingComponent* _motionWarpComponent;
 
-	// ½ºÇÁ¸°Æ® °ü¸®
+	// ìŠ¤í”„ë¦°íŠ¸ ê´€ë¦¬
 	FTimerHandle _sprintCooldownHandle;
 	bool _isSprintCoolTime = false;
 
-	// ÀÎº¥Åä¸®
+	// ì¸ë²¤í† ë¦¬
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Inventory", meta = (AllowPrivateAccess = "true"))
 	class UHellDiverInvenComponent* _invenComponent;
 
-	// ÅõÃ´¹°
+	// íˆ¬ì²™ë¬¼
 	UPROPERTY()
 	class AThrowable* _heldThrowable = nullptr;
 	UPROPERTY(EditDefaultsOnly, Category = "Game/Throwables", meta = (AllowPrivateAccess = "true"))
@@ -268,18 +287,18 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Game/Throwables/Trajectory")
 	UMaterialInterface* _trajectoryMaterial;
 
-	//°¢¼ºÁ¦
+	//ê°ì„±ì œ
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/StimPack")
 	class UStimPackComponent* _stimPackComponent;
 	
 
 	int32 _lastState = INDEX_NONE;
 
-	// »ı¼ºµÈ ¸Ş½¬ ÀúÀå¿ë
+	// ìƒì„±ëœ ë©”ì‰¬ ì €ì¥ìš©
 	UPROPERTY()
 	TArray<class USplineMeshComponent*> _trajectoryMeshPool;
 
-	// ÀÚ¼¼
+	// ìì„¸
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Stance", meta = (AllowPrivateAccess = "true"))
 	class UCollisionCameraDataAsset* _standingStance;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Stance", meta=(AllowPrivateAccess = "true"))

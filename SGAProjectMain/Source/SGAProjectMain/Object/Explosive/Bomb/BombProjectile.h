@@ -19,26 +19,26 @@ protected:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 
-	// Ãæµ¹ ½Ã Æø¹ß Æ®¸®°Å
+	// ì¶©ëŒ ì‹œ í­ë°œ íŠ¸ë¦¬ê±°
 	UFUNCTION()
 	void OnHit(UPrimitiveComponent* HitComp, AActor* OtherActor, UPrimitiveComponent* OtherComp,
 		FVector NormalImpulse, const FHitResult& Hit);
 
 
 protected:
-	// Ãæµ¹ ·çÆ®(°£´ÜÇÑ ½ºÇÇ¾î Äİ¸®Àü)
+	// ì¶©ëŒ ë£¨íŠ¸(ê°„ë‹¨í•œ ìŠ¤í”¼ì–´ ì½œë¦¬ì „)
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Bomb")
 	class USphereComponent* _collisionComponent;
 
-	// ·»´õ¿ë ¸Ş½Ã(Äİ¸®Àü ºñÈ°¼º)
+	// ë Œë”ìš© ë©”ì‹œ(ì½œë¦¬ì „ ë¹„í™œì„±)
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Bomb")
 	class UStaticMeshComponent* _mesh;
 
-	// ³«ÇÏ ÀÌµ¿(ÄÁÆ®·Ñ·¯°¡ Velocity ¼¼ÆÃ)
+	// ë‚™í•˜ ì´ë™(ì»¨íŠ¸ë¡¤ëŸ¬ê°€ Velocity ì„¸íŒ…)
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Bomb")
 	class UProjectileMovementComponent* _projectileMovement;
 
-	// Æø¹ß Ã³¸® Àü¿ë ÄÄÆ÷³ÍÆ®
+	// í­ë°œ ì²˜ë¦¬ ì „ìš© ì»´í¬ë„ŒíŠ¸
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Bomb")
 	class UExplosionComponent* _explosionComponent;
 	};

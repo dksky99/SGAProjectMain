@@ -15,7 +15,7 @@ class SGAPROJECTMAIN_API ASquadController : public AAIController
 	GENERATED_BODY()
 public:
 	ASquadController();
-	//ÄÁÆ®·Ñ·¯°¡ Æù¿¡ ºùÀÇµÉ¶§¿Í ÇØÁ¦µÉ¶§ È£ÃâµÇ´Â ÇÔ¼ö.
+	//ì»¨íŠ¸ë¡¤ëŸ¬ê°€ í°ì— ë¹™ì˜ë ë•Œì™€ í•´ì œë ë•Œ í˜¸ì¶œë˜ëŠ” í•¨ìˆ˜.
 	virtual void OnPossess(APawn* InPawn) override;
 	virtual void OnUnPossess() override;
 

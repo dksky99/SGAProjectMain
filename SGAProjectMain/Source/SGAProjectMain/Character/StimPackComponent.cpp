@@ -41,13 +41,13 @@ void UStimPackComponent::UseStimPack()
 		return;
 	_curStimPack--;
 
-	// ºÎÀ§ Áï½Ã º¹±¸
+	// ë¶€ìœ„ ì¦‰ì‹œ ë³µêµ¬
 	if (auto character = Cast<ACharacterBase>(GetOwner()))
 	{
 		character->RestoreAllParts();
 	}
 
-	// ÄÚ¾î È¸º¹ Å¸ÀÌ¸Ó ½ÃÀÛ/¿¬Àå
+	// ì½”ì–´ íšŒë³µ íƒ€ì´ë¨¸ ì‹œì‘/ì—°ì¥
 	StartOrExtendRegen();
 
 	if (_stimPackChanged.IsBound())
@@ -95,12 +95,12 @@ void UStimPackComponent::StartOrExtendRegen()
 
 	if (GetWorld()->GetTimerManager().IsTimerActive(_regenTimerHandle))
 	{
-		// ÀÌ¹Ì È¸º¹ ÁßÀÌ¸é ³²Àº Æ½¿¡ ´©Àû
+		// ì´ë¯¸ íšŒë³µ ì¤‘ì´ë©´ ë‚¨ì€ í‹±ì— ëˆ„ì 
 		_maxTicks += NewTicks;
 	}
 	else
 	{
-		// ÃÖÃÊ ½ÃÀÛ
+		// ìµœì´ˆ ì‹œì‘
 		_ticksElapsed = 0;
 		_maxTicks = NewTicks;
 

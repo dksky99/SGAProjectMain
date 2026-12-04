@@ -34,13 +34,13 @@ void UInventoryWheelWidget::NativeTick(const FGeometry& MyGeometry, float InDelt
 
 	FVector2D dir = _cursorPos - _center;
 	float dis = dir.Size();
-    if (dis < _centerRadius) // Ä¿¼­°¡ Ãë¼Ò ¿µ¿ª ¾ÈÀÏ °æ¿ì
+    if (dis < _centerRadius) // ì»¤ì„œê°€ ì·¨ì†Œ ì˜ì—­ ì•ˆì¼ ê²½ìš°
     {
         _curIndex = -1;
     }
-	else // Ä¿¼­°¡ Ãë¼Ò ¿µ¿ª ¹ÛÀÏ °æ¿ì
+	else // ì»¤ì„œê°€ ì·¨ì†Œ ì˜ì—­ ë°–ì¼ ê²½ìš°
     {
-        if (dis > _maxRadius) // ÃÖ´ë ¹İÁö¸§ ¹ÛÀÏ °æ¿ì
+        if (dis > _maxRadius) // ìµœëŒ€ ë°˜ì§€ë¦„ ë°–ì¼ ê²½ìš°
         {
             dir = dir.GetSafeNormal() * _maxRadius;
             _cursorPos = _center + dir;
@@ -55,7 +55,7 @@ void UInventoryWheelWidget::NativeTick(const FGeometry& MyGeometry, float InDelt
 
     if (UCanvasPanelSlot* slot = Cast<UCanvasPanelSlot>(_cursorImage->Slot))
     {
-        slot->SetPosition(_cursorPos); // »çÁø Å©±â Àı¹İ¸¸Å­ ÀÌµ¿
+        slot->SetPosition(_cursorPos); // ì‚¬ì§„ í¬ê¸° ì ˆë°˜ë§Œí¼ ì´ë™
     }
 
     UpdateWheel();
@@ -69,7 +69,7 @@ void UInventoryWheelWidget::InitializeWheel(UHellDiverInvenComponent* invenComp)
     {
         _wheelEntries[3]._isAvailable = true;
         FString gunName = gun->GetGunData()._name.ToString();
-        _wheelEntries[3]._label = FString::Printf(TEXT("DROP %s"), *gunName.ToUpper()); // ´ë¹®ÀÚ·Î º¯È¯
+        _wheelEntries[3]._label = FString::Printf(TEXT("DROP %s"), *gunName.ToUpper()); // ëŒ€ë¬¸ìë¡œ ë³€í™˜
     }
 
     if (auto backpack = invenComp->GetBackpack())
@@ -91,7 +91,7 @@ void UInventoryWheelWidget::UpdateWheel()
 {
     ResetWheel();
 
-    if (_curIndex == -1 || !_wheelEntries[_curIndex]._isAvailable) // Ãë¼Ò ¿µ¿ª ¾ÈÀÌ°Å³ª ºñÈ°¼ºÈ­ ¼½¼ÇÀÏ °æ¿ì
+    if (_curIndex == -1 || !_wheelEntries[_curIndex]._isAvailable) // ì·¨ì†Œ ì˜ì—­ ì•ˆì´ê±°ë‚˜ ë¹„í™œì„±í™” ì„¹ì…˜ì¼ ê²½ìš°
     {
         _cancelCircle->SetVisibility(ESlateVisibility::Visible);
         _indexText->SetText(FText::FromString(TEXT("CANCEL")));

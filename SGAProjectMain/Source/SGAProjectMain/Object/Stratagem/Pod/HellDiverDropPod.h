@@ -21,25 +21,25 @@ protected:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
 
-	// ÂøÁö ½Ã ºÎ¸ğ(ADropPod)°¡ È£ÃâÇÏ´Â ³»ºÎ ½ºÆù ÈÅ
+	// ì°©ì§€ ì‹œ ë¶€ëª¨(ADropPod)ê°€ í˜¸ì¶œí•˜ëŠ” ë‚´ë¶€ ìŠ¤í° í›…
 	virtual void SpawnInternalActor(const FVector& SpawnLocation) override;
 
-	// ÁöÇÏ¿¡¼­ ¼ÒÈ¯µÈ ÇÃ·¹ÀÌ¾î¸¦ Áö¸é À§·Î ¿Ã¸®´Â º¸°£ Ã³¸®
+	// ì§€í•˜ì—ì„œ ì†Œí™˜ëœ í”Œë ˆì´ì–´ë¥¼ ì§€ë©´ ìœ„ë¡œ ì˜¬ë¦¬ëŠ” ë³´ê°„ ì²˜ë¦¬
 	void UpdateRaisePlayer(const float dt);
 
-	// »ó½Â ¿Ï·á ÈÄ Ãæµ¹ È°¼ºÈ­ ¹× ÄÁÆ®·Ñ·¯ ÀÎ°è
+	// ìƒìŠ¹ ì™„ë£Œ í›„ ì¶©ëŒ í™œì„±í™” ë° ì»¨íŠ¸ë¡¤ëŸ¬ ì¸ê³„
 	void FinishRaiseAndPossess();
 
 public:
-	// ÀÔ·Â Àü¿ë ÆùÀÌ ¸Å ÇÁ·¹ÀÓ È£ÃâÇÏ¿© ¼öÆò ÀÌµ¿À» Áï½Ã ¹İ¿µ
+	// ì…ë ¥ ì „ìš© í°ì´ ë§¤ í”„ë ˆì„ í˜¸ì¶œí•˜ì—¬ ìˆ˜í‰ ì´ë™ì„ ì¦‰ì‹œ ë°˜ì˜
 	UFUNCTION(BlueprintCallable, Category = "Game/DropPod/Input")
 	void ApplyHorizontalInput(const float axisX, const float axisY, const FRotator& controlYawOnly);
 
-	// µå¶øÆ÷µåÀÇ Å¾´Ù¿î Ä«¸Ş¶ó·Î ½ÃÁ¡À» ÀüÈ¯ÇÑ´Ù(BP Ä«¸Ş¶ó ÄÄÆ÷³ÍÆ®¸¦ »ç¿ë)
+	// ë“œëí¬ë“œì˜ íƒ‘ë‹¤ìš´ ì¹´ë©”ë¼ë¡œ ì‹œì ì„ ì „í™˜í•œë‹¤(BP ì¹´ë©”ë¼ ì»´í¬ë„ŒíŠ¸ë¥¼ ì‚¬ìš©)
 	UFUNCTION(BlueprintCallable, Category = "Game/DropPod/Camera")
 	void ActivateOverlookCamera(class AController* controller, const float blendTime = 0.35f);
 
-	// Ç®¿¡¼­ ¹Ì¸® »Ì¾ÆµĞ ÇÃ·¹ÀÌ¾î¸¦ ÁÖÀÔ (½ºÆù ´ë½Å È°¼ºÈ­)
+	// í’€ì—ì„œ ë¯¸ë¦¬ ë½‘ì•„ë‘” í”Œë ˆì´ì–´ë¥¼ ì£¼ì… (ìŠ¤í° ëŒ€ì‹  í™œì„±í™”)
 	UFUNCTION(BlueprintCallable, Category = "Game/DropPod")
 	void SetPreSpawnedPlayer(class APlayerCharacter* pooled) { _player = pooled; }
 
@@ -48,40 +48,40 @@ public:
     void AbortDeployment();
 
 protected:
-	// ³«ÇÏ/¼öÆò ¼Óµµ¸¦ ProjectileMovement¿¡ Áï½Ã ¹İ¿µ
+	// ë‚™í•˜/ìˆ˜í‰ ì†ë„ë¥¼ ProjectileMovementì— ì¦‰ì‹œ ë°˜ì˜
 	void UpdateVelocityImmediate();
 
-	// µå¶øÆ÷µå Ä«¸Ş¶ó¿¡¼­ ÇÃ·¹ÀÌ¾î Ä«¸Ş¶ó·Î ÀüÈ¯
+	// ë“œëí¬ë“œ ì¹´ë©”ë¼ì—ì„œ í”Œë ˆì´ì–´ ì¹´ë©”ë¼ë¡œ ì „í™˜
 	void SmoothBlendToPlayerCamera(class APlayerController* PC);
 
 protected:
-	// ÀÌµ¿/³«ÇÏ ÆÄ¶ó¹ÌÅÍ
+	// ì´ë™/ë‚™í•˜ íŒŒë¼ë¯¸í„°
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/DropPod")
 	float _fallSpeed = 2500.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/DropPod")
 	float _maxHorizontalSpeed = 900.0f;
 
-	// ÀÌµ¿ ³»ºÎ »óÅÂ
+	// ì´ë™ ë‚´ë¶€ ìƒíƒœ
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/DropPod")
 	FVector _desiredVelXY = FVector::ZeroVector;
 
-	// ¼ÒÈ¯/»ó½Â ÆÄ¶ó¹ÌÅÍ
+	// ì†Œí™˜/ìƒìŠ¹ íŒŒë¼ë¯¸í„°
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/DropPod")
 	float _spawnDepth = 220.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/DropPod")
 	float _raiseDuration = 1.25f;
 
-	// Ç®¿¡¼­ ¹ŞÀº ÇÃ·¹ÀÌ¾î
+	// í’€ì—ì„œ ë°›ì€ í”Œë ˆì´ì–´
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/DropPod")
 	class APlayerCharacter* _player = nullptr;
 
-	// »ó½Â ÁøÇàµµ
+	// ìƒìŠ¹ ì§„í–‰ë„
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/DropPod")
 	float _raiseElapsed = 0.0f;
 
-	// Ä«¸Ş¶ó/½ºÇÁ¸µ¾Ï
+	// ì¹´ë©”ë¼/ìŠ¤í”„ë§ì•”
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/DropPod")
 	class USpringArmComponent* _springArm = nullptr;
 

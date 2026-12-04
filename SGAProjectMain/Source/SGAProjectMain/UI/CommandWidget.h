@@ -35,10 +35,10 @@ protected:
 	class UHorizontalBox* _commandArrows;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/UI", meta = (AllowPrivateAccess = "true"))
-	class UTexture2D* _arrow; // ¿À¸¥ÂÊ
+	class UTexture2D* _arrow; // ì˜¤ë¥¸ìª½
 
 	UPROPERTY(EditAnywhere, Category = "Game/UI")
-	EArrowEffectType _effectType = EArrowEffectType::Opacity; // È­»ìÇ¥ È¿°ú Å¸ÀÔ
+	EArrowEffectType _effectType = EArrowEffectType::Opacity; // í™”ì‚´í‘œ íš¨ê³¼ íƒ€ìž…
 
 	UPROPERTY(meta = (BindWidget))
 	class UWidgetSwitcher* _widgetSwitcher;

@@ -63,7 +63,7 @@ AGunBase::AGunBase()
 
 	_interactionMark->SetupAttachment(RootComponent);
 
-	if (_mesh)  // AItemBaseÀÇ StaticMesh »èÁ¦
+	if (_mesh)  // AItemBaseì˜ StaticMesh ì‚­ì œ
 	{ 
 		_mesh->DestroyComponent();
 		_mesh->SetHiddenInGame(true);
@@ -205,7 +205,7 @@ void AGunBase::Fire()
 			1.f, FMath::FRandRange(.97f, 1.03f), 0.f, GunshotSoundAttenuation);
 	}
 	
-	ApplyFireRecoil(); // ¹İµ¿ °è»ê
+	ApplyFireRecoil(); // ë°˜ë™ ê³„ì‚°
 
 	_ammoComp->ConsumeAmmo();
 
@@ -271,7 +271,7 @@ void AGunBase::ActivateGun()
 	for (auto attachComp : _attachmentComps)
 		attachComp->ActivateAttachment(true);
 
-	_ammoComp->BroadcastAmmoAndSpareChanged(); // TODO) ¿©±â¼­ ÇØÁÖ´Â °ÍÀÌ ¸Â´Â°¡?
+	_ammoComp->BroadcastAmmoAndSpareChanged(); // TODO) ì—¬ê¸°ì„œ í•´ì£¼ëŠ” ê²ƒì´ ë§ëŠ”ê°€?
 }
 
 void AGunBase::DeactivateGun()
@@ -317,29 +317,29 @@ void AGunBase::AttachToHand()
 
 void AGunBase::CalculateMuzzleToHand_R()
 {
-	// 1. ¼ÒÀ¯ÀÚ(Ä³¸¯ÅÍ)¿Í ¹«±â ¸Ş½¬°¡ ¸ğµÎ Á¤»óÀûÀ¸·Î Á¸ÀçÇÏ´ÂÁö È®ÀÎÇÕ´Ï´Ù.
+	// 1. ì†Œìœ ì(ìºë¦­í„°)ì™€ ë¬´ê¸° ë©”ì‰¬ê°€ ëª¨ë‘ ì •ìƒì ìœ¼ë¡œ ì¡´ì¬í•˜ëŠ”ì§€ í™•ì¸í•©ë‹ˆë‹¤.
 	if (_owner && _gunMesh)
 	{
 		if (USkeletalMeshComponent* CharacterMesh = _owner->GetMesh())
 		{
-			// 1. Ä³¸¯ÅÍ ¸Ş½¬ ³»¿¡¼­ hand_r°ú WeaponSocketÀÇ ¼ø¼ö »À´ë ÁÂÇ¥¸¦ ±¸ÇÕ´Ï´Ù. (¿ùµå X, ÄÄÆ÷³ÍÆ® ±âÁØ O)
+			// 1. ìºë¦­í„° ë©”ì‰¬ ë‚´ì—ì„œ hand_rê³¼ WeaponSocketì˜ ìˆœìˆ˜ ë¼ˆëŒ€ ì¢Œí‘œë¥¼ êµ¬í•©ë‹ˆë‹¤. (ì›”ë“œ X, ì»´í¬ë„ŒíŠ¸ ê¸°ì¤€ O)
 			FTransform HandCompTx = CharacterMesh->GetSocketTransform(TEXT("hand_r"), RTS_Component);
 			FTransform WeaponSocketCompTx = CharacterMesh->GetSocketTransform(TEXT("cc_weaponbone_r_socket"), RTS_Component);
 
-			// 2. hand_rÀ» ±âÁØÀ¸·Î WeaponSocketÀÌ ¾îµğ ÀÖ´ÂÁö '·ÎÄÃ ¿ÀÇÁ¼Â'À» ±¸ÇÕ´Ï´Ù.
+			// 2. hand_rì„ ê¸°ì¤€ìœ¼ë¡œ WeaponSocketì´ ì–´ë”” ìˆëŠ”ì§€ 'ë¡œì»¬ ì˜¤í”„ì…‹'ì„ êµ¬í•©ë‹ˆë‹¤.
 			FTransform SocketRelativeToHand = WeaponSocketCompTx.GetRelativeTransform(HandCompTx);
 
-			// 3. ÃÑ±â ¸Ş½¬ ³»¿¡¼­ ·çÆ®(0,0,0)¸¦ ±âÁØÀ¸·Î MuzzleÀÌ ¾îµğ ÀÖ´ÂÁö '·ÎÄÃ ¿ÀÇÁ¼Â'À» ±¸ÇÕ´Ï´Ù.
-			// (ÃÑ±â´Â ·çÆ® ÀÚÃ¼°¡ ±âÁØÀÌ¹Ç·Î, RTS_Component¸¦ ¾²¸é ±×°ÍÀÌ °ğ ·çÆ® ±âÁØ ¿ÀÇÁ¼ÂÀÔ´Ï´Ù)
+			// 3. ì´ê¸° ë©”ì‰¬ ë‚´ì—ì„œ ë£¨íŠ¸(0,0,0)ë¥¼ ê¸°ì¤€ìœ¼ë¡œ Muzzleì´ ì–´ë”” ìˆëŠ”ì§€ 'ë¡œì»¬ ì˜¤í”„ì…‹'ì„ êµ¬í•©ë‹ˆë‹¤.
+			// (ì´ê¸°ëŠ” ë£¨íŠ¸ ìì²´ê°€ ê¸°ì¤€ì´ë¯€ë¡œ, RTS_Componentë¥¼ ì“°ë©´ ê·¸ê²ƒì´ ê³§ ë£¨íŠ¸ ê¸°ì¤€ ì˜¤í”„ì…‹ì…ë‹ˆë‹¤)
 			FTransform MuzzleRelativeToGunRoot = _gunMesh->GetSocketTransform(TEXT("Muzzle"), RTS_Component);
 
-			// 4. ´ë¸ÁÀÇ ÇÕ¼º! (Muzzle °ø°£ -> Gun °ø°£ -> Hand °ø°£)
-			// ¾ğ¸®¾ó¿¡¼­ Æ®·£½ºÆû °ö¼À(A * B)Àº 'BÀÇ °ø°£ À§¿¡ A¸¦ ¾ñ´Â´Ù'´Â ¶æÀÔ´Ï´Ù.
+			// 4. ëŒ€ë§ì˜ í•©ì„±! (Muzzle ê³µê°„ -> Gun ê³µê°„ -> Hand ê³µê°„)
+			// ì–¸ë¦¬ì–¼ì—ì„œ íŠ¸ëœìŠ¤í¼ ê³±ì…ˆ(A * B)ì€ 'Bì˜ ê³µê°„ ìœ„ì— Aë¥¼ ì–¹ëŠ”ë‹¤'ëŠ” ëœ»ì…ë‹ˆë‹¤.
 			FTransform FinalHandToMuzzleOffset = MuzzleRelativeToGunRoot * SocketRelativeToHand;
-			//  ½ºÄÉÀÏ ¿À¿°À» ¿øÃµ Â÷´ÜÇÕ´Ï´Ù! 
+			//  ìŠ¤ì¼€ì¼ ì˜¤ì—¼ì„ ì›ì²œ ì°¨ë‹¨í•©ë‹ˆë‹¤! 
 			FinalHandToMuzzleOffset.SetScale3D(FVector(1.0f, 1.0f, 1.0f));
 
-			// 5. ¾Ö´Ô ÀÎ½ºÅÏ½º¿¡ Àü´Ş!
+			// 5. ì• ë‹˜ ì¸ìŠ¤í„´ìŠ¤ì— ì „ë‹¬!
 			if (UAnimInstance* animInst = CharacterMesh->GetAnimInstance())
 			{
 				if (IHelldiverAnimInterface* MyAnim = Cast<IHelldiverAnimInterface>(animInst))
@@ -388,7 +388,7 @@ void AGunBase::RecoverRecoil(float DeltaTime)
 		float recoverPitch = FMath::FInterpTo(_recoilToRecover.Pitch, 0.f, DeltaTime, _recoilRecoverSpeed);
 		float recoverYaw = FMath::FInterpTo(_recoilToRecover.Yaw, 0.f, DeltaTime, _recoilRecoverSpeed);
 
-		// º¯È­·®À» ¹İ´ë·Î µÇµ¹¸²
+		// ë³€í™”ëŸ‰ì„ ë°˜ëŒ€ë¡œ ë˜ëŒë¦¼
 		//playerController->AddPitchInput(_recoilToRecover.Pitch - recoverPitch);
 		//playerController->AddYawInput(recoverYaw - _recoilToRecover.Yaw);
 
@@ -401,9 +401,9 @@ void AGunBase::ApplyFireRecoil()
 {
 	float recoilMultiplier = GetRecoilMultiplier();
 
-	// ¼öÁ÷ ¹İµ¿
+	// ìˆ˜ì§ ë°˜ë™
 	float vertical = FMath::RandRange(0.9f, 1.1f) * _gunData._verticalRecoil / _verticalRecoilDamp;
-	// ¼öÆò ¹İµ¿
+	// ìˆ˜í‰ ë°˜ë™
 	float horizontal = FMath::RandRange(-1.f, 1.f) * _gunData._horizontalRecoil / _horizontalRecoilDamp;
 
 	APlayerController* playerController = Cast<APlayerController>(_owner->GetController());
@@ -412,7 +412,7 @@ void AGunBase::ApplyFireRecoil()
 		//playerController->AddPitchInput(-vertical * recoilMultiplier);
 		//playerController->AddYawInput(horizontal * recoilMultiplier);
 
-		// Ä«¸Ş¶ó º¹±¸¿ë
+		// ì¹´ë©”ë¼ ë³µêµ¬ìš©
 		_recoilToRecover.Pitch += vertical * recoilMultiplier;
 		_recoilToRecover.Yaw += horizontal * recoilMultiplier;
 	}
@@ -426,7 +426,7 @@ float AGunBase::GetRecoilMultiplier()
 	{
 		FVector velocity = _owner->GetVelocity();
 
-		// ¿òÁ÷ÀÌ°í ÀÖÁö ¾Ê´Ù¸é
+		// ì›€ì§ì´ê³  ìˆì§€ ì•Šë‹¤ë©´
 		if (velocity.SizeSquared() < FMath::Square(10.f))
 		{
 			switch (_owner->GetStateComponent()->GetCharacterState())
@@ -442,7 +442,7 @@ float AGunBase::GetRecoilMultiplier()
 				break;
 			}
 		}
-		// ¿òÁ÷ÀÌ°í ÀÖ´Ù¸é
+		// ì›€ì§ì´ê³  ìˆë‹¤ë©´
 		else
 		{
 			switch (_owner->GetStateComponent()->GetCharacterState())
@@ -467,11 +467,11 @@ float AGunBase::GetSpreadHalfAngle(bool bAiming) const
 
 FHitResult AGunBase::GetHitResult(ECollisionChannel TraceChannel, bool bIncludeSpread)
 {
-	// ÃÑ±¸ À§Ä¡¿¡¼­ ÃÑ±¸°¡ ÇâÇÏ´Â ¹æÇâÀ¸·Î ¹ß»ç
+	// ì´êµ¬ ìœ„ì¹˜ì—ì„œ ì´êµ¬ê°€ í–¥í•˜ëŠ” ë°©í–¥ìœ¼ë¡œ ë°œì‚¬
 	FVector muzzleLocation = _gunMesh->GetSocketLocation(TEXT("Muzzle"));
 	FVector fireDirection = _gunMesh->GetSocketRotation(TEXT("Muzzle")).Vector();
 
-	// Á¶ÁØÇÏ°í ÀÖÁö ¾ÊÀ» °æ¿ì ÅºÆÛÁü
+	// ì¡°ì¤€í•˜ê³  ìˆì§€ ì•Šì„ ê²½ìš° íƒ„í¼ì§
 	if (bIncludeSpread && !_owner->GetStateComponent()->IsAiming())
 	{
 		fireDirection = FMath::VRandCone(fireDirection, FMath::DegreesToRadians(_gunData._shakeAmount));
@@ -539,7 +539,7 @@ int32 AGunBase::GetGunSlotIndex()
 	else if (_gunData._slotType == EGunSlotType::Support)
 		return 2;
 	else
-		return -1; // À¯È¿ÇÏÁö ¾ÊÀ½
+		return -1; // ìœ íš¨í•˜ì§€ ì•ŠìŒ
 }
 
 void AGunBase::SetGunData(const FGunData& gunData)

@@ -48,7 +48,7 @@ float ABroadcastTower::TakeDamage(float DamageAmount, FDamageEvent const& Damage
 
     if (DamageAmount >= 3000.f)
     {
-        // ÆÄ±« ÇÊµå ½ºÆù
+        // íŒŒê´´ í•„ë“œ ìŠ¤í°
         FActorSpawnParameters Params;
         ADestructFieldActor* FieldActor = GetWorld()->SpawnActor<ADestructFieldActor>(
             ADestructFieldActor::StaticClass(),
@@ -66,7 +66,7 @@ float ABroadcastTower::TakeDamage(float DamageAmount, FDamageEvent const& Damage
         if (!World) return DamageAmount;
 
         OnCommandCompleted();
-        _terminalChild->SetChildActorClass(nullptr); // ÅÍ¹Ì³Î Á¦°Å
+        _terminalChild->SetChildActorClass(nullptr); // í„°ë¯¸ë„ ì œê±°
     }
 
     return DamageAmount;

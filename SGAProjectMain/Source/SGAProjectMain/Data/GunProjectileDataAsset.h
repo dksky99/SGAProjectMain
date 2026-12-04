@@ -21,15 +21,15 @@ struct FArmorPenetration
 {
 	GENERATED_BODY()
 
-	// ÀÔ»ç°¢¿¡ µû¸¥ °üÅë·Â ´Ü°è
+	// ì…ì‚¬ê°ì— ë”°ë¥¸ ê´€í†µë ¥ ë‹¨ê³„
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	int32 _direct = 2; // 25µµ ÀÌ³»
+	int32 _direct = 2; // 25ë„ ì´ë‚´
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	int32 _slightAngle = 2; // 60µµ ÀÌ³»
+	int32 _slightAngle = 2; // 60ë„ ì´ë‚´
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	int32 _largeAngle = 2; // 80µµ ÀÌ³»
+	int32 _largeAngle = 2; // 80ë„ ì´ë‚´
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	int32 _extremeAngle = 0; // 80µµ ÀÌ»ó
+	int32 _extremeAngle = 0; // 80ë„ ì´ìƒ
 };
 
 USTRUCT(BlueprintType)
@@ -41,36 +41,36 @@ struct FGunProjectileData
 	EGunProjectileType _type = EGunProjectileType::Standard;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	float _baseDamage = 80.0f; // ±âº» µ¥¹ÌÁö
+	float _baseDamage = 80.0f; // ê¸°ë³¸ ë°ë¯¸ì§€
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	float _vsDurableDamage = 15.0f; // ³»±¸ µ¥¹ÌÁö
+	float _vsDurableDamage = 15.0f; // ë‚´êµ¬ ë°ë¯¸ì§€
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	FArmorPenetration _armorPenetration; // Àå°© °üÅë·Â
+	FArmorPenetration _armorPenetration; // ì¥ê°‘ ê´€í†µë ¥
 
-	// ÃÊ±â ¼Ó·Â
+	// ì´ˆê¸° ì†ë ¥
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	float _initialSpeed = 900.f; // m/s ´ÜÀ§. ½ÇÁ¦ »ç¿ë ½Ã *100 ÇÊ¿ä
+	float _initialSpeed = 900.f; // m/s ë‹¨ìœ„. ì‹¤ì œ ì‚¬ìš© ì‹œ *100 í•„ìš”
 
-	// °Å¸®¿¡ µû¸¥ °¨¼Ó·® -> µ¥¹ÌÁö¿¡ ºñ·Ê
+	// ê±°ë¦¬ì— ë”°ë¥¸ ê°ì†ëŸ‰ -> ë°ë¯¸ì§€ì— ë¹„ë¡€
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float _falloff25 = 0.04f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float _falloff50 = 0.072f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float _falloff100 = 0.133f;
-	// °üÅë¿¡ µû¸¥ °¨¼Ó·®
+	// ê´€í†µì— ë”°ë¥¸ ê°ì†ëŸ‰
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float _falloffPenetration = 0.25f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	float _demolitionDamage = 10.f; // Ã¶°Å µ¥¹ÌÁö
+	float _demolitionDamage = 10.f; // ì² ê±° ë°ë¯¸ì§€
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	float _stagger = 15.f; // ºñÆ²°Å¸² À¯¹ß
+	float _stagger = 15.f; // ë¹„í‹€ê±°ë¦¼ ìœ ë°œ
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	float _pushForce = 10.f; // ¹ĞÄ¡±â À§·Â
+	float _pushForce = 10.f; // ë°€ì¹˜ê¸° ìœ„ë ¥
 
-    // -1ÀÌ¸é Åº ºí·çÇÁ¸°Æ®ÀÇ Æø¹ß ÄÄÆ÷³ÍÆ®¿¡ ¼³Á¤µÈ Ã¶°Å·ÂÀ» »ç¿ëÇÑ´Ù.
+    // -1ì´ë©´ íƒ„ ë¸”ë£¨í”„ë¦°íŠ¸ì˜ í­ë°œ ì»´í¬ë„ŒíŠ¸ì— ì„¤ì •ëœ ì² ê±°ë ¥ì„ ì‚¬ìš©í•œë‹¤.
     UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "-1"))
     int32 _explosionDemolitionDamage = INDEX_NONE;
 };

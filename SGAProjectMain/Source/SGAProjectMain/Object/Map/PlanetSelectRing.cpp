@@ -23,11 +23,11 @@ void APlanetSelectRing::BeginPlay()
 
 void APlanetSelectRing::PlaceOnSurface(FVector point, FVector normalVec, FVector upTangent)
 {
-	FVector X = normalVec.GetSafeNormal(); // Ç¥¸éÀÇ ¹ı¼± º¤ÅÍ
-	const FVector Y = upTangent.GetSafeNormal(); // À§ÂÊ Á¢¼± º¤ÅÍ
-	const FVector Z = FVector::CrossProduct(X, Y).GetSafeNormal(); // ¿À¸¥ÂÊ Á¢¼± º¤ÅÍ
+	FVector X = normalVec.GetSafeNormal(); // í‘œë©´ì˜ ë²•ì„  ë²¡í„°
+	const FVector Y = upTangent.GetSafeNormal(); // ìœ„ìª½ ì ‘ì„  ë²¡í„°
+	const FVector Z = FVector::CrossProduct(X, Y).GetSafeNormal(); // ì˜¤ë¥¸ìª½ ì ‘ì„  ë²¡í„°
 
-	SetActorLocation(point + X * 2.f); // Ç¥¸é¿¡¼­ »ìÂ¦ ¶ç¿ì±â
+	SetActorLocation(point + X * 2.f); // í‘œë©´ì—ì„œ ì‚´ì§ ë„ìš°ê¸°
 	SetActorRotation(FRotationMatrix::MakeFromXZ(X, Z).Rotator());
 }
 

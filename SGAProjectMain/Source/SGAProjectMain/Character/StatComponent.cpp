@@ -38,11 +38,11 @@ void UStatComponent::BeginPlay()
 
 	_owner = Cast<ACharacterBase>(GetOwner());
 
-	// º¹ÇÕÀûÀÎ ÇÇÇØ ÆÇÁ¤À» À§ÇØ µ¥¹ÌÁö ÀÌº¥Æ®¿Í µ¥¹ÌÁö Å¸ÀÔÀ» ½á¾ßÇØ¼­ ÀÌ ¹æ½ÄÀ¸·Ð ºÒ°¡. µ¥¹ÌÁöÀÌº¥Æ®¸¦ ¹Þ¾Æ¿Ã ¹æ¹ýÀÌ ¾ø´Ù.
-	// ±×·¯´Ï TakeDamage¿¡ µ¥¹ÌÁöÀÌº¥Æ®¸¦ Ãæµ¹ÇÑ ÄÄÆ÷³ÍÆ®¸¦ Æ÷ÇÔÇÏ°Ô ÀÛ¼º.
+	// ë³µí•©ì ì¸ í”¼í•´ íŒì •ì„ ìœ„í•´ ë°ë¯¸ì§€ ì´ë²¤íŠ¸ì™€ ë°ë¯¸ì§€ íƒ€ìž…ì„ ì¨ì•¼í•´ì„œ ì´ ë°©ì‹ìœ¼ë¡  ë¶ˆê°€. ë°ë¯¸ì§€ì´ë²¤íŠ¸ë¥¼ ë°›ì•„ì˜¬ ë°©ë²•ì´ ì—†ë‹¤.
+	// ê·¸ëŸ¬ë‹ˆ TakeDamageì— ë°ë¯¸ì§€ì´ë²¤íŠ¸ë¥¼ ì¶©ëŒí•œ ì»´í¬ë„ŒíŠ¸ë¥¼ í¬í•¨í•˜ê²Œ ìž‘ì„±.
 	//if (_owner)
 	//{
-	//	// Æ÷ÀÎÆ® µ¥¹ÌÁö ÀÌº¥Æ® ¹ÙÀÎµù
+	//	// í¬ì¸íŠ¸ ë°ë¯¸ì§€ ì´ë²¤íŠ¸ ë°”ì¸ë”©
 	//	_owner->OnTakePointDamage.AddDynamic(this, &UStatComponent::HandlePointDamage);
 	//}
 	
@@ -94,7 +94,7 @@ void UStatComponent::HandlePointDamage(AActor* DamagedActor, float Damage, ACont
 {
 	EBodyPart Part = EBodyPart::Core;
 
-	// ÅÂ±× °Ë»ç·Î ºÎÀ§ ÆÇº°
+	// íƒœê·¸ ê²€ì‚¬ë¡œ ë¶€ìœ„ íŒë³„
 	if (HitComponent->ComponentHasTag("Head"))
 		Part = EBodyPart::Head;
 	else if (HitComponent->ComponentHasTag("Torso"))
@@ -201,7 +201,7 @@ FUnitPartStatArrayWrapper* UStatComponent::GetPartData(EBodyPart part)
 	return nullptr;
 }
 
-// ºÎÀ§ ÇÇÇØ¿Í ÄÚ¾î ÇÇÇØ¸¦ ±¸ºÐÇØ Àû¿ëÇÏ°í ÆÄ±« »óÅÂ¿Í ÄÚ¾î Ã¼·Â °»½ÅÀ» ÇØ´ç ·¹ÀÌ¾î¿¡¼­ Ã³¸®ÇÑ´Ù.
+// ë¶€ìœ„ í”¼í•´ì™€ ì½”ì–´ í”¼í•´ë¥¼ êµ¬ë¶„í•´ ì ìš©í•˜ê³  íŒŒê´´ ìƒíƒœì™€ ì½”ì–´ ì²´ë ¥ ê°±ì‹ ì„ í•´ë‹¹ ë ˆì´ì–´ì—ì„œ ì²˜ë¦¬í•œë‹¤.
 void UStatComponent::ProcessDamage(FUnitPartStat* Part, const FCDamageEvent* Event, EDamageType /*DamageType*/)
 {
     if (!Part || !Event || Part->_partAV > Event->PenetrationLevel)

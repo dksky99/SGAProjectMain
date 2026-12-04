@@ -12,7 +12,7 @@ UBT_Task_MoveToDynamicTargetLoc::UBT_Task_MoveToDynamicTargetLoc()
 {
     NodeName = "Move To Dynamic Target";
 
-    // Blackboard Å°·Î Vector °ª¸¸ ¹Þµµ·Ï ¼³Á¤
+    // Blackboard í‚¤ë¡œ Vector ê°’ë§Œ ë°›ë„ë¡ ì„¤ì •
     BlackboardKey.AddVectorFilter(this, GET_MEMBER_NAME_CHECKED(UBT_Task_MoveToDynamicTargetLoc, BlackboardKey));
 
     AcceptableRadius = 50.0f;
@@ -27,22 +27,22 @@ EBTNodeResult::Type UBT_Task_MoveToDynamicTargetLoc::ExecuteTask(UBehaviorTreeCo
         return EBTNodeResult::Failed;
     }
 
-    // ºí·¢º¸µå¿¡¼­ ¸ñÇ¥ À§Ä¡ °¡Á®¿À±â
+    // ë¸”ëž™ë³´ë“œì—ì„œ ëª©í‘œ ìœ„ì¹˜ ê°€ì ¸ì˜¤ê¸°
     const FVector TargetLocation = BlackboardComp->GetValueAsVector(GetSelectedBlackboardKey());
 
-    // À¯È¿ÇÏÁö ¾ÊÀº À§Ä¡(0,0,0 µî)ÀÌ¸é ½ÇÆÐ Ã³¸®
+    // ìœ íš¨í•˜ì§€ ì•Šì€ ìœ„ì¹˜(0,0,0 ë“±)ì´ë©´ ì‹¤íŒ¨ ì²˜ë¦¬
     if (TargetLocation == FAISystem::InvalidLocation)
     {
         return EBTNodeResult::Failed;
     }
 
 
-    // Ã¹ ¹øÂ° ÀÌµ¿ ¿äÃ»
+    // ì²« ë²ˆì§¸ ì´ë™ ìš”ì²­
     EPathFollowingRequestResult::Type MoveResult = AIController->MoveToLocation(TargetLocation, AcceptableRadius, true, true, false, true);
 
     if (MoveResult == EPathFollowingRequestResult::RequestSuccessful)
     {
-        // ÅÂ½ºÅ©°¡ TickTask¸¦ È£ÃâÇÏµµ·Ï InProgress ¹ÝÈ¯
+        // íƒœìŠ¤í¬ê°€ TickTaskë¥¼ í˜¸ì¶œí•˜ë„ë¡ InProgress ë°˜í™˜
         return EBTNodeResult::InProgress;
     }
 
@@ -58,7 +58,7 @@ void UBT_Task_MoveToDynamicTargetLoc::TickTask(UBehaviorTreeComponent& OwnerComp
         return;
     }
 
-    // 1. ÀÌµ¿ ¿Ï·á ¿©ºÎ È®ÀÎ
+    // 1. ì´ë™ ì™„ë£Œ ì—¬ë¶€ í™•ì¸
     UPathFollowingComponent* PathComp = AIController->GetPathFollowingComponent();
     if (PathComp && (PathComp->GetStatus() == EPathFollowingStatus::Idle || PathComp->DidMoveReachGoal()))
     {
@@ -67,14 +67,14 @@ void UBT_Task_MoveToDynamicTargetLoc::TickTask(UBehaviorTreeComponent& OwnerComp
         return;
     }
 
-    // 2. ¸ñÇ¥ À§Ä¡°¡ º¯°æµÇ¾ú´ÂÁö È®ÀÎÇÏ°í ÀÌµ¿ °»½Å
+    // 2. ëª©í‘œ ìœ„ì¹˜ê°€ ë³€ê²½ë˜ì—ˆëŠ”ì§€ í™•ì¸í•˜ê³  ì´ë™ ê°±ì‹ 
     UBlackboardComponent* BlackboardComp = OwnerComp.GetBlackboardComponent();
     if (BlackboardComp)
     {
         const FVector NewTargetLocation = BlackboardComp->GetValueAsVector(GetSelectedBlackboardKey());
 
-        // ÇöÀç °æ·ÎÀÇ ¸ñÇ¥ ÁöÁ¡°ú ºí·¢º¸µåÀÇ »õ ¸ñÇ¥ ÁöÁ¡ÀÌ ´Ù¸£¸é ÀÌµ¿ °»½Å
-        // (¾à°£ÀÇ ¿ÀÂ÷(1.0f) Çã¿ë)
+        // í˜„ìž¬ ê²½ë¡œì˜ ëª©í‘œ ì§€ì ê³¼ ë¸”ëž™ë³´ë“œì˜ ìƒˆ ëª©í‘œ ì§€ì ì´ ë‹¤ë¥´ë©´ ì´ë™ ê°±ì‹ 
+        // (ì•½ê°„ì˜ ì˜¤ì°¨(1.0f) í—ˆìš©)
         if (!PathComp->GetPathDestination().Equals(NewTargetLocation, 1.0f))
         {
             AIController->MoveToLocation(NewTargetLocation, AcceptableRadius, true, true, false, true);
@@ -88,7 +88,7 @@ EBTNodeResult::Type UBT_Task_MoveToDynamicTargetLoc::AbortTask(UBehaviorTreeComp
     AAIController* AIController = OwnerComp.GetAIOwner();
     if (AIController)
     {
-        // ÀÌµ¿ Áß´Ü
+        // ì´ë™ ì¤‘ë‹¨
         AIController->StopMovement();
 
        

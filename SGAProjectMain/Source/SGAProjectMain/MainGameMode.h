@@ -27,8 +27,8 @@ struct FMissionProgress
 	UPROPERTY()
 	TSet<FName> _completedOptionalObjectives;
 	
-	bool _isMissionCleared = false; // ¸ŞÀÎ ¸ñÇ¥ Å¬¸®¾î ¿©ºÎ
-	int32 _extractedHelldiversNum = 0; // Å»ÃâÇÑ Çï´ÙÀÌ¹ö ¼ö
+	bool _isMissionCleared = false; // ë©”ì¸ ëª©í‘œ í´ë¦¬ì–´ ì—¬ë¶€
+	int32 _extractedHelldiversNum = 0; // íƒˆì¶œí•œ í—¬ë‹¤ì´ë²„ ìˆ˜
 };
 
 UCLASS()

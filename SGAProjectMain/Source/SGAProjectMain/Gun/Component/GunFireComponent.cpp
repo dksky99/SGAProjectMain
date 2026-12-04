@@ -29,7 +29,7 @@ void UGunFireComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
-	_gun = Cast<AGunBase>(GetOwner());  // TODO) Comp°¡ gunÀ» µé°í ÀÖ¾î¾ß ÇÏ´Â°¡?
+	_gun = Cast<AGunBase>(GetOwner());  // TODO) Compê°€ gunì„ ë“¤ê³  ìˆì–´ì•¼ í•˜ëŠ”ê°€?
 	// ...
 	
 }
@@ -54,16 +54,16 @@ void UGunFireComponent::StartFire()
 
 	switch (_curFireMode)
 	{
-	case EFireMode::FireAuto: // ´©¸£´Â µ¿¾È ¹ß»ç
+	case EFireMode::FireAuto: // ëˆ„ë¥´ëŠ” ë™ì•ˆ ë°œì‚¬
 		GetWorld()->GetTimerManager().SetTimer(_fireTimer, this, &UGunFireComponent::TryFire, _fireInterval, true);
 		break;
 
-	case EFireMode::FireBoltAction: // º¼Æ®¾×¼Ç
-	case EFireMode::FireSemi: // ÇÑ ¹ø¸¸ ¹ß»ç
+	case EFireMode::FireBoltAction: // ë³¼íŠ¸ì•¡ì…˜
+	case EFireMode::FireSemi: // í•œ ë²ˆë§Œ ë°œì‚¬
 		TryFire();
 		StopFire();
 		break;
-	case EFireMode::FireBurst: // 3¹ß ¹ß»ç
+	case EFireMode::FireBurst: // 3ë°œ ë°œì‚¬
 		_burstCount = 3;
 		GetWorld()->GetTimerManager().SetTimer(_fireTimer, this, &UGunFireComponent::TryFire, _fireInterval, true);
 	}
@@ -71,7 +71,7 @@ void UGunFireComponent::StartFire()
 
 void UGunFireComponent::TryFire()
 {
-	// ½î´ø Áß ÅºÃ¢, ¾à½Ç ¸ğµÎ ºñ¾úÀ½
+	// ì˜ë˜ ì¤‘ íƒ„ì°½, ì•½ì‹¤ ëª¨ë‘ ë¹„ì—ˆìŒ
 	if (!_gun->CanFire())
 	{
 		StopFire();
@@ -80,7 +80,7 @@ void UGunFireComponent::TryFire()
 
 	if (_curFireMode == EFireMode::FireBoltAction)
 	{
-		if (!_canBoltFire) // ¾ÆÁ÷ º¼Æ®¾×¼Ç ÄğÅ¸ÀÓ µµ´Â Áß
+		if (!_canBoltFire) // ì•„ì§ ë³¼íŠ¸ì•¡ì…˜ ì¿¨íƒ€ì„ ë„ëŠ” ì¤‘
 		{
 			StopFire();
 			return;
@@ -92,7 +92,7 @@ void UGunFireComponent::TryFire()
 
 	if (_curFireMode == EFireMode::FireBurst)
 	{
-		if (_burstCount <= 0)	// 3¹ß ´Ù ½î¾ÒÀ½
+		if (_burstCount <= 0)	// 3ë°œ ë‹¤ ì˜ì•˜ìŒ
 		{
 			StopFire();
 			return;
@@ -102,7 +102,7 @@ void UGunFireComponent::TryFire()
 	}
 
 	if (_fireEvent.IsBound())
-		_fireEvent.Broadcast(); // ÃÑ¿¡¼­ Fire() ½ÇÇà
+		_fireEvent.Broadcast(); // ì´ì—ì„œ Fire() ì‹¤í–‰
 }
 
 void UGunFireComponent::StopFire()

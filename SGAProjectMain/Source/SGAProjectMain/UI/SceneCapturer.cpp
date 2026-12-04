@@ -34,7 +34,7 @@ void ASceneCapturer::BeginPlay()
 	_targetOrthoWidth = _orthoWidthLevel[_orthoWidthLevelIndex];
 	_sceneCaptureComponent->OrthoWidth = _targetOrthoWidth;
 
-	// ÇÊÅÍ Àû¿ë
+	// í•„í„° ì ìš©
 	FilterActorList();
 }
 
@@ -45,7 +45,7 @@ void ASceneCapturer::Tick(float DeltaTime)
 
 	if (!_curFollowTarget) return;
 
-	// µå·¡±× ÁßÀÏ °æ¿ì
+	// ë“œë˜ê·¸ ì¤‘ì¼ ê²½ìš°
 	if (_isDraggingCursor && _cursorActor)
 	{
 		FVector2D delta;
@@ -55,32 +55,32 @@ void ASceneCapturer::Tick(float DeltaTime)
 		cursorLocation.X += delta.Y * 200.f;
 		cursorLocation.Y += delta.X * 200.f;
 	
-		// ¸Ê ¾È¿¡¼­¸¸ ÀÌµ¿
+		// ë§µ ì•ˆì—ì„œë§Œ ì´ë™
 		cursorLocation.X = FMath::Clamp(cursorLocation.X, 0.f, _maxMapSize.X);
 		cursorLocation.Y = FMath::Clamp(cursorLocation.Y, 0.f, _maxMapSize.Y);
 		_cursorActor->SetActorLocation(cursorLocation);
 
-		// À§Á¬¿¡¼­ ÅØ½ºÆ® ¿¬µ¿
+		// ìœ„ì ¯ì—ì„œ í…ìŠ¤íŠ¸ ì—°ë™
 		BroadcastCursorInfo();
 	}
 
 	float curOrthoWidth = _sceneCaptureComponent->OrthoWidth;
 
-	// Å¸°Ù ¾×ÅÍ µû¶ó´Ù´Ï±â
+	// íƒ€ê²Ÿ ì•¡í„° ë”°ë¼ë‹¤ë‹ˆê¸°
 	FVector targetLocation = _curFollowTarget->GetActorLocation();
 
 	float halfWidth = curOrthoWidth * 0.5f;
 
-	// ÀÏÁ¤ ¹üÀ§ ³»¿¡¼­´Â Å¸°Ù ¾×ÅÍ¸¦ µû¶ó´Ù´Ï°í, ¸Ê °¡ÀåÀÚ¸®¿¡¼­´Â Å¸°Ù ¾×ÅÍ¸¸ ÀÌµ¿
+	// ì¼ì • ë²”ìœ„ ë‚´ì—ì„œëŠ” íƒ€ê²Ÿ ì•¡í„°ë¥¼ ë”°ë¼ë‹¤ë‹ˆê³ , ë§µ ê°€ì¥ìë¦¬ì—ì„œëŠ” íƒ€ê²Ÿ ì•¡í„°ë§Œ ì´ë™
 	float clampedX = FMath::Clamp(targetLocation.X, _mapMinPos.X + halfWidth, _mapMaxPos.X - halfWidth);
 	float clampedY = FMath::Clamp(targetLocation.Y, _mapMinPos.Y + halfWidth, _mapMaxPos.Y - halfWidth);
 	/*float clampedX = FMath::Clamp(targetLocation.X, halfWidth, _maxMapSize.X - halfWidth);
 	float clampedY = FMath::Clamp(targetLocation.Y, halfWidth, _maxMapSize.Y - halfWidth);*/
 
-	FVector newLocation = FVector(clampedX, clampedY, _fixedHeight); // À§¿¡¼­ ¾Æ·¡·Î
+	FVector newLocation = FVector(clampedX, clampedY, _fixedHeight); // ìœ„ì—ì„œ ì•„ë˜ë¡œ
 	SetActorLocation(newLocation);
 
-	// È®´ë È¤Àº Ãà¼Ò ½Ã
+	// í™•ëŒ€ í˜¹ì€ ì¶•ì†Œ ì‹œ
 	if (curOrthoWidth != _targetOrthoWidth)
 	{
 		float newOrthoWidth = FMath::FInterpTo(curOrthoWidth, _targetOrthoWidth, DeltaTime, 8.f);
@@ -96,9 +96,9 @@ void ASceneCapturer::Tick(float DeltaTime)
 
 void ASceneCapturer::ResetMap()
 {
-	_curFollowTarget = _player; // ´Ù½Ã ÇÃ·¹ÀÌ¾î¸¦ µû¶ó´Ù´Ï°Ô ÇÏ±â
+	_curFollowTarget = _player; // ë‹¤ì‹œ í”Œë ˆì´ì–´ë¥¼ ë”°ë¼ë‹¤ë‹ˆê²Œ í•˜ê¸°
 
-	if (_cursorActor) // Ä¿¼­°¡ ÀÖÀ» °æ¿ì »èÁ¦
+	if (_cursorActor) // ì»¤ì„œê°€ ìˆì„ ê²½ìš° ì‚­ì œ
 	{
 		_cursorActor->Destroy();
 		_cursorActor = nullptr;
@@ -107,18 +107,18 @@ void ASceneCapturer::ResetMap()
 
 void ASceneCapturer::ChangeOrthoWidth(bool zoomIn)
 {
-	if (zoomIn) // ¸Ê È®´ëÀÇ °æ¿ì
+	if (zoomIn) // ë§µ í™•ëŒ€ì˜ ê²½ìš°
 	{
-		if (_orthoWidthLevelIndex > 0) // ÃÖ´ë È®´ë ´Ü°è°¡ ¾Æ´Ñ °æ¿ì
+		if (_orthoWidthLevelIndex > 0) // ìµœëŒ€ í™•ëŒ€ ë‹¨ê³„ê°€ ì•„ë‹Œ ê²½ìš°
 		{
-			_orthoWidthLevelIndex--; // ÀÎµ¦½º °¨¼Ò -> orthoWidth °¨¼Ò -> ¸Ê È®´ë
+			_orthoWidthLevelIndex--; // ì¸ë±ìŠ¤ ê°ì†Œ -> orthoWidth ê°ì†Œ -> ë§µ í™•ëŒ€
 		}
 	}
-	else // ¸Ê Ãà¼ÒÀÇ °æ¿ì
+	else // ë§µ ì¶•ì†Œì˜ ê²½ìš°
 	{
-		if (_orthoWidthLevelIndex < 2) // ÃÖ´ë Ãà¼Ò ´Ü°è°¡ ¾Æ´Ñ °æ¿ì
+		if (_orthoWidthLevelIndex < 2) // ìµœëŒ€ ì¶•ì†Œ ë‹¨ê³„ê°€ ì•„ë‹Œ ê²½ìš°
 		{
-			_orthoWidthLevelIndex++; // ÀÎµ¦½º Áõ°¡ -> orthoWidth Áõ°¡ -> ¸Ê Ãà¼Ò
+			_orthoWidthLevelIndex++; // ì¸ë±ìŠ¤ ì¦ê°€ -> orthoWidth ì¦ê°€ -> ë§µ ì¶•ì†Œ
 		}
 	}
 
@@ -129,9 +129,9 @@ void ASceneCapturer::StartDraggingMap()
 {
 	if (!_cursorActor)
 	{
-		FVector startPos = _curFollowTarget->GetActorLocation(); // Ä¿¼­°¡ ¾øÀ» °æ¿ì ÃßÀû Å¸°ÙÀº ÇÃ·¹ÀÌ¾î
-		startPos.Z = _fixedHeight - 10.f; // ´Ù¸¥ ¾×ÅÍ¿¡ °¡·ÁÁöÁö ¾Ê°Ô
-		_cursorActor = GetWorld()->SpawnActor<AActor>(_cursorActorClass, startPos, FRotator::ZeroRotator); // ÇÃ·¹ÀÌ¾î À§Ä¡¿¡ Ä¿¼­ ½ºÆù
+		FVector startPos = _curFollowTarget->GetActorLocation(); // ì»¤ì„œê°€ ì—†ì„ ê²½ìš° ì¶”ì  íƒ€ê²Ÿì€ í”Œë ˆì´ì–´
+		startPos.Z = _fixedHeight - 10.f; // ë‹¤ë¥¸ ì•¡í„°ì— ê°€ë ¤ì§€ì§€ ì•Šê²Œ
+		_cursorActor = GetWorld()->SpawnActor<AActor>(_cursorActorClass, startPos, FRotator::ZeroRotator); // í”Œë ˆì´ì–´ ìœ„ì¹˜ì— ì»¤ì„œ ìŠ¤í°
 		_curFollowTarget = _cursorActor;
 	}
 	
@@ -162,7 +162,7 @@ bool ASceneCapturer::PingOnMap()
 	if (!_cursorActor)
 		return false;
 
-	// Ä¿¼­°¡ ÀÖÀ» °æ¿ì -> ÇÎ Âï±â °¡´É
+	// ì»¤ì„œê°€ ìˆì„ ê²½ìš° -> í•‘ ì°ê¸° ê°€ëŠ¥
 	FVector cursorLocation = _cursorActor->GetActorLocation();
 	const float removeThreshold = 100.f;
 
@@ -170,7 +170,7 @@ bool ASceneCapturer::PingOnMap()
 	{
 		float distance = FVector::Dist(_pingActor->GetActorLocation(), cursorLocation);
 
-		if (distance < removeThreshold) // ºñ½ÁÇÑ À§Ä¡¿¡¼­ ´Ù½Ã ´©¸¦ °æ¿ì ÇÎ Á¦°Å
+		if (distance < removeThreshold) // ë¹„ìŠ·í•œ ìœ„ì¹˜ì—ì„œ ë‹¤ì‹œ ëˆ„ë¥¼ ê²½ìš° í•‘ ì œê±°
 		{
 			_pingActor->Destroy();
 			_pingActor = nullptr;
@@ -180,7 +180,7 @@ bool ASceneCapturer::PingOnMap()
 
 			return true;
 		}
-		else // °Å¸®°¡ ÀÖÀ» °æ¿ì Ä¿¼­ À§Ä¡·Î ÇÎ ÀÌµ¿
+		else // ê±°ë¦¬ê°€ ìˆì„ ê²½ìš° ì»¤ì„œ ìœ„ì¹˜ë¡œ í•‘ ì´ë™
 		{
 			_pingActor->SetActorLocation(cursorLocation);
 
@@ -191,7 +191,7 @@ bool ASceneCapturer::PingOnMap()
 		}
 	}
 
-	// ¾øÀ» °æ¿ì »ı¼º
+	// ì—†ì„ ê²½ìš° ìƒì„±
 	_pingActor = GetWorld()->SpawnActor<AActor>(_pingActorClass, cursorLocation, FRotator::ZeroRotator);
 	
 	if (_pingOnOffEvent.IsBound())
@@ -200,7 +200,7 @@ bool ASceneCapturer::PingOnMap()
 	return true;
 }
 
-void ASceneCapturer::UpdatePing() // TODO : ÀÏºÎ ±â´É ÇÎ¾×ÅÍ¿¡ ³Ñ°ÜÁÖ±â
+void ASceneCapturer::UpdatePing() // TODO : ì¼ë¶€ ê¸°ëŠ¥ í•‘ì•¡í„°ì— ë„˜ê²¨ì£¼ê¸°
 {
 	if (!_pingActor) return;
 
@@ -209,8 +209,8 @@ void ASceneCapturer::UpdatePing() // TODO : ÀÏºÎ ±â´É ÇÎ¾×ÅÍ¿¡ ³Ñ°ÜÁÖ±â
 	FVector sceneCapturerToPing = pingLocation - this->GetActorLocation();
 	FVector playerToPing = pingLocation - _player->GetActorLocation();
 
-	if (playerToPing.SizeSquared2D() <= 50.f * 50.f) // ÇÎ°ú ÇÃ·¹ÀÌ¾î°£ÀÇ °Å¸®°¡ 5m ÀÌ³»¶ó¸é
-	{												// ÇÎ »èÁ¦
+	if (playerToPing.SizeSquared2D() <= 50.f * 50.f) // í•‘ê³¼ í”Œë ˆì´ì–´ê°„ì˜ ê±°ë¦¬ê°€ 5m ì´ë‚´ë¼ë©´
+	{												// í•‘ ì‚­ì œ
 		_pingActor->Destroy();
 		_pingActor = nullptr;
 
@@ -232,12 +232,12 @@ void ASceneCapturer::FilterActorList()
 
 	switch (_sceneCaptureComponent->PrimitiveRenderMode)
 	{
-	case ESceneCapturePrimitiveRenderMode::PRM_RenderScenePrimitives:	// ÀÖ´Â ±×´ë·Î ±×¸®´Â À¯ÇüÀÌ¸é
-		actorTagsToFilter = _hiddenActorTagList;								// ±âÇÇ ¾×ÅÍ ¼³Á¤
+	case ESceneCapturePrimitiveRenderMode::PRM_RenderScenePrimitives:	// ìˆëŠ” ê·¸ëŒ€ë¡œ ê·¸ë¦¬ëŠ” ìœ í˜•ì´ë©´
+		actorTagsToFilter = _hiddenActorTagList;								// ê¸°í”¼ ì•¡í„° ì„¤ì •
 		break;
 
-	case ESceneCapturePrimitiveRenderMode::PRM_UseShowOnlyList:			// Æ¯Á¤ ¾×ÅÍ¸¸ ±×¸®´Â ¿É¼ÇÀÌ¸é
-		actorTagsToFilter = _showActorTagList;									// Ç¥½Ã ¾×ÅÍ ¼³Á¤
+	case ESceneCapturePrimitiveRenderMode::PRM_UseShowOnlyList:			// íŠ¹ì • ì•¡í„°ë§Œ ê·¸ë¦¬ëŠ” ì˜µì…˜ì´ë©´
+		actorTagsToFilter = _showActorTagList;									// í‘œì‹œ ì•¡í„° ì„¤ì •
 		break;
 	}
 
@@ -246,10 +246,10 @@ void ASceneCapturer::FilterActorList()
 
 	for (FName tagName : actorTagsToFilter)
 	{
-		TArray<AActor*> actorsFound;	// ¾×ÅÍ ¹è¿­ ÁØºñ
-		UGameplayStatics::GetAllActorsWithTag(GetWorld(), tagName, actorsFound); // ÅÂ±×·Î ¸ñ·Ï ÃßÃâ
+		TArray<AActor*> actorsFound;	// ì•¡í„° ë°°ì—´ ì¤€ë¹„
+		UGameplayStatics::GetAllActorsWithTag(GetWorld(), tagName, actorsFound); // íƒœê·¸ë¡œ ëª©ë¡ ì¶”ì¶œ
 
-		for (AActor* actorFound : actorsFound) // ÅÂ±×°¡ ÀÏÄ¡ÇÏ´Â ¾×ÅÍµéÀ»
+		for (AActor* actorFound : actorsFound) // íƒœê·¸ê°€ ì¼ì¹˜í•˜ëŠ” ì•¡í„°ë“¤ì„
 		{
 			switch (_sceneCaptureComponent->PrimitiveRenderMode)
 			{

@@ -49,11 +49,11 @@ FVector AItemSpawner::FindSpawnLocation()
     for (int i = 0; i < maxAttempts; ++i)
     {
         FNavLocation navLoc;
-        if (!navSys->GetRandomPointInNavigableRadius(GetActorLocation(), 1500.f, navLoc)) // ¾×ÅÍ À§Ä¡¸¦ ±âÁØÀ¸·Î 1500.f ¾ÈÀÇ ¹üÀ§¿¡¼­, NavMesh¿¡ ¼ÓÇÑ ·£´ı À§Ä¡ È¹µæ
-            continue; // ½ÇÆĞÇß´Ù¸é Àç½Ãµµ
+        if (!navSys->GetRandomPointInNavigableRadius(GetActorLocation(), 1500.f, navLoc)) // ì•¡í„° ìœ„ì¹˜ë¥¼ ê¸°ì¤€ìœ¼ë¡œ 1500.f ì•ˆì˜ ë²”ìœ„ì—ì„œ, NavMeshì— ì†í•œ ëœë¤ ìœ„ì¹˜ íšë“
+            continue; // ì‹¤íŒ¨í–ˆë‹¤ë©´ ì¬ì‹œë„
 
-        FVector start = navLoc.Location + FVector(0, 0, 500.f); // Ã£Àº À§Ä¡º¸´Ù 500 À§¿¡¼­ ½ÃÀÛ
-        FVector end = navLoc.Location - FVector(0, 0, 2000.f); // Ã£Àº À§Ä¡º¸´Ù 2000 ¾Æ·¡·Î ¶óÀÎÆ®·¹ÀÌ½º
+        FVector start = navLoc.Location + FVector(0, 0, 500.f); // ì°¾ì€ ìœ„ì¹˜ë³´ë‹¤ 500 ìœ„ì—ì„œ ì‹œì‘
+        FVector end = navLoc.Location - FVector(0, 0, 2000.f); // ì°¾ì€ ìœ„ì¹˜ë³´ë‹¤ 2000 ì•„ë˜ë¡œ ë¼ì¸íŠ¸ë ˆì´ìŠ¤
         FHitResult hit;
 
         if (GetWorld()->LineTraceSingleByChannel(hit, start, end, ECC_Visibility))
@@ -62,7 +62,7 @@ FVector AItemSpawner::FindSpawnLocation()
         }
     }
 
-    // ÀüºÎ ½ÇÆĞ ½Ã ÀÚ±â À§Ä¡ ¹İÈ¯
+    // ì „ë¶€ ì‹¤íŒ¨ ì‹œ ìê¸° ìœ„ì¹˜ ë°˜í™˜
     UE_LOG(LogTemp, Warning, TEXT("Can't find valid spawn location"));
     return GetActorLocation();
 }

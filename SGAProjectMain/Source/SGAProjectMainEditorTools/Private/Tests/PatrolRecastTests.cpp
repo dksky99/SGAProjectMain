@@ -19,6 +19,10 @@
 #include "../../../SGAProjectMain/Character/StatComponent.h"
 #include "../../../SGAProjectMain/CGameInstance.h"
 #include "Components/BoxComponent.h"
+#include "Components/SphereComponent.h"
+#include "Misc/ScopeExit.h"
+#include "../../../SGAProjectMain/SGAProjectMain.h"
+#include "../../../SGAProjectMain/Character/Enemy/Squad/FactorySquadSpawner.h"
 #include "../../../SGAProjectMain/Character/AI/ApproachSlotComponent.h"
 #include "../../../SGAProjectMain/Character/PlayerCharacter.h"
 #include "Components/CapsuleComponent.h"
@@ -848,6 +852,163 @@ bool FSharedEnemyApproachTreeTest::RunTest(const FString& Parameters)
         TestTrue(TEXT("The next move re-enrolls the agent when a crowd place is available"),
             PatrolCrowd->IsCrowdSeparationActive() && CrowdManager->IsAgentValid(PatrolCrowd));
     }
+    return true;
+}
+
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFactoryEmergenceNavigationTest, "SGA.AI.Factory.WaitsForUsableExit",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FFactoryEmergenceNavigationTest::RunTest(const FString& Parameters)
+{
+    PatrolRecastTests::FScopedWorld Fixture;
+    if (!TestNotNull(TEXT("The preview world exists"), Fixture.World)) return false;
+    UWorld& World = *Fixture.World;
+    auto* Nav = FNavigationSystem::GetCurrent<UNavigationSystemV1>(&World);
+    if (!TestNotNull(TEXT("The preview world has navigation"), Nav)) return false;
+
+    auto* Factory = World.SpawnActor<AFactorySquadSpawner>();
+    auto* Squad = World.SpawnActor<AEnemySquad>();
+    auto* Pawn = World.SpawnActor<AEnemy>();
+    auto* Controller = World.SpawnActor<AEnemyController>();
+    if (!Factory || !Squad || !Pawn || !Controller) return false;
+
+    const FVector Start(0., 0., 110.);
+    for (USceneComponent* Component : TInlineComponentArray<USceneComponent*>(Factory))
+    {
+        if (Component->GetFName() == TEXT("SpawnPoint"))
+            Component->SetWorldLocation(Start);
+    }
+    UBoxComponent* Plane = NewObject<UBoxComponent>(Factory, TEXT("Plane"));
+    Factory->AddInstanceComponent(Plane);
+    Plane->SetupAttachment(Factory->GetRootComponent());
+    Plane->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Plane->SetRelativeRotation(FRotator(-60., 0., 0.));
+    Plane->RegisterComponent();
+    Factory->DispatchBeginPlay();
+
+    const auto* Array = FindFProperty<FArrayProperty>(Squad->GetClass(), TEXT("_unitPool"));
+    const auto* Element = Array ? CastField<FObjectPropertyBase>(Array->Inner) : nullptr;
+    if (!TestNotNull(TEXT("The native pool exists"), Element)) return false;
+    FScriptArrayHelper Entries(Array, Array->ContainerPtrToValuePtr<void>(Squad));
+    Element->SetObjectPropertyValue(Entries.GetRawPtr(Entries.AddValue()), Pawn);
+    Pawn->SetOwnController(Controller);
+    Pawn->AddToSquad(Squad);
+    Squad->ReturnUnitToPool(Pawn);
+
+    TestTrue(TEXT("A closed or not yet generated exit keeps the slot waiting"),
+        Squad->TrySpawnFactoryUnit(*Factory) == EPatrolSpawnResult::WaitingForNavigation);
+    TestTrue(TEXT("The blocked deployment leaves the actor pooled"), Pawn->CanSpawnFromPool());
+
+    if (!PatrolRecastTests::BuildNavigation(World, *Nav, *this)) return false;
+    FVector Exit;
+    if (!TestTrue(TEXT("The factory finds a walkable capsule position"), Factory->FindEmergenceExit(*Pawn, Exit))) return false;
+    TestTrue(TEXT("The candidate is outside the mouth and in the near range"),
+        FVector::DotProduct(Exit - Start, Factory->GetEmergenceDirection()) > 0.
+        && FVector::Dist2D(Exit, Start) < 180.);
+    TestTrue(TEXT("The candidate puts the capsule above its real floor"),
+        FMath::IsNearlyEqual(Exit.Z, static_cast<double>(Pawn->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()) + 2., 5.));
+    TestTrue(TEXT("The same slot deploys once navigation is ready"),
+        Squad->TrySpawnFactoryUnit(*Factory) == EPatrolSpawnResult::Spawned);
+    TestTrue(TEXT("The no-montage fallback safely places the pawn at the exit"),
+        Pawn->GetActorLocation().Equals(Exit, .1));
+    TestFalse(TEXT("The deployed pawn is visible and active"), Pawn->IsInEnemyPool());
+    return true;
+}
+
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFactoryEmergenceTest, "SGA.AI.Factory.MontageEmergence",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FFactoryEmergenceTest::RunTest(const FString& Parameters)
+{
+    UWorld::InitializationValues Init;
+    Init.CreatePhysicsScene(true).CreateNavigation(false).CreateAISystem(false).SetTransactional(false);
+    UWorld* World = UWorld::CreateWorld(EWorldType::Game, false,
+        MakeUniqueObjectName(GetTransientPackage(), UWorld::StaticClass(), TEXT("FactoryEmergence")),
+        nullptr, true, ERHIFeatureLevel::Num, &Init);
+    if (!TestNotNull(TEXT("Factory test world"), World))
+    {
+        return false;
+    }
+    GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World);
+    ON_SCOPE_EXIT { GEngine->DestroyWorldContext(World); World->DestroyWorld(false); };
+
+    UClass* WarriorClass = LoadClass<AEnemy>(nullptr,
+        TEXT("/Game/Blueprints/Enemy/Units/Warrior_Base/BP_Warrior.BP_Warrior_C"));
+    if (!TestNotNull(TEXT("Authored Warrior"), WarriorClass))
+    {
+        return false;
+    }
+    AFactorySquadSpawner* Factory = World->SpawnActor<AFactorySquadSpawner>();
+    USphereComponent* Outer = NewObject<USphereComponent>(Factory, TEXT("Outer"));
+    Factory->AddInstanceComponent(Outer);
+    Outer->SetupAttachment(Factory->GetRootComponent());
+    Outer->SetCollisionProfileName(TEXT("HitBox"));
+    Outer->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+    Outer->RegisterComponent();
+    const ECollisionResponse OriginalDamage = Outer->GetCollisionResponseToChannel(ECC_GameDamage);
+    Factory->DispatchBeginPlay();
+    TestEqual(TEXT("Factory does not block visibility with Outer"), Outer->GetCollisionResponseToChannel(ECC_Visibility), ECR_Ignore);
+    TestEqual(TEXT("Outer keeps its damage response"), Outer->GetCollisionResponseToChannel(ECC_GameDamage), OriginalDamage);
+
+    FActorSpawnParameters Spawn;
+    Spawn.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    const FVector Start(100., 0., 110.);
+    const FVector Exit(410., 50., 105.);
+    AEnemy* Warrior = World->SpawnActor<AEnemy>(WarriorClass, Start, FRotator::ZeroRotator, Spawn);
+    if (!TestNotNull(TEXT("Warrior spawns"), Warrior))
+    {
+        return false;
+    }
+    Warrior->DispatchBeginPlay();
+    UAnimInstance* Anim = Warrior->GetMesh()->GetAnimInstance();
+    if (!TestNotNull(TEXT("Warrior animation instance"), Anim))
+    {
+        return false;
+    }
+    const ERootMotionMode::Type AuthoredRootMode = Anim->RootMotionMode.GetValue();
+    const ECollisionEnabled::Type AuthoredCollision = Warrior->GetCapsuleComponent()->GetCollisionEnabled();
+    Warrior->SpawnFromFactory(*Factory, Exit);
+    UAnimMontage* Montage = Anim->GetCurrentActiveMontage();
+    if (!TestNotNull(TEXT("Factory plays the original spawn montage"), Montage))
+    {
+        return false;
+    }
+
+    TestTrue(TEXT("Emergence starts at the authored point"), Warrior->GetActorLocation().Equals(Start, .1));
+    TestEqual(TEXT("Only movement capsule is disabled through the rock"), Warrior->GetCapsuleComponent()->GetCollisionEnabled(),
+        ECollisionEnabled::NoCollision);
+    TestTrue(TEXT("Actor collision remains on for part hit boxes"), Warrior->GetActorEnableCollision());
+
+    Anim->Montage_SetPosition(Montage, Montage->GetPlayLength() * .55f);
+    Warrior->Tick(0.f);
+    const double MidOffset = FVector::DotProduct(Warrior->GetActorLocation() - Start, (Exit - Start).GetSafeNormal());
+    TestTrue(TEXT("The actor moves before the montage ends"), MidOffset > 1. && MidOffset < FVector::Dist(Start, Exit));
+
+    Warrior->EndActionFromNotify();
+    TestTrue(TEXT("Completion reaches the verified exit"), Warrior->GetActorLocation().Equals(Exit, .1));
+    TestEqual(TEXT("Movement collision is restored"), Warrior->GetCapsuleComponent()->GetCollisionEnabled(), AuthoredCollision);
+    TestEqual(TEXT("Root motion handling is restored"), Anim->RootMotionMode.GetValue(), AuthoredRootMode);
+    TestTrue(TEXT("The movement component resumes"), Warrior->GetCharacterMovement()->MovementMode != MOVE_None);
+
+    Warrior->SetActorLocation(Start, false, nullptr, ETeleportType::TeleportPhysics);
+    Warrior->SpawnFromFactory(*Factory, Exit);
+    AActor* Blocker = World->SpawnActor<AActor>();
+    UBoxComponent* Shape = NewObject<UBoxComponent>(Blocker);
+    Blocker->SetRootComponent(Shape);
+    Blocker->AddInstanceComponent(Shape);
+    Shape->SetCollisionProfileName(TEXT("BlockAll"));
+    Shape->SetBoxExtent(FVector(95.));
+    Shape->RegisterComponent();
+    Shape->SetWorldLocation(Exit);
+    TestFalse(TEXT("Exit occupancy is detected while emergence collision is off"), Warrior->IsFactoryExitClear(Exit));
+    Warrior->CancelMontageAction(Warrior->GetActiveMontageActionId());
+    TestTrue(TEXT("A blocked exit without nearby nav returns the unit to pool"), Warrior->IsInEnemyPool());
+    TestFalse(TEXT("A pooled pawn has no active collision"), Warrior->GetActorEnableCollision());
+    Warrior->UnitActivate();
+    TestEqual(TEXT("Cancellation restores the capsule for reuse"), Warrior->GetCapsuleComponent()->GetCollisionEnabled(), AuthoredCollision);
+    TestEqual(TEXT("Cancellation restores animation root motion settings"), Anim->RootMotionMode.GetValue(), AuthoredRootMode);
     return true;
 }
 

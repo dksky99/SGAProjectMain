@@ -36,7 +36,7 @@ bool AEnemy_HiveGuard::TryMiddle(AActor* target)
 }
 
 
-// °¡µå ¸ùÅ¸ÁÖ°¡ ½ÇÁ¦·Î ½ÃÀÛµÈ °æ¿ì¿¡¸¸ ÈÄ¼Ó °¡µå »óÅÂ¸¦ ÁØºñÇÑ´Ù.
+// ê°€ë“œ ëª½íƒ€ì£¼ê°€ ì‹¤ì œë¡œ ì‹œì‘ëœ ê²½ìš°ì—ë§Œ í›„ì† ê°€ë“œ ìƒíƒœë¥¼ ì¤€ë¹„í•œë‹¤.
 bool AEnemy_HiveGuard::StartGuard()
 {
     return StartMontageAction(_guardMontage,
@@ -51,23 +51,23 @@ void AEnemy_HiveGuard::GuardContinue()
         return;
     UCharacterAnimInstance* anim = Cast<UCharacterAnimInstance>(GetMesh()->GetAnimInstance());
 
-    // À¯È¿¼º °Ë»ç
+    // ìœ íš¨ì„± ê²€ì‚¬
     if (anim == nullptr || _guardMontage == nullptr)
     {
         return;
     }
 
-    // 3. ÇöÀç ÇÃ·¹ÀÌ ÁßÀÎ ¸ùÅ¸ÁÖ°¡ °¡µå ¸ùÅ¸ÁÖÀÎÁö È®ÀÎ
+    // 3. í˜„ì¬ í”Œë ˆì´ ì¤‘ì¸ ëª½íƒ€ì£¼ê°€ ê°€ë“œ ëª½íƒ€ì£¼ì¸ì§€ í™•ì¸
     if (anim->GetCurrentActiveMontage() != _guardMontage)
     {
-        // °¡µå ¸ùÅ¸ÁÖ°¡ ÇÃ·¹ÀÌ ÁßÀÌ ¾Æ´Ï¶ó¸é Á¡ÇÁÇÒ ¼ö ¾øÀ¸¹Ç·Î ÇÔ¼ö Á¾·á
+        // ê°€ë“œ ëª½íƒ€ì£¼ê°€ í”Œë ˆì´ ì¤‘ì´ ì•„ë‹ˆë¼ë©´ ì í”„í•  ìˆ˜ ì—†ìœ¼ë¯€ë¡œ í•¨ìˆ˜ ì¢…ë£Œ
         return;
     }
 
-    // 4. °¡µå¸¦ À¯ÁöÇÏ´Â ·çÇÁ ¼½¼ÇÀ¸·Î Á¡ÇÁ
-    const FName LoopSectionName = FName(TEXT("GuardLoop")); // ¸ùÅ¸ÁÖ¿¡ Á¤ÀÇµÈ ·çÇÁ ¼½¼Ç ÀÌ¸§
+    // 4. ê°€ë“œë¥¼ ìœ ì§€í•˜ëŠ” ë£¨í”„ ì„¹ì…˜ìœ¼ë¡œ ì í”„
+    const FName LoopSectionName = FName(TEXT("GuardLoop")); // ëª½íƒ€ì£¼ì— ì •ì˜ëœ ë£¨í”„ ì„¹ì…˜ ì´ë¦„
 
-    // Montage_JumpToSection ÇÔ¼ö¸¦ »ç¿ëÇÏ¿© ÇØ´ç ¼½¼ÇÀ¸·Î Áï½Ã ÀÌµ¿
+    // Montage_JumpToSection í•¨ìˆ˜ë¥¼ ì‚¬ìš©í•˜ì—¬ í•´ë‹¹ ì„¹ì…˜ìœ¼ë¡œ ì¦‰ì‹œ ì´ë™
     anim->Montage_JumpToSection(LoopSectionName, _guardMontage);
 
 }

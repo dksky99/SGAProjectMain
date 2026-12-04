@@ -46,10 +46,10 @@ public:
 	void BroadcastCursorInfo();
 	FCursorUpdateEvent _cursorUpdateEvent;
 
-	bool PingOnMap(); // ÇÎ Âï±â°¡ ºÒ°¡´ÉÇÏ¸é false, °¡´ÉÇÏ¸é ÇÎÀ» ÂïÀº ÈÄ true ¹İÈ¯
+	bool PingOnMap(); // í•‘ ì°ê¸°ê°€ ë¶ˆê°€ëŠ¥í•˜ë©´ false, ê°€ëŠ¥í•˜ë©´ í•‘ì„ ì°ì€ í›„ true ë°˜í™˜
 	void UpdatePing();
-	FPingRelativeUpdateEvent _pingRelativeUpdateEvent; // ÇÎ°ú ¾ÀÄ¸ÃÄ·¯ °£ÀÇ °Å¸®
-	FPingLocationUpdateEvent _pingLocationUpdateEvent; // ÇÎÀÇ À§Ä¡
+	FPingRelativeUpdateEvent _pingRelativeUpdateEvent; // í•‘ê³¼ ì”¬ìº¡ì³ëŸ¬ ê°„ì˜ ê±°ë¦¬
+	FPingLocationUpdateEvent _pingLocationUpdateEvent; // í•‘ì˜ ìœ„ì¹˜
 	FPingOnOffEvent _pingOnOffEvent;
 
 	void SetFollowTarget(AActor* target) { _curFollowTarget = target; }
@@ -65,16 +65,16 @@ private:
 	UPROPERTY(EditAnywhere, Category = "Game")
 	TEnumAsByte<ECameraProjectionMode::Type> _projectionType;
 
-	// ¾×ÅÍ ÇÊÅÍ ¸®½ºÆ®
+	// ì•¡í„° í•„í„° ë¦¬ìŠ¤íŠ¸
 	UPROPERTY(EditAnywhere, Category = "Game")
-	TArray<FName> _hiddenActorTagList;			// Primitive Render ¸ğµåÀÏ ¶§ ±âÇÇ ¾×ÅÍ
+	TArray<FName> _hiddenActorTagList;			// Primitive Render ëª¨ë“œì¼ ë•Œ ê¸°í”¼ ì•¡í„°
 
 	UPROPERTY(EditAnywhere, Category = "Game")
-	TArray<FName> _showActorTagList;				// Show Only ¸ğµåÀÏ ¶§ Ç¥½Ã ¾×ÅÍ
+	TArray<FName> _showActorTagList;				// Show Only ëª¨ë“œì¼ ë•Œ í‘œì‹œ ì•¡í„°
 
-	// ÃßÀû °ü·Ã º¯¼ö
+	// ì¶”ì  ê´€ë ¨ ë³€ìˆ˜
 	UPROPERTY()
-	AActor* _curFollowTarget; // ÃßÀû ¾×ÅÍ (ÇÃ·¹ÀÌ¾î È¤Àº Ä¿¼­)
+	AActor* _curFollowTarget; // ì¶”ì  ì•¡í„° (í”Œë ˆì´ì–´ í˜¹ì€ ì»¤ì„œ)
 
 	UPROPERTY(EditAnywhere, Category = "Game")
 	TSubclassOf<AActor> _cursorActorClass;
@@ -89,16 +89,16 @@ private:
 	bool _isDraggingCursor = false;
 
 	UPROPERTY(EditAnywhere, Category = "Game")
-	float _dragSensitivity = 200.f; // µå·¡±× °¨µµ
+	float _dragSensitivity = 200.f; // ë“œë˜ê·¸ ê°ë„
 
 	UPROPERTY(EditAnywhere, Category = "Game")
-	float _fixedHeight = 500.f; // zÃà À§Ä¡
+	float _fixedHeight = 500.f; // zì¶• ìœ„ì¹˜
 
-	// ¸Ê È®´ë
-	UPROPERTY(EditAnywhere, Category = "Game") // ¸Ê ÃÖ´ë Å©±â
+	// ë§µ í™•ëŒ€
+	UPROPERTY(EditAnywhere, Category = "Game") // ë§µ ìµœëŒ€ í¬ê¸°
 	FVector2D _maxMapSize = { 3000.f, 3000.f };
 
-	UPROPERTY(EditAnywhere, Category = "Game") // ¸Ê È®´ë ´Ü°è
+	UPROPERTY(EditAnywhere, Category = "Game") // ë§µ í™•ëŒ€ ë‹¨ê³„
 	TArray<float> _orthoWidthLevel = { 500.f, 1500.f, 3000.f };
 
 	UPROPERTY(EditAnywhere, Category = "Game")
@@ -110,7 +110,7 @@ private:
 	int32 _orthoWidthLevelIndex = 1;
 	float _targetOrthoWidth = 1500.f;
 
-	// ÇÎ Âï±â
+	// í•‘ ì°ê¸°
 	UPROPERTY(EditAnywhere, Category = "Game")
 	TSubclassOf<AActor> _pingActorClass;
 	UPROPERTY()

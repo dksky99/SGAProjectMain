@@ -21,10 +21,10 @@ void AHelldiverReinforceManager::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// ½ÃÀÛ ½Ã Ç® ±¸¼º(Çï´ÙÀÌ¹ö¸¦ ¹Ì¸® ½ºÆùÇØ µÎ°í ºñÈ°¼ºÈ­)
+	// ì‹œì‘ ì‹œ í’€ êµ¬ì„±(í—¬ë‹¤ì´ë²„ë¥¼ ë¯¸ë¦¬ ìŠ¤í°í•´ ë‘ê³  ë¹„í™œì„±í™”)
 	InitSquad();
 
-	// ¿¹»ê ÀÚµ¿ È¸º¹(ÄğÅ¸ÀÓÀÌ ¾ç¼öÀÏ ¶§¸¸)
+	// ì˜ˆì‚° ìë™ íšŒë³µ(ì¿¨íƒ€ì„ì´ ì–‘ìˆ˜ì¼ ë•Œë§Œ)
 	if (_addReinforceBudgetCoolTime > 0.0f)
 	{
 		GetWorldTimerManager().SetTimer(
@@ -39,7 +39,7 @@ void AHelldiverReinforceManager::BeginPlay()
 
 void AHelldiverReinforceManager::ReinforceHelldiver(const FVector& deathPoint)
 {
-	// º¸°­ °¡´É ¿©ºÎ È®ÀÎ
+	// ë³´ê°• ê°€ëŠ¥ ì—¬ë¶€ í™•ì¸
 	if (_remainReinforceBudget <= 0)
 	{
 		AMainGameMode* GM = Cast<AMainGameMode>(UGameplayStatics::GetGameMode(GetWorld()));
@@ -48,7 +48,7 @@ void AHelldiverReinforceManager::ReinforceHelldiver(const FVector& deathPoint)
 		return;
 	}
 
-	// ´ë±â Áß ÄÁÆ®·Ñ·¯ È¹µæ(¾øÀ¸¸é º¹±Í)
+	// ëŒ€ê¸° ì¤‘ ì»¨íŠ¸ë¡¤ëŸ¬ íšë“(ì—†ìœ¼ë©´ ë³µê·€)
 	AController* controller = nullptr;
 	if (!_controllerQ.Dequeue(controller) || controller == nullptr) return;
 
@@ -151,7 +151,7 @@ AHellDiverDropPod* AHelldiverReinforceManager::SpawnDeploymentPod(
 
 void AHelldiverReinforceManager::ReturnDeadController(AController* controller)
 {
-	// »ç¸ÁÇÑ ÄÁÆ®·Ñ·¯¸¦ Å¥¿¡ ÀûÀç(Â÷ÈÄ ReinforceHelldiver È£Ãâ ½Ã »ç¿ë)
+	// ì‚¬ë§í•œ ì»¨íŠ¸ë¡¤ëŸ¬ë¥¼ íì— ì ì¬(ì°¨í›„ ReinforceHelldiver í˜¸ì¶œ ì‹œ ì‚¬ìš©)
 	if (!controller)
 		return;
 
@@ -160,7 +160,7 @@ void AHelldiverReinforceManager::ReturnDeadController(AController* controller)
 
 void AHelldiverReinforceManager::InitSquad()
 {
-	// Ç® ±¸¼º: ÃÊ±â °³¼ö¸¸Å­ Çï´ÙÀÌ¹ö¸¦ ½ºÆùÇØ¼­ ºñÈ°¼º »óÅÂ·Î ÀúÀå
+	// í’€ êµ¬ì„±: ì´ˆê¸° ê°œìˆ˜ë§Œí¼ í—¬ë‹¤ì´ë²„ë¥¼ ìŠ¤í°í•´ì„œ ë¹„í™œì„± ìƒíƒœë¡œ ì €ì¥
 	if (!_hellDiverClass) return;
 
 	FActorSpawnParameters sp;
@@ -171,7 +171,7 @@ void AHelldiverReinforceManager::InitSquad()
 		APlayerCharacter* diver = GetWorld()->SpawnActor<APlayerCharacter>(_hellDiverClass, FVector::ZeroVector, FRotator::ZeroRotator, sp);
 		if (!diver) continue;
 
-		// ÇÁ·ÎÁ§Æ® Á¤Ã¥¿¡ ¸ÂÃç ÀÔ·Â/AI ¿ÀÅä Æ÷Á¦¼Ç ÇØÁ¦, »ç¿ëÀÚ Á¤ÀÇ ºñÈ°¼ºÈ­ ÇÔ¼ö È£Ãâ
+		// í”„ë¡œì íŠ¸ ì •ì±…ì— ë§ì¶° ì…ë ¥/AI ì˜¤í†  í¬ì œì…˜ í•´ì œ, ì‚¬ìš©ì ì •ì˜ ë¹„í™œì„±í™” í•¨ìˆ˜ í˜¸ì¶œ
 		diver->UnitDeactivate();
 		diver->AutoPossessPlayer = EAutoReceiveInput::Disabled;
 		diver->AutoPossessAI = EAutoPossessAI::Disabled;
@@ -182,8 +182,8 @@ void AHelldiverReinforceManager::InitSquad()
 
 APlayerCharacter* AHelldiverReinforceManager::AcquirePooledDiver()
 {
-	// Ç®¿¡¼­ "ÁØºñ ¿Ï·á" »óÅÂÀÇ À¯´ÖÀ» ÇÏ³ª Ã£¾Æ ¹İÈ¯
-	// IsReadyToSpawn()Àº ÇÁ·ÎÁ§Æ® Á¤Ã¥¿¡ ¸ÂÃá »ç¿ëÀÚ Á¤ÀÇ ÇÔ¼ö(ºñÈ°¼º/¹ÌÁ¡À¯/¾ÈÀü »óÅÂ µî È®ÀÎ)
+	// í’€ì—ì„œ "ì¤€ë¹„ ì™„ë£Œ" ìƒíƒœì˜ ìœ ë‹›ì„ í•˜ë‚˜ ì°¾ì•„ ë°˜í™˜
+	// IsReadyToSpawn()ì€ í”„ë¡œì íŠ¸ ì •ì±…ì— ë§ì¶˜ ì‚¬ìš©ì ì •ì˜ í•¨ìˆ˜(ë¹„í™œì„±/ë¯¸ì ìœ /ì•ˆì „ ìƒíƒœ ë“± í™•ì¸)
 	for (APlayerCharacter* diver : _hellDiverPool)
 	{
         if (IsValid(diver) && diver->IsReadyToSpawn())
@@ -200,10 +200,10 @@ APlayerCharacter* AHelldiverReinforceManager::AcquirePooledDiver()
 
 FVector AHelldiverReinforceManager::ComputeGroundPoint(const FVector& deathPoint) const
 {
-	// ³×ºñ°ÔÀÌ¼Ç ½Ã½ºÅÛÀ» ÀÌ¿ëÇØ "ÀÌµ¿ °¡´ÉÇÑ Áö¸é" ÁÂÇ¥¸¦ ±¸ÇÕ´Ï´Ù.
-	// 1) ProjectPointToNavigation: ÀÔ·Â Á¡À» ³×ºñ ¸Ş½Ã À§·Î ¼öÁ÷ Åõ¿µ(°¡Àå ±ÙÁ¢ÇÑ À¯È¿ ÁöÁ¡)
-	// 2) ½ÇÆĞ ½Ã GetRandomPointInNavigableRadius: ¹İ°æ ³» ¹«ÀÛÀ§ À¯È¿ ÁöÁ¡
-	// ¸ğµÎ ½ÇÆĞÇÏ¸é deathPoint¸¦ ±×´ë·Î µ¹·Á ¾ÈÁ¤ÀûÀ¸·Î ÁøÇàÇÕ´Ï´Ù.
+	// ë„¤ë¹„ê²Œì´ì…˜ ì‹œìŠ¤í…œì„ ì´ìš©í•´ "ì´ë™ ê°€ëŠ¥í•œ ì§€ë©´" ì¢Œí‘œë¥¼ êµ¬í•©ë‹ˆë‹¤.
+	// 1) ProjectPointToNavigation: ì…ë ¥ ì ì„ ë„¤ë¹„ ë©”ì‹œ ìœ„ë¡œ ìˆ˜ì§ íˆ¬ì˜(ê°€ì¥ ê·¼ì ‘í•œ ìœ íš¨ ì§€ì )
+	// 2) ì‹¤íŒ¨ ì‹œ GetRandomPointInNavigableRadius: ë°˜ê²½ ë‚´ ë¬´ì‘ìœ„ ìœ íš¨ ì§€ì 
+	// ëª¨ë‘ ì‹¤íŒ¨í•˜ë©´ deathPointë¥¼ ê·¸ëŒ€ë¡œ ëŒë ¤ ì•ˆì •ì ìœ¼ë¡œ ì§„í–‰í•©ë‹ˆë‹¤.
 	FVector ground = deathPoint;
 
 	if (UNavigationSystemV1* navi = UNavigationSystemV1::GetNavigationSystem(GetWorld()))
@@ -211,12 +211,12 @@ FVector AHelldiverReinforceManager::ComputeGroundPoint(const FVector& deathPoint
 		FNavLocation projected;
 		if (navi->ProjectPointToNavigation(deathPoint, projected))
 		{
-			// °¡Àå °¡±î¿î ³×ºñ ÁöÁ¡
+			// ê°€ì¥ ê°€ê¹Œìš´ ë„¤ë¹„ ì§€ì 
 			ground = projected.Location;
 		}
 		else
 		{
-			// Åõ¿µ ½ÇÆĞ ¡æ ±ÙÃ³ ¹İ°æ¿¡¼­ ÀÓÀÇÀÇ À¯È¿ ÁöÁ¡ Å½»ö
+			// íˆ¬ì˜ ì‹¤íŒ¨ â†’ ê·¼ì²˜ ë°˜ê²½ì—ì„œ ì„ì˜ì˜ ìœ íš¨ ì§€ì  íƒìƒ‰
 			FNavLocation navLoc;
 			if (navi->GetRandomPointInNavigableRadius(deathPoint, _reinforceSearchRadius, navLoc))
 			{
@@ -230,6 +230,6 @@ FVector AHelldiverReinforceManager::ComputeGroundPoint(const FVector& deathPoint
 
 void AHelldiverReinforceManager::AddReinforceBudgetTick()
 {
-	// ÁÖ±âÀûÀ¸·Î º¸°­ ¿¹»ê 1 È¸º¹(»óÇÑ °ü¸®°¡ ÇÊ¿äÇÏ¸é ¿©±â¼­ Clamp ÇÏ½Ê½Ã¿À)
+	// ì£¼ê¸°ì ìœ¼ë¡œ ë³´ê°• ì˜ˆì‚° 1 íšŒë³µ(ìƒí•œ ê´€ë¦¬ê°€ í•„ìš”í•˜ë©´ ì—¬ê¸°ì„œ Clamp í•˜ì‹­ì‹œì˜¤)
 	++_remainReinforceBudget;
 }

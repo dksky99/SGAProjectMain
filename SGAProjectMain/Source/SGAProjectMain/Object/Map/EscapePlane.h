@@ -6,7 +6,7 @@
 #include "GameFramework/Actor.h"
 #include "EscapePlane.generated.h"
 
-// µ®∏Æ∞‘¿Ã∆Æ
+// Îç∏Î¶¨Í≤åÏù¥Ìä∏
 DECLARE_MULTICAST_DELEGATE(FHelldiverExtractDelegate);
 
 UCLASS()
@@ -42,7 +42,7 @@ protected:
 	UAnimMontage* _planeMontage;
 
 	UPROPERTY(EditAnywhere, Category = "Game")
-	class UBoxComponent* _escapeTriggerBox; // πÆ ∫Œ∫–ø° ¿ßƒ°
+	class UBoxComponent* _escapeTriggerBox; // Î¨∏ Î∂ÄÎ∂ÑÏóê ÏúÑÏπò
 
 	UPROPERTY(EditAnywhere, Category = "Game")
 	FVector _targetLocation;

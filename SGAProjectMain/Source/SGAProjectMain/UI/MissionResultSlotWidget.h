@@ -24,7 +24,7 @@ protected:
     UPROPERTY(meta = (BindWidget))
     class UTextBlock* _titleText;
 
-    // º¸»ó Ç¥½Ã
+    // ë³´ìƒ í‘œì‹œ
     UPROPERTY(meta = (BindWidget))
     class UHorizontalBox* _rewardBox;
 
@@ -34,7 +34,7 @@ protected:
     UPROPERTY(meta = (BindWidget))
 	class UTextBlock* _requisitionText;
 
-    // ¾ÆÀÌÄÜ ¹Ú½º
+    // ì•„ì´ì½˜ ë°•ìŠ¤
     UPROPERTY(meta = (BindWidget))
     class UHorizontalBox* _iconBox;
 
@@ -49,7 +49,7 @@ protected:
 	UPROPERTY()
 	TArray<class UImage*> _iconArray;
 
-    // ½Ã°£ ÆÛ¼¾Æ® Ç¥½Ã
+    // ì‹œê°„ í¼ì„¼íŠ¸ í‘œì‹œ
     UPROPERTY(meta = (BindWidget))
     class UHorizontalBox* _timeBox;
 

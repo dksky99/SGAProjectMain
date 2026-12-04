@@ -12,39 +12,39 @@ class SGAPROJECTMAIN_API ADestructableObject : public AActor
 	GENERATED_BODY()
 	
 public:	
-	// µ¥¹ÌÁö Ã³¸® ÇÔ¼ö (¿¹½Ã)
+	// ë°ë¯¸ì§€ ì²˜ë¦¬ í•¨ìˆ˜ (ì˜ˆì‹œ)
 	UFUNCTION()
 	void HandleDamage(AActor* DamagedActor, float Damage, const UDamageType* DamageType, AController* InstigatedBy, AActor* DamageCauser);
 
-	// Àå¾Ö¹°À» ÆÄ±«ÇÏ°í ³»ºñ°ÔÀÌ¼ÇÀ» ¾÷µ¥ÀÌÆ®ÇÏ´Â ÇÔ¼ö
+	// ì¥ì• ë¬¼ì„ íŒŒê´´í•˜ê³  ë‚´ë¹„ê²Œì´ì…˜ì„ ì—…ë°ì´íŠ¸í•˜ëŠ” í•¨ìˆ˜
 	void DestroyObstacle();
 protected:
 	// Sets default values for this actor's properties
 	ADestructableObject();
-	// ½ÃÀÛ ½Ã È£Ãâ
+	// ì‹œì‘ ì‹œ í˜¸ì¶œ
 	virtual void BeginPlay() override;
 public:
-	// ÆÄ±« Àü ³»ºñ°ÔÀÌ¼Ç ¿µ¿ª Å¬·¡½º (AI ÀÌµ¿ ¹æÁö¿ë)
+	// íŒŒê´´ ì „ ë‚´ë¹„ê²Œì´ì…˜ ì˜ì—­ í´ë˜ìŠ¤ (AI ì´ë™ ë°©ì§€ìš©)
 	UPROPERTY(EditAnywhere, Category = "Navigation")
 	TSubclassOf<UNavArea> PreDestructionNavArea;
 
-	// ÆÄ±« ÈÄ ³»ºñ°ÔÀÌ¼Ç ¿µ¿ª Å¬·¡½º (AI ÀÌµ¿ Çã¿ë¿ë, nullptr ¶Ç´Â NavArea_Default ±ÇÀå)
+	// íŒŒê´´ í›„ ë‚´ë¹„ê²Œì´ì…˜ ì˜ì—­ í´ë˜ìŠ¤ (AI ì´ë™ í—ˆìš©ìš©, nullptr ë˜ëŠ” NavArea_Default ê¶Œì¥)
 	UPROPERTY(EditAnywhere, Category = "Navigation")
 	TSubclassOf<UNavArea> PostDestructionNavArea;
 protected:
 
-	// ÆÄ±«µÇ¾ú´ÂÁö ¿©ºÎ
+	// íŒŒê´´ë˜ì—ˆëŠ”ì§€ ì—¬ë¶€
 	bool bIsDestroyed;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	class UStaticMeshComponent* MeshComponent;
-	// ÆÄ±«µÇ±â Àü AI ÀÌµ¿À» ¸·´Â Ãæµ¹ ¿µ¿ª
+	// íŒŒê´´ë˜ê¸° ì „ AI ì´ë™ì„ ë§‰ëŠ” ì¶©ëŒ ì˜ì—­
 	UPROPERTY(VisibleAnywhere, Category = "Components")
 	class UBoxComponent* CollisionComponent;
 
-	// ÀÌ Àå¾Ö¹°À» ºÎ¼ö±â À§ÇØ ÇÊ¿äÇÑ ÆÄ±«·ÂÀÔ´Ï´Ù.
+	// ì´ ì¥ì• ë¬¼ì„ ë¶€ìˆ˜ê¸° ìœ„í•´ í•„ìš”í•œ íŒŒê´´ë ¥ì…ë‹ˆë‹¤.
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Destruction")
 	float RequiredDestructionPower = 50.0f;
-	// Àå¾Ö¹°ÀÌ °ßµô ¼ö ÀÖ´Â ÃÑ µ¥¹ÌÁö
+	// ì¥ì• ë¬¼ì´ ê²¬ë”œ ìˆ˜ ìˆëŠ” ì´ ë°ë¯¸ì§€
 	UPROPERTY(EditAnywhere, Category = "Barrier Stats")
 	float Health;
 

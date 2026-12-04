@@ -9,7 +9,7 @@ void UTerminalTaskBase::InitializeTask(UUserWidget* terminalWidget)
 		return;
 
 	_terminalWidget = terminalWidget;
-	// ±âº»ÀûÀ¸·Î À§Á¬À» ¼û±è
+	// ê¸°ë³¸ì ìœ¼ë¡œ ìœ„ì ¯ì„ ìˆ¨ê¹€
 	if (_terminalWidget)
 	{
 		_terminalWidget->SetVisibility(ESlateVisibility::Hidden);

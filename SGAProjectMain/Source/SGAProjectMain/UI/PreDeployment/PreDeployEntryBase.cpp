@@ -17,7 +17,7 @@ void UPreDeployEntryBase::NativeOnInitialized()
 void UPreDeployEntryBase::HandlePick()
 {
 	if (_onPickedEvent.IsBound())
-		_onPickedEvent.Broadcast(this); // ÀÚ½ÅÀ» Á÷Á¢ Àü´Ş
+		_onPickedEvent.Broadcast(this); // ìì‹ ì„ ì§ì ‘ ì „ë‹¬
 }
 
 void UPreDeployEntryBase::InitializeEntry(int32 id)

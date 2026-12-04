@@ -35,5 +35,5 @@ protected:
 	TArray<class UMissionDataAsset*> _missions;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Game/Operation")
-	TArray<int32> _rewardMedals; // º¸»ó ¸Ş´Ş
+	TArray<int32> _rewardMedals; // ë³´ìƒ ë©”ë‹¬
 };

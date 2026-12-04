@@ -5,9 +5,9 @@
 
 UNavArea_Destructable_Low::UNavArea_Destructable_Low(const FObjectInitializer& ObjectInitializer):Super(ObjectInitializer)
 {
-    // µð¹ö±ë ½Ã ³×ºñ¸Þ½Ã¿¡¼­ ÀÌ ¿µ¿ªÀ» »¡°£»öÀ¸·Î Ç¥½ÃÇÕ´Ï´Ù.
+    // ë””ë²„ê¹… ì‹œ ë„¤ë¹„ë©”ì‹œì—ì„œ ì´ ì˜ì—­ì„ ë¹¨ê°„ìƒ‰ìœ¼ë¡œ í‘œì‹œí•©ë‹ˆë‹¤.
     DrawColor = FColor::Yellow;
 
-    // ±âº» ºñ¿ëÀ» ¼³Á¤ÇÒ ¼ö ÀÖÁö¸¸, ÇÊÅÍ¿¡¼­ Á¦¿ÜÇÒ °ÍÀÌ¹Ç·Î Å« ÀÇ¹Ì´Â ¾ø½À´Ï´Ù.
+    // ê¸°ë³¸ ë¹„ìš©ì„ ì„¤ì •í•  ìˆ˜ ìžˆì§€ë§Œ, í•„í„°ì—ì„œ ì œì™¸í•  ê²ƒì´ë¯€ë¡œ í° ì˜ë¯¸ëŠ” ì—†ìŠµë‹ˆë‹¤.
     DefaultCost = 100.0f;
 }

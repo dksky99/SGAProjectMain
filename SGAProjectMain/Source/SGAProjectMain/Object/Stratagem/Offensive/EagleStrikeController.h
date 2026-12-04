@@ -23,99 +23,99 @@ public:
 	// Called every frame
 	virtual void Tick(float DeltaTime) override;
 
-	// ½ºÆ®¶óÅ¸ÁªÀÌ ÄÁÆ®·Ñ·¯¸¦ ½ºÆùÇÑ µÚ, ÃÊ±â ¼³Á¤À» ÇÒ ¶§ È£Ãâ
+	// ìŠ¤íŠ¸ë¼íƒ€ì ¬ì´ ì»¨íŠ¸ë¡¤ëŸ¬ë¥¼ ìŠ¤í°í•œ ë’¤, ì´ˆê¸° ì„¤ì •ì„ í•  ë•Œ í˜¸ì¶œ
 	void InitializeStrike(float startDelay);
 
-	// ¼±ÅÃµÈ ÁøÀÔ ¹æÇâ (XY Æò¸é Á¤±ÔÈ­ º¤ÅÍ)
+	// ì„ íƒëœ ì§„ì… ë°©í–¥ (XY í‰ë©´ ì •ê·œí™” ë²¡í„°)
 	FVector GetApproachDirection() const { return _approachDirection; }
 
-	// Áö¸é¿¡¼­ ÆøÅºÀÌ ¶³¾îÁ®¾ß ÇÏ´Â ÁöÁ¡ ¸ñ·Ï
+	// ì§€ë©´ì—ì„œ í­íƒ„ì´ ë–¨ì–´ì ¸ì•¼ í•˜ëŠ” ì§€ì  ëª©ë¡
 	const TArray<FVector>& GetBombImpactPoints() const { return _bombImpactPoints; }
 
-	// Ã¹ ÆøÅºÀÌ Áö¸é¿¡ µµ´ŞÇÒ ¶§±îÁö ³²Àº ¿¹»ó ½Ã°£(ÃÊ)À» °è»ê
+	// ì²« í­íƒ„ì´ ì§€ë©´ì— ë„ë‹¬í•  ë•Œê¹Œì§€ ë‚¨ì€ ì˜ˆìƒ ì‹œê°„(ì´ˆ)ì„ ê³„ì‚°
 	float ComputeEtaToFirstImpact() const;
 
 protected:
-	// Å¸°Ù ±âÁØÀ¸·Î ÁøÀÔ ¹æÇâÀ» ¼±ÅÃ
+	// íƒ€ê²Ÿ ê¸°ì¤€ìœ¼ë¡œ ì§„ì… ë°©í–¥ì„ ì„ íƒ
 	FVector SelectApproachDirection() const;
 
-	// 8¹æÇâ º¤ÅÍ¸¦ outDirections¿¡ Ã¤¿ö ³ÖÀ½ (XY Æò¸é, Á¤±ÔÈ­)
+	// 8ë°©í–¥ ë²¡í„°ë¥¼ outDirectionsì— ì±„ì›Œ ë„£ìŒ (XY í‰ë©´, ì •ê·œí™”)
 	void BuildApproachDirectionArray(TArray<FVector>& outDirections) const;
 
-	// ÇØ´ç ¹æÇâ¿¡ ³ôÀº Àå¾Ö¹°ÀÌ ÀÖ´ÂÁö °Ë»ç
+	// í•´ë‹¹ ë°©í–¥ì— ë†’ì€ ì¥ì• ë¬¼ì´ ìˆëŠ”ì§€ ê²€ì‚¬
 	bool IsDirectionBlockedByTallObstacle(const FVector& directionXY) const;
 
-	// ÆøÅº ³«ÇÏÁöÁ¡ ÆĞÅÏ »ı¼º
+	// í­íƒ„ ë‚™í•˜ì§€ì  íŒ¨í„´ ìƒì„±
 	void BuildBombImpactPattern();
 
-	// µå·Ó Å¸ÀÌ¹Ö ÆĞÅÏ »ı¼º (ºñÇà ÁøÇàµµ ±âÁØ)
+	// ë“œë¡­ íƒ€ì´ë° íŒ¨í„´ ìƒì„± (ë¹„í–‰ ì§„í–‰ë„ ê¸°ì¤€)
 	void BuildDropTimingPattern();
 
-	// ÇöÀç ºñÇà ÁøÇàµµ¿¡ µû¶ó ÆøÅºÀ» ÅõÇÏÇØ¾ß ÇÏ´ÂÁö °Ë»çÇÏ°í, ÇÊ¿äÇÏ¸é ÆøÅºÀ» ½ºÆù
+	// í˜„ì¬ ë¹„í–‰ ì§„í–‰ë„ì— ë”°ë¼ í­íƒ„ì„ íˆ¬í•˜í•´ì•¼ í•˜ëŠ”ì§€ ê²€ì‚¬í•˜ê³ , í•„ìš”í•˜ë©´ í­íƒ„ì„ ìŠ¤í°
 	void UpdateBombing(float flightProgress);
 
-	// ÁÖ¾îÁø ³«ÇÏÁöÁ¡À» ÇâÇØ ÆøÅº 1¹ßÀ» ½ºÆù
+	// ì£¼ì–´ì§„ ë‚™í•˜ì§€ì ì„ í–¥í•´ í­íƒ„ 1ë°œì„ ìŠ¤í°
 	void SpawnOneBombTowards(const FVector& impactPos);
 
 protected:
-	// ÀÌ±Û ºñÇà±â Å¬·¡½º (BP¿¡¼­ ÁöÁ¤)
+	// ì´ê¸€ ë¹„í–‰ê¸° í´ë˜ìŠ¤ (BPì—ì„œ ì§€ì •)
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Game/Stratagem/Eagle", meta = (AllowPrivateAccess = "true"))
 	TSubclassOf<class AEaglePlane> _eaglePlaneClass;
 
-	// ½ºÆùµÈ ÀÌ±Û ÀÎ½ºÅÏ½º 
+	// ìŠ¤í°ëœ ì´ê¸€ ì¸ìŠ¤í„´ìŠ¤ 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Stratagem/Eagle", meta = (AllowPrivateAccess = "true"))
 	AEaglePlane* _eagleInstance = nullptr;
 
-	// ÀÌ±ÛÀÇ ÁøÀÔ ¹æÇâ (XY Æò¸é Á¤±ÔÈ­)
+	// ì´ê¸€ì˜ ì§„ì… ë°©í–¥ (XY í‰ë©´ ì •ê·œí™”)
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Stratagem/Eagle", meta = (AllowPrivateAccess = "true"))
 	FVector _approachDirection;
 
-	// Å¸°Ù ±âÁØÀ¸·Î ¾ó¸¶³ª ¸Õ °Å¸®±îÁö Àå¾Ö¹°À» °Ë»çÇÒÁö (¼öÆò °Å¸®)
+	// íƒ€ê²Ÿ ê¸°ì¤€ìœ¼ë¡œ ì–¼ë§ˆë‚˜ ë¨¼ ê±°ë¦¬ê¹Œì§€ ì¥ì• ë¬¼ì„ ê²€ì‚¬í• ì§€ (ìˆ˜í‰ ê±°ë¦¬)
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Game/Stratagem/Eagle", meta = (AllowPrivateAccess = "true"))
 	float _checkRadius = 4000.0f;
 
-	// "³ôÀº Àå¾Ö¹°"·Î °£ÁÖÇÒ ±âÁØ ³ôÀÌ
-	// Å¸°Ù Z + _tallObstacleHeight ³ôÀÌ¿¡¼­ ¼öÆò ¶óÀÎÆ®·¹ÀÌ½º¸¦ ½õ´Ï´Ù.
+	// "ë†’ì€ ì¥ì• ë¬¼"ë¡œ ê°„ì£¼í•  ê¸°ì¤€ ë†’ì´
+	// íƒ€ê²Ÿ Z + _tallObstacleHeight ë†’ì´ì—ì„œ ìˆ˜í‰ ë¼ì¸íŠ¸ë ˆì´ìŠ¤ë¥¼ ì©ë‹ˆë‹¤.
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Game/Stratagem/Eagle", meta = (AllowPrivateAccess = "true"))
 	float _tallObstacleHeight = 1000.0f;
 
-	// »ç¿ëÇÒ ÆøÅº Å¬·¡½º (BP¿¡¼­ ÁöÁ¤)
+	// ì‚¬ìš©í•  í­íƒ„ í´ë˜ìŠ¤ (BPì—ì„œ ì§€ì •)
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Game/Stratagem/Eagle", meta = (AllowPrivateAccess = "true"))
 	TSubclassOf<class ABombProjectile> _bombClass;
 
-	// ÆøÅº ÃÑ °³¼ö (1 ¶Ç´Â Â¦¼ö)
+	// í­íƒ„ ì´ ê°œìˆ˜ (1 ë˜ëŠ” ì§ìˆ˜)
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Game/Stratagem/Eagle", meta = (AllowPrivateAccess = "true"))
 	int32 _totalBombCount = 10;
 
-	// ÆøÅº ¼Óµµ (Áß·Â 0, Á÷¼± ÀÌµ¿ °¡Á¤)
+	// í­íƒ„ ì†ë„ (ì¤‘ë ¥ 0, ì§ì„  ì´ë™ ê°€ì •)
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Game/Stratagem/Eagle", meta = (AllowPrivateAccess = "true"))
 	float _bombSpeed = 8000.0f;
 
-	// »ìº¸ °£ ¾Õ/µÚ °£°İ (Å¸°Ù ±âÁØ, forward ¹æÇâ)
+	// ì‚´ë³´ ê°„ ì•/ë’¤ ê°„ê²© (íƒ€ê²Ÿ ê¸°ì¤€, forward ë°©í–¥)
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Game/Stratagem/Eagle", meta = (AllowPrivateAccess = "true"))
 	float _salvoSpacing = 400.0f;
 
-	// »ìº¸ ³» ÁÂ/¿ì ¿ÀÇÁ¼Â °Å¸®
+	// ì‚´ë³´ ë‚´ ì¢Œ/ìš° ì˜¤í”„ì…‹ ê±°ë¦¬
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Game/Stratagem/Eagle", meta = (AllowPrivateAccess = "true"))
 	float _lateralOffset = 200.0f;
 
-	// ´ÙÀ½¿¡ ½ò »ìº¸ ÀÎµ¦½º (0 ±â¹İ)
+	// ë‹¤ìŒì— ì  ì‚´ë³´ ì¸ë±ìŠ¤ (0 ê¸°ë°˜)
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Stratagem/Eagle", meta = (AllowPrivateAccess = "true"))
 	int32 _nextSalvoIndex = 0;
 
-	// Áö¸é¿¡¼­ ÆøÅºÀÌ ¶³¾îÁ®¾ß ÇÏ´Â ÁöÁ¡ ¸ñ·Ï
+	// ì§€ë©´ì—ì„œ í­íƒ„ì´ ë–¨ì–´ì ¸ì•¼ í•˜ëŠ” ì§€ì  ëª©ë¡
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Stratagem/Eagle", meta = (AllowPrivateAccess = "true"))
 	TArray<FVector> _bombImpactPoints;
 
-	// »ìº¸(µå·Ó) Å¸ÀÌ¹Ö (0.0f ~ 1.0f, ºñÇà °æ·Î ÁøÇàµµ ±âÁØ)
+	// ì‚´ë³´(ë“œë¡­) íƒ€ì´ë° (0.0f ~ 1.0f, ë¹„í–‰ ê²½ë¡œ ì§„í–‰ë„ ê¸°ì¤€)
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Stratagem/Eagle", meta = (AllowPrivateAccess = "true"))
 	TArray<float> _salvoDropTimes;
 
-	// »ó½Â ½ÃÀÛ Å¸ÀÌ¹Ö (0.0f ~ 1.0f, ºñÇà °æ·Î ÁøÇàµµ ±âÁØ)
+	// ìƒìŠ¹ ì‹œì‘ íƒ€ì´ë° (0.0f ~ 1.0f, ë¹„í–‰ ê²½ë¡œ ì§„í–‰ë„ ê¸°ì¤€)
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Stratagem/Eagle", meta = (AllowPrivateAccess = "true"))
 	float _ascentStartT = 0.5f;
 
-	// ½ºÆ®¶óÅ¸Áª¿¡¼­ ³Ñ°ÜÁØ Ãâ°İ Áö¿¬ ½Ã°£ (deployDelay)
+	// ìŠ¤íŠ¸ë¼íƒ€ì ¬ì—ì„œ ë„˜ê²¨ì¤€ ì¶œê²© ì§€ì—° ì‹œê°„ (deployDelay)
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Stratagem/Eagle", meta = (AllowPrivateAccess = "true"))
 	float _startDelay = 0.0f;
 };

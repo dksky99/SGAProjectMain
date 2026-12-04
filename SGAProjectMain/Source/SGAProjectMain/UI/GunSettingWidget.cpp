@@ -35,7 +35,7 @@ void UGunSettingWidget::UpdateGunInfo(const FGunData& gunData, int32 curAmmo)
 
 void UGunSettingWidget::SetSlots(const FGunModes& gunModes)
 {
-    // 1. FireMode (¿À¸¥ÂÊ)
+    // 1. FireMode (ì˜¤ë¥¸ìª½)
     if (gunModes._fireModes.Num() > 1)
     {
         for (EFireMode fireMode : gunModes._fireModes)
@@ -52,7 +52,7 @@ void UGunSettingWidget::SetSlots(const FGunModes& gunModes)
         }
     }
 
-    // 2. Range (À§ÂÊ)
+    // 2. Range (ìœ„ìª½)
     int32 i = gunModes._scopeModes.Num() - 1;
     if (i > 1)
     {
@@ -69,7 +69,7 @@ void UGunSettingWidget::SetSlots(const FGunModes& gunModes)
         }
     }
 
-    // 3. Flashlight (¾Æ·¡ÂÊ)
+    // 3. Flashlight (ì•„ëž˜ìª½)
     if (gunModes._lightModes.Num() > 1)
     {
         for (ETacticalLightMode lightMode : gunModes._lightModes)

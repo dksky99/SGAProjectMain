@@ -6,19 +6,20 @@
 #include "SquadSpawner.h"
 #include "FactorySquadSpawner.generated.h"
 
+class AEnemy;
 class UStaticMesh;
 class UStaticMeshComponent;
 
 /**
- * ÆÑÅä¸®½ºÆ÷³Ê´Â ½ºÆ÷³ÊÀÎ µ¿½Ã¿¡ ÆÄ±«°¡´ÉÇÑ °Ç¹°ÀÌ´Ù.
- * º¸Åë ÄÝ¸®ÀüÀº 2°¡Áö¸¦ °®°í ÅÂ±×¸¦ 2°¡Áö °®°íÀÖ´Â´Ù. 
- * ÆÄ±«¹æ½ÄÀº ´Ù¾çÇÑµ¥ ÀÏ°Ý¿¡ ³ôÀº Ã¶°Å¼öÄ¡¸¦ ²È°Å³ª ´Ù¸¥ À¯´ÖµéÃ³·³ hp¸¦±ð´Â ¹æ½Ä ÀÌ·¸°Ô 2°¡Áö°¡ÀÖ´Ù.
- * ÆÄ±«Á¶°ÇÀ» °¢ÀÚ ´Ù¸£°Ô ÇÒ¼ö ÀÖ°Ô ÇÏÀÚ. 
- * ÆÑÅä¸®½ºÆ÷³Ê´Â Çï´ÙÀÌ¹ö°¡ÁÖº¯ ÀÏÁ¤¹üÀ§ ³»¿¡ µµ´ÞÇÏ¸é À¯´ÖÀ» ¼ÒÈ¯ÇÏ±â½ÃÀÛÇÑ´Ù.
- * ÁÖ±â°¡ »ó´çÈ÷ ±ä Æ½¹æ½ÄÀ¸·Î Çï´ÙÀÌ¹öÀÇ Á¢±ÙÀ» È®ÀÎÅä·ÏÇÏÀÚ. ÇÃ·¹ÀÌ¾îÀÇ ÄÁÆ®·Ñ·¯¸¦°¡Á®¿À´Â ±â´ÉÀ»½áº¸ÀÚ. 
- * °Å±â¼­ GetPawnÀ» ¾²¸é ±×°Ô ¿Ø¸¸ÇÏ¸é Çï´ÙÀÌ¹öÀÏ°ÍÀÌ´Ù.
+ * íŒ©í† ë¦¬ìŠ¤í¬ë„ˆëŠ” ìŠ¤í¬ë„ˆì¸ ë™ì‹œì— íŒŒê´´ê°€ëŠ¥í•œ ê±´ë¬¼ì´ë‹¤.
+ * ë³´í†µ ì½œë¦¬ì „ì€ 2ê°€ì§€ë¥¼ ê°–ê³  íƒœê·¸ë¥¼ 2ê°€ì§€ ê°–ê³ ìžˆëŠ”ë‹¤. 
+ * íŒŒê´´ë°©ì‹ì€ ë‹¤ì–‘í•œë° ì¼ê²©ì— ë†’ì€ ì² ê±°ìˆ˜ì¹˜ë¥¼ ê½‚ê±°ë‚˜ ë‹¤ë¥¸ ìœ ë‹›ë“¤ì²˜ëŸ¼ hpë¥¼ê¹ŽëŠ” ë°©ì‹ ì´ë ‡ê²Œ 2ê°€ì§€ê°€ìžˆë‹¤.
+ * íŒŒê´´ì¡°ê±´ì„ ê°ìž ë‹¤ë¥´ê²Œ í• ìˆ˜ ìžˆê²Œ í•˜ìž. 
+ * íŒ©í† ë¦¬ìŠ¤í¬ë„ˆëŠ” í—¬ë‹¤ì´ë²„ê°€ì£¼ë³€ ì¼ì •ë²”ìœ„ ë‚´ì— ë„ë‹¬í•˜ë©´ ìœ ë‹›ì„ ì†Œí™˜í•˜ê¸°ì‹œìž‘í•œë‹¤.
+ * ì£¼ê¸°ê°€ ìƒë‹¹ížˆ ê¸´ í‹±ë°©ì‹ìœ¼ë¡œ í—¬ë‹¤ì´ë²„ì˜ ì ‘ê·¼ì„ í™•ì¸í† ë¡í•˜ìž. í”Œë ˆì´ì–´ì˜ ì»¨íŠ¸ë¡¤ëŸ¬ë¥¼ê°€ì ¸ì˜¤ëŠ” ê¸°ëŠ¥ì„ì¨ë³´ìž. 
+ * ê±°ê¸°ì„œ GetPawnì„ ì“°ë©´ ê·¸ê²Œ ì™ ë§Œí•˜ë©´ í—¬ë‹¤ì´ë²„ì¼ê²ƒì´ë‹¤.
  * 
- * ÆÑÅä¸®½ºÆ÷³Ê´Â Ã³À½ ½ÃÀÛÇÒ‹š ½ºÄõµåÇÏ³ª¿¡ ¿©·¯ ½ºÆ÷³Ê°¡ ÇÒ´çµÇ°í ÆÄ±«µÉ‹š ½ºÄõµå¸¦ ÇØÁ¦ÇÑ´Ù.
+ * íŒ©í† ë¦¬ìŠ¤í¬ë„ˆëŠ” ì²˜ìŒ ì‹œìž‘í• ë–„ ìŠ¤ì¿¼ë“œí•˜ë‚˜ì— ì—¬ëŸ¬ ìŠ¤í¬ë„ˆê°€ í• ë‹¹ë˜ê³  íŒŒê´´ë ë–„ ìŠ¤ì¿¼ë“œë¥¼ í•´ì œí•œë‹¤.
 
  */
 
@@ -26,7 +27,7 @@ class UStaticMeshComponent;
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnFactoryDestroyed, class AFactorySquadSpawner*);
 
 UCLASS()
-// °øÀåº° ÆÄ±« »óÅÂ¿Í »ý¼º ¹èÄ¡¸¦ ¿¬°áÇØ ÁÖµÐ ÀÓ¹«ÀÇ ¿Ï·á Á¶°ÇÀ» °³º° °øÀå ±âÁØÀ¸·Î È®ÀÎÇÑ´Ù.
+// ê³µìž¥ë³„ íŒŒê´´ ìƒíƒœì™€ ìƒì„± ë°°ì¹˜ë¥¼ ì—°ê²°í•´ ì£¼ë‘” ìž„ë¬´ì˜ ì™„ë£Œ ì¡°ê±´ì„ ê°œë³„ ê³µìž¥ ê¸°ì¤€ìœ¼ë¡œ í™•ì¸í•œë‹¤.
 class SGAPROJECTMAIN_API AFactorySquadSpawner : public ASquadSpawner
 {
 	GENERATED_BODY()
@@ -38,6 +39,10 @@ public:
 
 	FOnFactoryDestroyed _onFactoryDestroyed;
     bool IsFactoryDestroyed() const { return bFactoryDestroyed; }
+
+    FVector GetEmergenceStart() const;
+    FVector GetEmergenceDirection() const;
+    bool FindEmergenceExit(AEnemy& Unit, FVector& OutLocation);
 protected:
 
 	virtual void BeginPlay() override;
@@ -57,6 +62,7 @@ protected:
 
 
 	virtual void CallFinishAction() override;
+    virtual EPatrolSpawnResult TrySpawnNextUnit(AEnemySquad& Squad) override;
 
 protected:
 
@@ -67,6 +73,9 @@ protected:
 private:
     void ApplyBugHoleCollapse();
     void ClearBugHoleRimDebris();
+
+    TWeakObjectPtr<USceneComponent> EntrancePlane;
+    double ExitWaitStartedAt = -1.0;
 
     // ê° ë²„ê·¸êµ´ ë¸”ë£¨í”„ë¦°íŠ¸ì— ì›ë³¸ì—ì„œ ë¶„ë¦¬í•œ í•˜ë¶€ì™€ ìƒë¶€ ë©”ì‹œë¥¼ ì§€ì •í•œë‹¤.
     UPROPERTY(EditDefaultsOnly, Category = "Game|Bug Hole")

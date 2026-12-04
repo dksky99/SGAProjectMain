@@ -159,7 +159,7 @@ bool UCharacterStateComponent::CheckAbnormality(EAbnormality abnormality)
 
 bool UCharacterStateComponent::CheckAbnormality(uint32 abnormality)
 {
-	//¿©·¯ »óÅÂµéÁß ÇÏ³ª¶óµµ °ãÄ¡´Â°Ô ÀÖ´ÂÁö.
+	//ì—¬ëŸ¬ ìƒíƒœë“¤ì¤‘ í•˜ë‚˜ë¼ë„ ê²¹ì¹˜ëŠ”ê²Œ ìžˆëŠ”ì§€.
 
 	return _activeAbnormalities & abnormality;
 }
@@ -318,7 +318,7 @@ void UCharacterStateComponent::CheckStagger( const struct FCDamageEvent* damageE
 	if (damageEvent->Stagger >= _resistData._strongStaggerWeight)
 	{
 		_owner->StrongStagger(_resistData._strongStaggerTime);
-		_owner->KnockBack(damageEvent->PushForce * damageEvent->ShotDirection * -1.f);
+		_owner->ApplyStaggerImpulse(*damageEvent);
 
 	}
 	if (damageEvent->Stagger >= _resistData._lowStaggerWeight)

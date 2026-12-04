@@ -15,7 +15,7 @@ void UMissionSlotWidget::InitializeSlot(UTexture2D* texture, FText name, FName I
 
 void UMissionSlotWidget::DeactivateSlot()
 {
-	_missionID = NAME_None; // ÇÊ¿ä ¾øÀ¸¹Ç·Î ÃÊ±âÈ­
+	_missionID = NAME_None; // í•„ìš” ì—†ìœ¼ë¯€ë¡œ ì´ˆê¸°í™”
 	_missionIcon->SetRenderOpacity(0.5f);
 	_missionNameText->SetRenderOpacity(0.5f);
 }

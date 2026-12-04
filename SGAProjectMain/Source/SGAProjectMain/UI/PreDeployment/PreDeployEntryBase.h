@@ -44,7 +44,7 @@ protected:
 	class UButton* _button;
 
 	UPROPERTY(meta = (BindWidget))
-	class UBorder* _border; // ¹öÆ° ¿Ü°û¼±À» °¨½Î´Â º¸´õ
+	class UBorder* _border; // ë²„íŠ¼ ì™¸ê³½ì„ ì„ ê°ì‹¸ëŠ” ë³´ë”
 
 	UPROPERTY(meta = (BindWidget))
 	class UImage* _itemImage;

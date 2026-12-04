@@ -10,14 +10,14 @@
 
 enum class EDamageType : uint8;
 
-// »ç¸Á ÀÌº¥Æ® µ¨¸®°ÔÀÌÆ®
+// ì‚¬ë§ ì´ë²¤íŠ¸ ë¸ë¦¬ê²Œì´íŠ¸
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnDeath);
-// Ã¼·Â º¯È­ µ¨¸®°ÔÀÌÆ®
+// ì²´ë ¥ ë³€í™” ë¸ë¦¬ê²Œì´íŠ¸
 DECLARE_MULTICAST_DELEGATE_OneParam(FHPChanged, float);
 
-// ºÎÀ§ ÆÄ±« ÀÌº¥Æ® µ¨¸®°ÔÀÌÆ® (¾î´À ºÎÀ§ÀÎÁö Àü´Ş)
+// ë¶€ìœ„ íŒŒê´´ ì´ë²¤íŠ¸ ë¸ë¦¬ê²Œì´íŠ¸ (ì–´ëŠ ë¶€ìœ„ì¸ì§€ ì „ë‹¬)
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnPartDestroyed);
-// ºÎÀ§ º¹±¸ µ¨¸®°ÔÀÌÆ®
+// ë¶€ìœ„ ë³µêµ¬ ë¸ë¦¬ê²Œì´íŠ¸
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnPartRestored);
 
 
@@ -28,27 +28,27 @@ struct FUnitPartStat
 public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	FName LayerName;
-	// ÆÄÆ®º° ½ºÅÈ
+	// íŒŒíŠ¸ë³„ ìŠ¤íƒ¯
 
-	//ÆÄÆ®ÀÇ ÇöÀçÃ¼·Â
+	//íŒŒíŠ¸ì˜ í˜„ì¬ì²´ë ¥
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float _curHP = 100.f;
-	//ÆÄÆ®ÀÇ ÃÖ´ëÃ¼·Â
+	//íŒŒíŠ¸ì˜ ìµœëŒ€ì²´ë ¥
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	int32 _partHP = 100;
-	//ÆÄÆ®ÀÇ Àå°©¼öÄ¡
+	//íŒŒíŠ¸ì˜ ì¥ê°‘ìˆ˜ì¹˜
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	int32 _partAV = 0;
 
-	// ÆÄÆ®ÀÇ ³»±¸¼º: ÀÌ ºñÀ²¸¸Å­ ³»±¸ÇÇÇØ·Î ¹ŞÀ½ 
+	// íŒŒíŠ¸ì˜ ë‚´êµ¬ì„±: ì´ ë¹„ìœ¨ë§Œí¼ ë‚´êµ¬í”¼í•´ë¡œ ë°›ìŒ 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float _partDurability = 0.f;
 
-	//ÆÄÆ®ÀÇ ¿µÇâ·Â: ÆÄÆ®ÀÇ ÀÔÀºÇÇÇØÀÇ ÀÌ ºñÀ²¸¸Å­ ÄÚ¾îÃ¼·Â¿¡¼­ °¨¼Ò
+	//íŒŒíŠ¸ì˜ ì˜í–¥ë ¥: íŒŒíŠ¸ì˜ ì…ì€í”¼í•´ì˜ ì´ ë¹„ìœ¨ë§Œí¼ ì½”ì–´ì²´ë ¥ì—ì„œ ê°ì†Œ
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float _partInfluence = 1.f;
 
-	//ÆÄÆ®ÀÇ Æø¹ßÀúÇ×. 1ÀÌ¸é Æø¹ßÇÇÇØ¸¦ ÀüÇô¹ŞÁö¾ÊÀ½.
+	//íŒŒíŠ¸ì˜ í­ë°œì €í•­. 1ì´ë©´ í­ë°œí”¼í•´ë¥¼ ì „í˜€ë°›ì§€ì•ŠìŒ.
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float _partExplosionImmunity = 0.f;
 
@@ -78,7 +78,7 @@ struct FUnitPartStatArrayWrapper
 	GENERATED_BODY()
 
 public:
-	// TArray<struct FUnitPartStat> ´ë½Å »ç¿ëÇÒ ¸â¹ö º¯¼ö
+	// TArray<struct FUnitPartStat> ëŒ€ì‹  ì‚¬ìš©í•  ë©¤ë²„ ë³€ìˆ˜
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Stat")
 	TArray<struct FUnitPartStat> PartStats;
 };
@@ -86,7 +86,7 @@ public:
 
 
 /*
-	¸ğµçºÎÀ§°¡ º°µµÀÇ Ã¼·ÂÀ» °¡Áú ÀÌÀ¯°¡ ¾ø´Ù. ÃÊ±âÈ­¸¦ ¹ŞÁö ¸øÇÑ ºÎÀ§¶ó¸é ¹Ù·Î ÄÚ¾î·Î Á÷Çà½ÃÅ°ÀÚ
+	ëª¨ë“ ë¶€ìœ„ê°€ ë³„ë„ì˜ ì²´ë ¥ì„ ê°€ì§ˆ ì´ìœ ê°€ ì—†ë‹¤. ì´ˆê¸°í™”ë¥¼ ë°›ì§€ ëª»í•œ ë¶€ìœ„ë¼ë©´ ë°”ë¡œ ì½”ì–´ë¡œ ì§í–‰ì‹œí‚¤ì
 
 
 */
@@ -94,7 +94,7 @@ public:
 
 
 UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
-// Ç® Àç»ç¿ë ½Ã ÇÇÇØ ·¹ÀÌ¾î¸¦ ±×´ë·Î º¹±¸ÇØ ºÎÀ§ ÆÄ±« ½ÅÈ£¸¦ ´Ù½Ã ¿¬°áÇÏ´Â ºñ¿ë°ú ´©¶ôÀ» ÁÙÀÎ´Ù.
+// í’€ ì¬ì‚¬ìš© ì‹œ í”¼í•´ ë ˆì´ì–´ë¥¼ ê·¸ëŒ€ë¡œ ë³µêµ¬í•´ ë¶€ìœ„ íŒŒê´´ ì‹ í˜¸ë¥¼ ë‹¤ì‹œ ì—°ê²°í•˜ëŠ” ë¹„ìš©ê³¼ ëˆ„ë½ì„ ì¤„ì¸ë‹¤.
 class SGAPROJECTMAIN_API UStatComponent : public UActorComponent
 {
 	GENERATED_BODY()
@@ -123,7 +123,7 @@ public:
 	void ChangeSpeed(float speed);
 	void SetMovementSlowed(bool bSlowed);
 
-	// Æ÷ÀÎÆ® µ¥¹ÌÁö(ºÎÀ§º°) ÇÚµé·¯ : takeDamage¿¡ Ä¿½ºÅÒ ÀÌº¥Æ® ¹æ½ÄÀ¸·Î °¡±â¶§¹®¿¡ ÀÏ´Ü ÁÖ¼®Ã³¸®
+	// í¬ì¸íŠ¸ ë°ë¯¸ì§€(ë¶€ìœ„ë³„) í•¸ë“¤ëŸ¬ : takeDamageì— ì»¤ìŠ¤í…€ ì´ë²¤íŠ¸ ë°©ì‹ìœ¼ë¡œ ê°€ê¸°ë•Œë¬¸ì— ì¼ë‹¨ ì£¼ì„ì²˜ë¦¬
 	//UFUNCTION()
 	//void HandlePointDamage(AActor* DamagedActor, float Damage, AController* InstigatedBy, FVector HitLocation,
 	//	UPrimitiveComponent* HitComponent, FName BoneName, FVector ShotFromDirection, const UDamageType* DamageType, AActor* DamageCauser);
@@ -148,7 +148,7 @@ public:
 
 
 	FUnitPartStatArrayWrapper* GetPartData(EBodyPart part);
-	// »ç¸Á ¾Ë¸²
+	// ì‚¬ë§ ì•Œë¦¼
 	UPROPERTY(BlueprintAssignable, Category = "Game/Stat")
 	FOnDeath OnDeath;
 
@@ -158,16 +158,16 @@ public:
 private:
 	TOptional<float> UnslowedWalkSpeed;
 	bool bMovementSlowed = false;
-	// ½ÇÁ¦ HP Â÷°¨ ¹× ÀÌº¥Æ® ºê·ÎµåÄ³½ºÆ®
+	// ì‹¤ì œ HP ì°¨ê° ë° ì´ë²¤íŠ¸ ë¸Œë¡œë“œìºìŠ¤íŠ¸
 
 protected:
 
 	
-	//Æò¼Ò¿¡ Çï´ÙÀÌ¹öÀÇ ±âº»°ÉÀ½¼Óµµ È¤Àº À¯´ÖµéÀÇ Á¤ÂûÁß ¼Óµµ
+	//í‰ì†Œì— í—¬ë‹¤ì´ë²„ì˜ ê¸°ë³¸ê±¸ìŒì†ë„ í˜¹ì€ ìœ ë‹›ë“¤ì˜ ì •ì°°ì¤‘ ì†ë„
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Stat")
 	float _defaultMovementSpeed = 300.0f;
 
-	//Çï´ÙÀÌ¹öÀÇ ½ºÇÁ¸°Æ®ÁßÀÇ ¼Óµµ È¤Àº À¯´ÖµéÀÇ ÀüÅõ È¤Àº °æ°èÁß ¼Óµµ.
+	//í—¬ë‹¤ì´ë²„ì˜ ìŠ¤í”„ë¦°íŠ¸ì¤‘ì˜ ì†ë„ í˜¹ì€ ìœ ë‹›ë“¤ì˜ ì „íˆ¬ í˜¹ì€ ê²½ê³„ì¤‘ ì†ë„.
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Stat")
 	float _battleMovementSpeed = 500.0f;
 

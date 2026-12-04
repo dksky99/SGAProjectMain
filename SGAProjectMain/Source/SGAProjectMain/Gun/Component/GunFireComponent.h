@@ -50,7 +50,7 @@ protected:
 	int32 _curFireIndex = 0;
 		
 	FTimerHandle _fireTimer;
-	FTimerHandle _boltActionTimer; // ��Ʈ�׼ǿ�
+	FTimerHandle _boltActionTimer; // 볼트액션용
 
 	int32 _burstCount = 3;
 	bool _canBoltFire = true;

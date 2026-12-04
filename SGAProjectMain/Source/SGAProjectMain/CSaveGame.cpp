@@ -25,7 +25,7 @@ void UCSaveGame::SetCurOperationID(FName operationID)
 	if (operationID == _curOperationID)
 		return;
 
-	// ÇöÀç ÁøÇà ÁßÀÎ ÀÓ¹« ID°¡ º¯°æµÇ¾úÀ» °æ¿ì¿¡¸¸ °»½Å
+	// í˜„ì¬ ì§„í–‰ ì¤‘ì¸ ì„ë¬´ IDê°€ ë³€ê²½ë˜ì—ˆì„ ê²½ìš°ì—ë§Œ ê°±ì‹ 
 	ResetOperationData();
 	_curOperationID = operationID;
 }

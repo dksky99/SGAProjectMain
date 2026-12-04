@@ -14,26 +14,26 @@ void UPreDeployWeaponPanel::InitializePanel(UPreDeploymentState* state)
     UCGameInstance* GI = Cast<UCGameInstance>(GetWorld()->GetGameInstance());
     TArray<FOwnedItem>& purchasedItems = GI->GetPurchasedShopItems();
 
-    // ¹«±â Å¸ÀÔº°·Î ÃÑÀ» ±×·ìÈ­ (Ä«Å×°í¸® & ÃÑÀÇ id)
+    // ë¬´ê¸° íƒ€ì…ë³„ë¡œ ì´ì„ ê·¸ë£¹í™” (ì¹´í…Œê³ ë¦¬ & ì´ì˜ id)
     TMap<EGunCategory, TArray<int32>> groupedGuns;
     for (const FOwnedItem& item : purchasedItems)
     {
-		if (item._type != EShopType::Gun) continue; // ÃÑ ¾ÆÀÌÅÛ¸¸ Ã³¸®
+		if (item._type != EShopType::Gun) continue; // ì´ ì•„ì´í…œë§Œ ì²˜ë¦¬
 
         int32 itemID = item._id;
         FGunData gunData = GI->GetGunDataFromTable(itemID);
-        if (gunData._gunClass && gunData._slotType == _panelSlotType) // Æ¯Á¤ ½½·Ô Å¸ÀÔ¿¡ ÇØ´çÇÏ´Â ÃÑ¸¸
+        if (gunData._gunClass && gunData._slotType == _panelSlotType) // íŠ¹ì • ìŠ¬ë¡¯ íƒ€ì…ì— í•´ë‹¹í•˜ëŠ” ì´ë§Œ
         {
-            groupedGuns.FindOrAdd(gunData._category).Add(itemID); // Ä«Å×°í¸®º°·Î ¹è¿­¿¡ Ãß°¡
+            groupedGuns.FindOrAdd(gunData._category).Add(itemID); // ì¹´í…Œê³ ë¦¬ë³„ë¡œ ë°°ì—´ì— ì¶”ê°€
         }
 	}
-    //for (auto& row : gunTable->GetRowMap()) // ¸ğµç ÃÑ µ¥ÀÌÅÍ¸¦ ºÒ·¯¿À±â
+    //for (auto& row : gunTable->GetRowMap()) // ëª¨ë“  ì´ ë°ì´í„°ë¥¼ ë¶ˆëŸ¬ì˜¤ê¸°
     //{
     //    FGunData* gunData = (FGunData*)row.Value;
-    //    if (gunData->_slotType == _panelSlotType) // Æ¯Á¤ ½½·Ô Å¸ÀÔ¿¡ ÇØ´çÇÏ´Â ÃÑ¸¸
+    //    if (gunData->_slotType == _panelSlotType) // íŠ¹ì • ìŠ¬ë¡¯ íƒ€ì…ì— í•´ë‹¹í•˜ëŠ” ì´ë§Œ
     //    {
     //        int32 id = FCString::Atoi(*row.Key.ToString());
-    //        groupedGuns.FindOrAdd(gunData->_category).Add(id); // Ä«Å×°í¸®º°·Î ¹è¿­¿¡ Ãß°¡
+    //        groupedGuns.FindOrAdd(gunData->_category).Add(id); // ì¹´í…Œê³ ë¦¬ë³„ë¡œ ë°°ì—´ì— ì¶”ê°€
     //    }
     //}
 
@@ -41,15 +41,15 @@ void UPreDeployWeaponPanel::InitializePanel(UPreDeploymentState* state)
 
     int32 sectionIndex = 0;
 
-    // ±×·ìÈ­µÈ ÃÑµé·Î Ä«Å×°í¸® ¼½¼Ç ¼³Á¤
+    // ê·¸ë£¹í™”ëœ ì´ë“¤ë¡œ ì¹´í…Œê³ ë¦¬ ì„¹ì…˜ ì„¤ì •
     for (auto& group : groupedGuns)
     {
         UPreDeployCategorySection* section = CreateWidget<UPreDeployCategorySection>(this, _categoryClass);
-        section->_onEntrySpawnedEvent.AddUObject(this, &UPreDeployWeaponPanel::OnEntrySpawned); // ¼½¼ÇÀÇ ¿£Æ®¸® »ı¼º ÀÌº¥Æ® ¹ÙÀÎµù
+        section->_onEntrySpawnedEvent.AddUObject(this, &UPreDeployWeaponPanel::OnEntrySpawned); // ì„¹ì…˜ì˜ ì—”íŠ¸ë¦¬ ìƒì„± ì´ë²¤íŠ¸ ë°”ì¸ë”©
         FText title = StaticEnum<EGunCategory>()->GetDisplayNameTextByValue((int64)group.Key);
         section->InitializeSection(title, group.Value, sectionIndex);
 
-        _sectionPanel->AddChild(section); // ¸ŞÀÎ ÆĞ³Î¿¡ ¼½¼Ç Ãß°¡
+        _sectionPanel->AddChild(section); // ë©”ì¸ íŒ¨ë„ì— ì„¹ì…˜ ì¶”ê°€
         _sections.Add(section);
 
         sectionIndex++;
@@ -106,12 +106,12 @@ void UPreDeployWeaponPanel::HandleEquipRequest()
 
     _lastEquippedEntry = _curSelectedEntry;
 
-    // state¿¡ Á¤º¸ ³Ñ°ÜÁÖ±â
+    // stateì— ì •ë³´ ë„˜ê²¨ì£¼ê¸°
     int32 itemID = _curSelectedEntry->GetItemID();
     _state->SetGunID(itemID);
 
     if (_selectChangedEvent.IsBound())
-        _selectChangedEvent.Broadcast(itemID); // Çãºê¿¡¼­ Ã³¸®
+        _selectChangedEvent.Broadcast(itemID); // í—ˆë¸Œì—ì„œ ì²˜ë¦¬
 
     if (_equipBorder)
         _equipBorder->SetBrushColor(FLinearColor::Green);

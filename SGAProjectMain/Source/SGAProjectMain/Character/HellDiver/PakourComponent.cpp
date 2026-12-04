@@ -119,7 +119,7 @@ bool UPakourComponent::IsPathClear(const FVector& Start, const FVector& End) con
     return !GetWorld()->SweepTestByChannel(Start, End, FQuat::Identity, _capsule->GetCollisionObjectType(), Shape, Params, Response);
 }
 
-// Àå¾Ö¹° »ó´Ü°ú µµÂø Áö¸é ¹× Ä¸½¶ ¿©À¯¸¦ ÇÑ ¿äÃ»¿¡¼­ °ËÁõÇØ ³Ñ±â¿Í µÎ ³ôÀÌÀÇ ¿À¸£±â¸¦ ±¸ºĞÇÑ´Ù.
+// ì¥ì• ë¬¼ ìƒë‹¨ê³¼ ë„ì°© ì§€ë©´ ë° ìº¡ìŠ ì—¬ìœ ë¥¼ í•œ ìš”ì²­ì—ì„œ ê²€ì¦í•´ ë„˜ê¸°ì™€ ë‘ ë†’ì´ì˜ ì˜¤ë¥´ê¸°ë¥¼ êµ¬ë¶„í•œë‹¤.
 bool UPakourComponent::FindTraversal(FTraversal& Out) const
 {
     if (ActiveMontage || !_ownerCharacter || !_movement || !_capsule || !_mesh || !_motionWarp
@@ -304,7 +304,7 @@ void UPakourComponent::OnTraversalEnded(UAnimMontage* Montage, bool bInterrupted
         FinishTraversal(bInterrupted);
 }
 
-// Àç»ı ¿Ï·á¿Í Áß´ÜÀÌ °°Àº Á¤¸®¸¦ °ÅÃÄ ¿öÇÁ Å¸±ê°ú ÀÌµ¿ ¹× Ãæµ¹ »óÅÂ¸¦ ³²±âÁö ¾Êµµ·Ï ÇÑ´Ù.
+// ì¬ìƒ ì™„ë£Œì™€ ì¤‘ë‹¨ì´ ê°™ì€ ì •ë¦¬ë¥¼ ê±°ì³ ì›Œí”„ íƒ€ê¹ƒê³¼ ì´ë™ ë° ì¶©ëŒ ìƒíƒœë¥¼ ë‚¨ê¸°ì§€ ì•Šë„ë¡ í•œë‹¤.
 void UPakourComponent::FinishTraversal(bool bInterrupted)
 {
     UAnimInstance* Host = AnimationHost.Get();
@@ -369,7 +369,7 @@ void UPakourComponent::UpdateHandIKLocation()
 		FVector end=H_Vector::MoveVectorForward(temp, _capsule->GetComponentRotation(), 0.f);
 		float radius = 10.f;
 
-		// Trace Ã¤³Î ¼³Á¤ (ECC_Visibility, ECC_Camera, ECC_Pawn µî)
+		// Trace ì±„ë„ ì„¤ì • (ECC_Visibility, ECC_Camera, ECC_Pawn ë“±)
 		ETraceTypeQuery traceChannel = UEngineTypes::ConvertToTraceType(ECC_Visibility);
 
 		FHitResult outHit;
@@ -382,7 +382,7 @@ void UPakourComponent::UpdateHandIKLocation()
 			traceChannel,
 			false,          // bTraceComplex
 			TArray<AActor*>(), // ActorsToIgnore
-			EDrawDebugTrace::None, // µğ¹ö±× ¶óÀÎ ÇüÅÂ
+			EDrawDebugTrace::None, // ë””ë²„ê·¸ ë¼ì¸ í˜•íƒœ
 			outHit,
 			true          // bIgnoreSelf
 		);
@@ -421,7 +421,7 @@ void UPakourComponent::UpdateHandIKLocation()
 			traceChannel,
 			false,          // bTraceComplex
 			TArray<AActor*>(), // ActorsToIgnore
-			EDrawDebugTrace::None, // µğ¹ö±× ¶óÀÎ ÇüÅÂ
+			EDrawDebugTrace::None, // ë””ë²„ê·¸ ë¼ì¸ í˜•íƒœ
 			outHit,
 			true          // bIgnoreSelf
 		);

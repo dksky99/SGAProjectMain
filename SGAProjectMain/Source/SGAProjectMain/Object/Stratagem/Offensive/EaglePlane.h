@@ -23,56 +23,56 @@ public:
 	// Called every frame
 	virtual void Tick(float DeltaTime) override;
 
-	// ÄÁÆ®·Ñ·¯°¡ °æ·Î¸¦ ³Ñ°ÜÁÙ ¶§ È£Ãâ
+	// ì»¨íŠ¸ë¡¤ëŸ¬ê°€ ê²½ë¡œë¥¼ ë„˜ê²¨ì¤„ ë•Œ í˜¸ì¶œ
 	void InitializeFlight(const FVector& targetLocation, const FVector& approachDirection, float startDelay);
 
-	// ÆøÅº ¼ÒÄÏÀÇ ¿ùµå À§Ä¡ ¹İÈ¯
+	// í­íƒ„ ì†Œì¼“ì˜ ì›”ë“œ ìœ„ì¹˜ ë°˜í™˜
 	FVector GetBombSpawnLocation() const;
 
-	// ÇöÀç ºñÇà ÁøÇàµµ(0.0f ~ 1.0f)
+	// í˜„ì¬ ë¹„í–‰ ì§„í–‰ë„(0.0f ~ 1.0f)
 	float GetFlightProgress() const;
 
-	// ETA°è»ê¿ë
-	// "Á¤±ÔÈ­ ÁøÇàµµ(t: 0.0f ~ 1.0f)ÀÏ ¶§ ÀÌ±ÛÀÌ ¾îµğ ÀÖ´ÂÁö" ¹°¾îº¼ ¶§ »ç¿ë
+	// ETAê³„ì‚°ìš©
+	// "ì •ê·œí™” ì§„í–‰ë„(t: 0.0f ~ 1.0f)ì¼ ë•Œ ì´ê¸€ì´ ì–´ë”” ìˆëŠ”ì§€" ë¬¼ì–´ë³¼ ë•Œ ì‚¬ìš©
 	FVector GetPositionAtNormalizedT(float t) const;
 
-	// Á¤±ÔÈ­ ÁøÇàµµ(t: 0.0f ~ 1.0f) ½ÃÁ¡¿¡¼­ÀÇ ÆøÅº ¼ÒÄÏ ¿ùµå À§Ä¡ ¿¹Ãø
+	// ì •ê·œí™” ì§„í–‰ë„(t: 0.0f ~ 1.0f) ì‹œì ì—ì„œì˜ í­íƒ„ ì†Œì¼“ ì›”ë“œ ìœ„ì¹˜ ì˜ˆì¸¡
 	FVector GetBombSpawnLocationAtNormalizedT(float t) const;
 
-	// ÀüÃ¼ ºñÇà ½Ã°£ ¹İÈ¯
+	// ì „ì²´ ë¹„í–‰ ì‹œê°„ ë°˜í™˜
 	float GetTotalRunDuration() const { return _totalRunDuration; }
 
 protected:
-	// ºñÇà ½ÃÀÛ ÇÔ¼ö (Å¸ÀÌ¸Ó Äİ¹é)
+	// ë¹„í–‰ ì‹œì‘ í•¨ìˆ˜ (íƒ€ì´ë¨¸ ì½œë°±)
 	void StartFlight();
 
 protected:
-	// ÀÌ±Û ºñÇà±â ¸Ş½¬
+	// ì´ê¸€ ë¹„í–‰ê¸° ë©”ì‰¬
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Stratagem/Eagle", meta = (AllowPrivateAccess = "true"))
 	USkeletalMeshComponent* _meshComponent;
 
-	// ÆøÅºÀÌ ³ª°¡´Â ±âÁØ ¼ÒÄÏ ÀÌ¸§
-	// ±âº»°ªÀº ¿¡¼Â¿¡¼­ ½ÇÁ¦ ÀÌ¸§¿¡ ¸Â°Ô º¯°æÇÏ½Ã¸é µË´Ï´Ù. (¿¹: "Bomb_Muzzle")
+	// í­íƒ„ì´ ë‚˜ê°€ëŠ” ê¸°ì¤€ ì†Œì¼“ ì´ë¦„
+	// ê¸°ë³¸ê°’ì€ ì—ì…‹ì—ì„œ ì‹¤ì œ ì´ë¦„ì— ë§ê²Œ ë³€ê²½í•˜ì‹œë©´ ë©ë‹ˆë‹¤. (ì˜ˆ: "Bomb_Muzzle")
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Game/Stratagem/Eagle", meta = (AllowPrivateAccess = "true"))
 	FName _bombSocketName;
 
-	// ÀÌ±Û ÃÖÀú ÅõÇÏ °íµµ (Å¸°Ù Z + ÀÌ °ª)
+	// ì´ê¸€ ìµœì € íˆ¬í•˜ ê³ ë„ (íƒ€ê²Ÿ Z + ì´ ê°’)
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Game/Stratagem/Eagle", meta = (AllowPrivateAccess = "true"))
 	float _dropAltitude = 1500.0f;
 
-	// ÁøÀÔ/ÀÌÅ» ÁöÁ¡¿¡¼­ ÅõÇÏ °íµµº¸´Ù ¾ó¸¶³ª ´õ ³ôÀºÁö
+	// ì§„ì…/ì´íƒˆ ì§€ì ì—ì„œ íˆ¬í•˜ ê³ ë„ë³´ë‹¤ ì–¼ë§ˆë‚˜ ë” ë†’ì€ì§€
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Game/Stratagem/Eagle", meta = (AllowPrivateAccess = "true"))
 	float _extraHeight = 10000.0f;
 
-	// Å¸°ÙÀ¸·ÎºÎÅÍ ÁøÀÔ / ÀÌÅ» ÁöÁ¡±îÁöÀÇ ¼öÆò °Å¸® (´ëÄª °æ·Î)
+	// íƒ€ê²Ÿìœ¼ë¡œë¶€í„° ì§„ì… / ì´íƒˆ ì§€ì ê¹Œì§€ì˜ ìˆ˜í‰ ê±°ë¦¬ (ëŒ€ì¹­ ê²½ë¡œ)
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Game/Stratagem/Eagle", meta = (AllowPrivateAccess = "true"))
 	float _pathHalfDistance = 20000.0f;
 
-	// ÀüÃ¼ ºñÇà ½Ã°£
+	// ì „ì²´ ë¹„í–‰ ì‹œê°„
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Game/Stratagem/Eagle", meta = (AllowPrivateAccess = "true"))
 	float _totalRunDuration = 4.0f;
 
-	// ³»ºÎ »óÅÂ
+	// ë‚´ë¶€ ìƒíƒœ
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Stratagem/Eagle", meta = (AllowPrivateAccess = "true"))
 	FVector _targetLocation;
 

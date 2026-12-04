@@ -12,10 +12,10 @@ struct FSpawnList
 	GENERATED_BODY()
 
 	UPROPERTY(EditAnywhere, Category = "Game/Item")
-	TSubclassOf<AActor> _spawnClass; // ╪рх╞гр е╛╥║╫╨
+	TSubclassOf<AActor> _spawnClass; // Л├▄М≥≤М∙═ М│╢К·≤Л┼╓
 
 	UPROPERTY(EditAnywhere, Category = "Game/Item")
-	int32 _count = 1; // ╪рх╞ ╟Ё╪Ж
+	int32 _count = 1; // Л├▄М≥≤ Й╟°Л┬≤
 };
 
 UCLASS()

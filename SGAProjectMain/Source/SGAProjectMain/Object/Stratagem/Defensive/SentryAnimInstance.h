@@ -10,14 +10,14 @@ class SGAPROJECTMAIN_API USentryAnimInstance : public UAnimInstance
 	GENERATED_BODY()
 
 public:
-	// ¼¾Æ®¸®¿¡¼­ ÃÖÁ¾ Z°¢À» ±×´ë·Î ³Ö¾îÁİ´Ï´Ù.
+	// ì„¼íŠ¸ë¦¬ì—ì„œ ìµœì¢… Zê°ì„ ê·¸ëŒ€ë¡œ ë„£ì–´ì¤ë‹ˆë‹¤.
 	void SetBoneAngles(float rotatorZDeg, float gunHousingZDeg)
 	{
 		_rotatorZ = rotatorZDeg;
 		_gunHousingZ = gunHousingZDeg;
 	}
 
-	// ¾Ö´Ô ºí·çÇÁ¸°Æ®¿¡¼­ ÀĞ¾î°¡´Â °ª
+	// ì• ë‹˜ ë¸”ë£¨í”„ë¦°íŠ¸ì—ì„œ ì½ì–´ê°€ëŠ” ê°’
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Game/Stratagem/Sentry")
 	float _rotatorZ = 0.0f;
 

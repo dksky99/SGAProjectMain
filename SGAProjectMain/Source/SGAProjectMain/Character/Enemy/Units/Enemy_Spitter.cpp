@@ -116,8 +116,8 @@ void AEnemy_Spitter::SpitProjectile()
 
     FActorSpawnParameters spawnParams;
     spawnParams.Instigator = this;
-    spawnParams.Owner = this; // ÃÑ
-    spawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn; // °ãÄ¡¸é ¿òÁ÷¿©¼­, ¾Æ´Ï¸é ¾ïÁö·Î¶óµµ »ý¼º
+    spawnParams.Owner = this; // ì´
+    spawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn; // ê²¹ì¹˜ë©´ ì›€ì§ì—¬ì„œ, ì•„ë‹ˆë©´ ì–µì§€ë¡œë¼ë„ ìƒì„±
 
     AGunBulletBase* projectile = GetWorld()->SpawnActor<AGunBulletBase>(_projectileClass, muzzleLocation, _spitDirection.Rotation(), spawnParams);
     
@@ -127,7 +127,7 @@ void AEnemy_Spitter::SpitProjectile()
 
 
 
-// »ê¼º ¹ß»ç Å¸ÀÌ¸Ó¿Í ¹ß»ç ¹æÇâÀ» Áö¿ö ÀÌÀü °ø°ÝÀÌ ´Ù½Ã È°¼ºÈ­µÈ À¯´Ö¿¡¼­ ÀÌ¾îÁöÁö ¾Ê°Ô ÇÑ´Ù.
+// ì‚°ì„± ë°œì‚¬ íƒ€ì´ë¨¸ì™€ ë°œì‚¬ ë°©í–¥ì„ ì§€ì›Œ ì´ì „ ê³µê²©ì´ ë‹¤ì‹œ í™œì„±í™”ëœ ìœ ë‹›ì—ì„œ ì´ì–´ì§€ì§€ ì•Šê²Œ í•œë‹¤.
 void AEnemy_Spitter::ResetPooledUnitState()
 {
     Super::ResetPooledUnitState();
@@ -149,42 +149,42 @@ void AEnemy_Spitter::PartInit()
     auto part = partDatas->Find(EBodyPart::Core);
     if (part)
     {
-        //±âº»ÀûÀÎ »ç¸ÁÈ¿°ú.
+        //ê¸°ë³¸ì ì¸ ì‚¬ë§íš¨ê³¼.
         if (part->PartStats.IsEmpty() == false)
             part->PartStats[0]._onPartDestroyed.AddDynamic(this, &AEnemy_Spitter::AcidbagDestroyed);
     }
     part = partDatas->Find(EBodyPart::Head);
     if (part)
     {
-        //±âº»ÀûÀÎ »ç¸ÁÈ¿°ú.
+        //ê¸°ë³¸ì ì¸ ì‚¬ë§íš¨ê³¼.
         if (part->PartStats.IsEmpty() == false)
             part->PartStats[0]._onPartDestroyed.AddDynamic(this, &AEnemy_Spitter::Critical);
     }
     part = partDatas->Find(EBodyPart::LeftArm);
     if (part)
     {
-        //±âº»ÀûÀÎ »ç¸ÁÈ¿°ú.
+        //ê¸°ë³¸ì ì¸ ì‚¬ë§íš¨ê³¼.
         if (part->PartStats.IsEmpty() == false)
             part->PartStats[0]._onPartDestroyed.AddDynamic(this, &AEnemy_Spitter::Critical);
     }
     part = partDatas->Find(EBodyPart::LeftLeg);
     if (part)
     {
-        //±âº»ÀûÀÎ »ç¸ÁÈ¿°ú.
+        //ê¸°ë³¸ì ì¸ ì‚¬ë§íš¨ê³¼.
         if (part->PartStats.IsEmpty() == false)
             part->PartStats[0]._onPartDestroyed.AddDynamic(this, &AEnemy_Spitter::Critical);
     }
     part = partDatas->Find(EBodyPart::RightArm);
     if (part)
     {
-        //±âº»ÀûÀÎ »ç¸ÁÈ¿°ú.
+        //ê¸°ë³¸ì ì¸ ì‚¬ë§íš¨ê³¼.
         if (part->PartStats.IsEmpty() == false)
             part->PartStats[0]._onPartDestroyed.AddDynamic(this, &AEnemy_Spitter::Critical);
     }
     part = partDatas->Find(EBodyPart::RightLeg);
     if (part)
     {
-        //±âº»ÀûÀÎ »ç¸ÁÈ¿°ú.
+        //ê¸°ë³¸ì ì¸ ì‚¬ë§íš¨ê³¼.
         if (part->PartStats.IsEmpty() == false)
             part->PartStats[0]._onPartDestroyed.AddDynamic(this, &AEnemy_Spitter::Critical);
     }

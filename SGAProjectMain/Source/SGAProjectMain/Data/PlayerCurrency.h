@@ -33,7 +33,7 @@ struct SGAPROJECTMAIN_API FPlayerCurrency
     UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame)
     FSampleBundle _samples;
 
-    // ÇÔ¼öµé
+    // í•¨ìˆ˜ë“¤
     void Add(ECurrencyType type, int32 amount = 1)
     {
         switch (type)

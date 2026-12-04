@@ -11,10 +11,10 @@
 class UWorldPartitionStreamingSourceComponent;
 
 /*
-	Á¤ÂûÀÇ ·ÎÁ÷.
-	1.ÆĞÆ®·Ñ ÅÂ½ºÅ©°¡ ½ÇÇà. 
-	2. ÆĞÆ®·ÑÄÄÆ÷³ÍÆ®·ÎºÎÅÍ ´ÙÀ½ ÁÂÇ¥¸¦ ¾ò¾î¿È
-	- ÆĞÆ®·ÑÄÄÆ÷³ÍÆ®´Â ÆĞÆ®·ÑÆĞ½ºÀÇ ½ºÇÃ¶óÀÎÀ¸·ÎºÎÅÍ ´ÙÀ½ °æÀ¯ÁöÀÇ ÁÂÇ¥¸¦ °¡Á®¿È.
+	ì •ì°°ì˜ ë¡œì§.
+	1.íŒ¨íŠ¸ë¡¤ íƒœìŠ¤í¬ê°€ ì‹¤í–‰. 
+	2. íŒ¨íŠ¸ë¡¤ì»´í¬ë„ŒíŠ¸ë¡œë¶€í„° ë‹¤ìŒ ì¢Œí‘œë¥¼ ì–»ì–´ì˜´
+	- íŒ¨íŠ¸ë¡¤ì»´í¬ë„ŒíŠ¸ëŠ” íŒ¨íŠ¸ë¡¤íŒ¨ìŠ¤ì˜ ìŠ¤í”Œë¼ì¸ìœ¼ë¡œë¶€í„° ë‹¤ìŒ ê²½ìœ ì§€ì˜ ì¢Œí‘œë¥¼ ê°€ì ¸ì˜´.
 
 
 
@@ -24,7 +24,7 @@ class UWorldPartitionStreamingSourceComponent;
 
 
 UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
-// ½ºÇÃ¶óÀÎ ÁøÇà°ú ¸¶Áö¸· °ËÁõ ¸ñÇ¥´Â À¯´Öº° ÄÄÆ÷³ÍÆ®¿¡ µÎ¾î °æ·Î¸¦ °øÀ¯ÇØµµ µµÂø ÆÇÁ¤ÀÌ ¼¯ÀÌÁö ¾Ê°Ô ÇÑ´Ù.
+// ìŠ¤í”Œë¼ì¸ ì§„í–‰ê³¼ ë§ˆì§€ë§‰ ê²€ì¦ ëª©í‘œëŠ” ìœ ë‹›ë³„ ì»´í¬ë„ŒíŠ¸ì— ë‘ì–´ ê²½ë¡œë¥¼ ê³µìœ í•´ë„ ë„ì°© íŒì •ì´ ì„ì´ì§€ ì•Šê²Œ í•œë‹¤.
 class SGAPROJECTMAIN_API UPatrolComponent : public UActorComponent
 {
 	GENERATED_BODY()
@@ -40,7 +40,7 @@ public:
 	void RememberNavigationGoal(const FVector& ProjectedGoal, bool bFinalWaypoint);
 	void UpdateReachedNavigationGoal(const FVector& AgentLocation);
 
-	void UpdateNextIndex(); //distance¸¦ »ç¿ëÇÒ °æ¿ì, °î¼±ÀÇ ÇüÅÂ¸¦ Á÷Á¢ µû¼­ º¤ÅÍ+Å¸ÀÓ¶óÀÎÀ¸·Î ¾²´Â °æ¿ì°¡ ¸¹¾Æ¼­
+	void UpdateNextIndex(); //distanceë¥¼ ì‚¬ìš©í•  ê²½ìš°, ê³¡ì„ ì˜ í˜•íƒœë¥¼ ì§ì ‘ ë”°ì„œ ë²¡í„°+íƒ€ì„ë¼ì¸ìœ¼ë¡œ ì“°ëŠ” ê²½ìš°ê°€ ë§ì•„ì„œ
 
 	void SetPatrolPath(class ACPatrolPath* path, float LateralOffset = 0.f);
 
@@ -78,7 +78,7 @@ protected:
 	bool _isReverse=false;
 
 	UPROPERTY(BlueprintReadWrite,EditAnywhere, meta = (AllowPrivateAccess = "true"))
-	float _acceptanceRadius=500.f;	//º¯µ¿ÀÌ »ı±æ‹š Çã¿ë¹üÀ§
+	float _acceptanceRadius=500.f;	//ë³€ë™ì´ ìƒê¸¸ë–„ í—ˆìš©ë²”ìœ„
 
 	UPROPERTY(BlueprintReadWrite,EditAnywhere, meta = (AllowPrivateAccess = "true"))
 	class ACPatrolPath* _path;

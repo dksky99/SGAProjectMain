@@ -22,10 +22,10 @@ struct FInteractableInfo
 	GENERATED_BODY()
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	EInteractableIconType _type = EInteractableIconType::None; // Ç¥½ÃµÇ´Â ¾ÆÀÌÅÛ Á¾·ù
+	EInteractableIconType _type = EInteractableIconType::None; // í‘œì‹œë˜ëŠ” ì•„ì´í…œ ì¢…ë¥˜
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	FText _interactionText; // »óÈ£ÀÛ¿ë ¸¶Å© ¿·¿¡ ¶ß´Â ±Û¾¾
+	FText _interactionText; // ìƒí˜¸ì‘ìš© ë§ˆí¬ ì˜†ì— ëœ¨ëŠ” ê¸€ì”¨
 };
 
 UCLASS()
@@ -60,5 +60,5 @@ protected:
 	class UWidgetComponent* _interactionMark;
 
 	UPROPERTY(EditAnywhere, Category = "Game/UI")
-	FInteractableInfo _interactableInfo; // UI¿ë
+	FInteractableInfo _interactableInfo; // UIìš©
 };

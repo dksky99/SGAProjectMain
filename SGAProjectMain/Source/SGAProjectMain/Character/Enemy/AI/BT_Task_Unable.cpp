@@ -16,7 +16,7 @@
 
 UBT_Task_Unable::UBT_Task_Unable()
 {
-	bNotifyTick = true; // Æ½ ¾²±â + ÄÁÆ®·Ñ·¯¿¡ ¾Ë¸² Àü´ŞÇÏ±â
+	bNotifyTick = true; // í‹± ì“°ê¸° + ì»¨íŠ¸ë¡¤ëŸ¬ì— ì•Œë¦¼ ì „ë‹¬í•˜ê¸°
 	NodeName = "Unable";
 }
 
@@ -29,7 +29,7 @@ EBTNodeResult::Type UBT_Task_Unable::ExecuteTask(UBehaviorTreeComponent& OwnerCo
 	AEnemyController* controller = Cast<AEnemyController>(OwnerComp.GetOwner());
 
 	AEnemy* selfRef = Cast<AEnemy>(controller->GetPawn()); 
-	if (selfRef->GetStateComponent()->IsUnable() == false)	//»óÅÂ°¡ UnableÀÌ ¾Æ´Ò°æ¿ì ¹«½Ã
+	if (selfRef->GetStateComponent()->IsUnable() == false)	//ìƒíƒœê°€ Unableì´ ì•„ë‹ê²½ìš° ë¬´ì‹œ
 	{
 
 		return EBTNodeResult::Failed;   
@@ -46,13 +46,13 @@ void UBT_Task_Unable::TickTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMem
 
 	AEnemyController* controller = Cast<AEnemyController>(OwnerComp.GetOwner());
 
-	AEnemy* selfRef = Cast<AEnemy>(controller->GetPawn()); // ÄÁÆ®·Ñ·¯ÀÇ ÁÖÀÎ = NPC º»ÀÎ
+	AEnemy* selfRef = Cast<AEnemy>(controller->GetPawn()); // ì»¨íŠ¸ë¡¤ëŸ¬ì˜ ì£¼ì¸ = NPC ë³¸ì¸
 
 
-	if (selfRef->GetStateComponent()->IsUnable()==false) // »óÅÂ°¡ ÇØÁ¦µÊ.
+	if (selfRef->GetStateComponent()->IsUnable()==false) // ìƒíƒœê°€ í•´ì œë¨.
 	{
-		// »óÅÂ¸¦ º¹±¸
-		FinishLatentTask(OwnerComp, EBTNodeResult::Succeeded); // Á¾·á ¹× °á°ú ¹İÈ¯
+		// ìƒíƒœë¥¼ ë³µêµ¬
+		FinishLatentTask(OwnerComp, EBTNodeResult::Succeeded); // ì¢…ë£Œ ë° ê²°ê³¼ ë°˜í™˜
 	}
 
 }

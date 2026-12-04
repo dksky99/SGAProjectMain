@@ -29,16 +29,16 @@ struct FCDamageEvent : public FPointDamageEvent
 {
     GENERATED_BODY()
 
-    // --- ÀÌ ±¸Á¶Ã¼ÀÇ °íÀ¯ ID ---
-    // FDamageEvent¸¦ »ó¼Ó¹ŞÀ» ¶§ ½Äº°À» À§ÇØ ÇÊ¿äÇÕ´Ï´Ù.
+    // --- ì´ êµ¬ì¡°ì²´ì˜ ê³ ìœ  ID ---
+    // FDamageEventë¥¼ ìƒì†ë°›ì„ ë•Œ ì‹ë³„ì„ ìœ„í•´ í•„ìš”í•©ë‹ˆë‹¤.
     static const int32 ClassID = 1111;
     virtual int32 GetTypeID() const override { return  FCDamageEvent::ClassID; }
     
 
-    // (±âº» »ı¼ºÀÚ)
+    // (ê¸°ë³¸ ìƒì„±ì)
     FCDamageEvent() : FPointDamageEvent() {}
     
-    // ÀÌ ÀÌº¥Æ®¸¦ ¹ß»ı½ÃÅ² DamageType Å¬·¡½º¸¦ ½±°Ô °¡Á®¿À±â À§ÇÑ »ı¼ºÀÚ
+    // ì´ ì´ë²¤íŠ¸ë¥¼ ë°œìƒì‹œí‚¨ DamageType í´ë˜ìŠ¤ë¥¼ ì‰½ê²Œ ê°€ì ¸ì˜¤ê¸° ìœ„í•œ ìƒì„±ì
     FCDamageEvent(TSubclassOf<class UDamageType> InDamageTypeClass): FPointDamageEvent()
     {
         DamageTypeClass = InDamageTypeClass;
@@ -46,31 +46,31 @@ struct FCDamageEvent : public FPointDamageEvent
 
     //virtual FDamageEvent* GetCopy() const override
     //{
-    //    // ÇöÀç °´Ã¼¸¦ º¹»çÇÏ¿© »õ·Î¿î °´Ã¼¸¦ Èü¿¡ ÇÒ´çÇÕ´Ï´Ù.
+    //    // í˜„ì¬ ê°ì²´ë¥¼ ë³µì‚¬í•˜ì—¬ ìƒˆë¡œìš´ ê°ì²´ë¥¼ í™ì— í• ë‹¹í•©ë‹ˆë‹¤.
     //    return new FCDamageEvent(*this);
     //}
 
-    // --- °ø°İ¸¶´Ù º¯ÇÏ´Â ÇÙ½É '¼öÄ¡'µé ---
+    // --- ê³µê²©ë§ˆë‹¤ ë³€í•˜ëŠ” í•µì‹¬ 'ìˆ˜ì¹˜'ë“¤ ---
     UPROPERTY()
-    int32 BaseDamage = 0; // ÀÏ¹İ ÇÇÇØ
+    int32 BaseDamage = 0; // ì¼ë°˜ í”¼í•´
 
     UPROPERTY()
-    int32 DurabilityDamage = 0; // ³»±¸ ÇÇÇØ
+    int32 DurabilityDamage = 0; // ë‚´êµ¬ í”¼í•´
 
     UPROPERTY()
-    int32 DemolitionDamage = 0; // Ã¶°Å ÇÇÇØ
+    int32 DemolitionDamage = 0; // ì² ê±° í”¼í•´
 
     UPROPERTY()
-    int32 PenetrationLevel = 0; // °üÅë·Â 
+    int32 PenetrationLevel = 0; // ê´€í†µë ¥ 
 
     UPROPERTY()
-    int32 Stagger = 0; // ºñÆ²°Å¸² À¯¹ß. Çï´ÙÀÌ¹ö´Â 30ÀÌ³ÑÀ¸¸é ³¯¶ó°£´Ù.
+    int32 Stagger = 0; // ë¹„í‹€ê±°ë¦¼ ìœ ë°œ. í—¬ë‹¤ì´ë²„ëŠ” 30ì´ë„˜ìœ¼ë©´ ë‚ ë¼ê°„ë‹¤.
 
     UPROPERTY()
-    int32 PushForce = 0; // ¹ĞÄ¡±â À§·Â. ¸¸¾à Çï´ÙÀÌ¹ö°¡ ºñÆ²°Å¸²À¯¹ßÀÌ 30ÀÌ³Ñ¾î¼­ ³Ë´Ù¿îÀÌµÉ¶§ ÀÌ¼öÄ¡¸¸Å­ÀÇ À§·ÂÀ¸·Î ³¯¶ó°¡°ÔµÉ°Í.
+    int32 PushForce = 0; // ë°€ì¹˜ê¸° ìœ„ë ¥. ë§Œì•½ í—¬ë‹¤ì´ë²„ê°€ ë¹„í‹€ê±°ë¦¼ìœ ë°œì´ 30ì´ë„˜ì–´ì„œ ë„‰ë‹¤ìš´ì´ë ë•Œ ì´ìˆ˜ì¹˜ë§Œí¼ì˜ ìœ„ë ¥ìœ¼ë¡œ ë‚ ë¼ê°€ê²Œë ê²ƒ.
 
     UPROPERTY()
-    bool IsExplosionDamage= false; // Æø¹ßÇÇÇØÀÎÁö : Æø¹ßÀúÇ×·Â‹š¹®¿¡ 
+    bool IsExplosionDamage= false; // í­ë°œí”¼í•´ì¸ì§€ : í­ë°œì €í•­ë ¥ë–„ë¬¸ì— 
 
 
     UPROPERTY()

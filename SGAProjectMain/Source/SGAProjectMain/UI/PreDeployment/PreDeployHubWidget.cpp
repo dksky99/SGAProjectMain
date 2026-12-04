@@ -42,7 +42,7 @@ void UPreDeployHubWidget::NativeOnInitialized()
 
 void UPreDeployHubWidget::InitializeHubWidget(UPreDeploymentState* state)
 {
-	// ÆÐ³ÎµéÀÌ¶û ¿¬°áÇØÁÖ±â
+	// íŒ¨ë„ë“¤ì´ëž‘ ì—°ê²°í•´ì£¼ê¸°
 	_primaryEquipPanel->InitializePanel(state);
 	_primaryEquipPanel->_selectChangedEvent.AddUObject(_primaryGunSlot, &UPreDeployEntryBase::InitializeEntry);
 	_secondaryEquipPanel->InitializePanel(state);
@@ -88,7 +88,7 @@ void UPreDeployHubWidget::SwitchToStratagemPage()
 
 void UPreDeployHubWidget::OpenStratagemPanel(bool isOpened)
 {
-	if (isOpened) // ¿­¸®´Â ÁßÀÌ¶ó¸é
+	if (isOpened) // ì—´ë¦¬ëŠ” ì¤‘ì´ë¼ë©´
 	{
 		_equipBtn->SetVisibility(ESlateVisibility::Hidden);
 		_launchBtn->SetVisibility(ESlateVisibility::Hidden);
@@ -110,14 +110,14 @@ void UPreDeployHubWidget::HandleLaunchRequest()
 
 void UPreDeployHubWidget::OnESC(const FInputActionValue& value)
 {
-	if (_equipPanelSwitcher->GetActiveWidgetIndex() != 0) // Àåºñ ÆÐ³Î ¿­·ÁÀÖÀ¸¸é
+	if (_equipPanelSwitcher->GetActiveWidgetIndex() != 0) // ìž¥ë¹„ íŒ¨ë„ ì—´ë ¤ìžˆìœ¼ë©´
 	{
-		ReturnToEquipPage(); // Àåºñ ÆäÀÌÁö·Î µ¹¾Æ°¡±â
+		ReturnToEquipPage(); // ìž¥ë¹„ íŽ˜ì´ì§€ë¡œ ëŒì•„ê°€ê¸°
 	}
-	else if (_pageSwitcher->GetActiveWidgetIndex() == 1) // ½ºÆ®¶óÅ¸Áª ÆäÀÌÁö¶ó¸é
+	else if (_pageSwitcher->GetActiveWidgetIndex() == 1) // ìŠ¤íŠ¸ë¼íƒ€ì ¬ íŽ˜ì´ì§€ë¼ë©´
 	{
 		if (_stratagemPanel->IsPanelOpen()) 
-			_stratagemPanel->ClosePanel(); // ÆÐ³ÎÀÌ ¿­·ÁÀÖÀ¸¸é ´Ý±â
+			_stratagemPanel->ClosePanel(); // íŒ¨ë„ì´ ì—´ë ¤ìžˆìœ¼ë©´ ë‹«ê¸°
 	}
 }
 
@@ -142,7 +142,7 @@ void UPreDeployHubWidget::OnJumpToSection(const FInputActionValue& value)
 
 void UPreDeployHubWidget::OnSwitchPage()
 {
-	if (_pageSwitcher->GetActiveWidgetIndex() == 0) // ¹«±â ÆäÀÌÁöÀÏ °æ¿ì
+	if (_pageSwitcher->GetActiveWidgetIndex() == 0) // ë¬´ê¸° íŽ˜ì´ì§€ì¼ ê²½ìš°
 		SwitchToStratagemPage();
 	else if (_pageSwitcher->GetActiveWidgetIndex() == 1)
 		SwitchToEquipPage();

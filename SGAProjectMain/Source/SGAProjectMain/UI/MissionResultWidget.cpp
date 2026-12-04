@@ -175,7 +175,7 @@ void UMissionResultWidget::ShowOperationStatus()
 			if (!missionData || PresentedMissionIDs.Contains(missionData->GetMissionID())) continue;
 			PresentedMissionIDs.Add(missionData->GetMissionID());
 
-			// ¹Ì¼Ç ¾ÆÀÌÄÜ ¼³Á¤
+			// ë¯¸ì…˜ ì•„ì´ì½˜ ì„¤ì •
 			_missionIcons[i]->SetBrushFromTexture(missionData->GetMissionIcon());
 			_missionIcons[i]->SetVisibility(ESlateVisibility::Visible);
 			if (_missionChecks.IsValidIndex(i) && _missionChecks[i] && _missionResult.ClearedMissionIDs.Contains(missionData->GetMissionID()))

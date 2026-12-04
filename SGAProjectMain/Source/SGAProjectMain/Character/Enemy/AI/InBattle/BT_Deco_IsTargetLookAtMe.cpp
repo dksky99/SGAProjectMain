@@ -6,7 +6,7 @@
 #include "AIController.h"
 #include "BehaviorTree/BlackboardComponent.h"
 #include "GameFramework/Character.h"
-#include "Kismet/KismetMathLibrary.h" // Dot product, Acost, Radians/Degrees º¯È¯¿ë
+#include "Kismet/KismetMathLibrary.h" // Dot product, Acost, Radians/Degrees ë³€í™˜ìš©
 #include "../../../../Helper/AIActingHelperLibrary.h"
 #include "../../../../Interface/Targetable.h"
 
@@ -14,13 +14,13 @@ UBT_Deco_IsTargetLookAtMe::UBT_Deco_IsTargetLookAtMe()
 {
     NodeName = "Is Target Looking At Me";
 
-    // TargetActorKey´Â AActor Å¸ÀÔÀÇ ºí·¢º¸µå Å°¸¸ ¹Şµµ·Ï ¼³Á¤
+    // TargetActorKeyëŠ” AActor íƒ€ì…ì˜ ë¸”ë™ë³´ë“œ í‚¤ë§Œ ë°›ë„ë¡ ì„¤ì •
     TargetActorKey.AddObjectFilter(this, GET_MEMBER_NAME_CHECKED(UBT_Deco_IsTargetLookAtMe, TargetActorKey), AActor::StaticClass());
 
-    // Abort Observer¸¦ ¼³Á¤ÇÏ¿© Á¶°ÇÀÌ º¯°æµÉ ¶§ Æ®¸®°¡ ÀçÆò°¡µÇµµ·Ï ÇÕ´Ï´Ù.
+    // Abort Observerë¥¼ ì„¤ì •í•˜ì—¬ ì¡°ê±´ì´ ë³€ê²½ë  ë•Œ íŠ¸ë¦¬ê°€ ì¬í‰ê°€ë˜ë„ë¡ í•©ë‹ˆë‹¤.
     bNotifyActivation = true;
     bNotifyDeactivation = true;
-    FlowAbortMode = EBTFlowAbortMode::Self; // ÀÌ Á¶°ÇÀÌ º¯°æµÇ¸é ÀÌ ºĞ±â¸¸ ´Ù½Ã °Ë»ç
+    FlowAbortMode = EBTFlowAbortMode::Self; // ì´ ì¡°ê±´ì´ ë³€ê²½ë˜ë©´ ì´ ë¶„ê¸°ë§Œ ë‹¤ì‹œ ê²€ì‚¬
 }
 
 
@@ -40,10 +40,10 @@ bool UBT_Deco_IsTargetLookAtMe::CalculateRawConditionValue(UBehaviorTreeComponen
         return false;
     }
 
-    // 1. AI(Owner)ÀÇ À§Ä¡ (OwnerLoc)
+    // 1. AI(Owner)ì˜ ìœ„ì¹˜ (OwnerLoc)
     const FVector OwnerLoc = AIPawn->GetActorLocation();
 
-    // 2. Å¸°Ù Actor °¡Á®¿À±â
+    // 2. íƒ€ê²Ÿ Actor ê°€ì ¸ì˜¤ê¸°
     AActor* TargetActor = Cast<AActor>(BlackboardComp->GetValueAsObject(TargetActorKey.SelectedKeyName));
     if (!TargetActor)
     {
@@ -55,31 +55,31 @@ bool UBT_Deco_IsTargetLookAtMe::CalculateRawConditionValue(UBehaviorTreeComponen
     FVector targetEye;
     float angle;
 
-    //Å¸°ÙÀÌ ½Ã¼±À» °¡ÁöÁö ¸øÇÑ´Ù¸é Áß´Ü
+    //íƒ€ê²Ÿì´ ì‹œì„ ì„ ê°€ì§€ì§€ ëª»í•œë‹¤ë©´ ì¤‘ë‹¨
     if (targetable->GetTargetLook(targetEye,targetLook) == false)
     {
        
         return false;
     }
 
-    // 3. Å¸°ÙÀÇ À§Ä¡ ¹× ½Ã¼± º¤ÅÍ ¼³Á¤
-    // TargetLoc: ´ë»ó Ä³¸¯ÅÍÀÇ À§Ä¡¸¦ ½Ã¼±ÀÇ ½ÃÀÛÁ¡À¸·Î °¡Á¤
+    // 3. íƒ€ê²Ÿì˜ ìœ„ì¹˜ ë° ì‹œì„  ë²¡í„° ì„¤ì •
+    // TargetLoc: ëŒ€ìƒ ìºë¦­í„°ì˜ ìœ„ì¹˜ë¥¼ ì‹œì„ ì˜ ì‹œì‘ì ìœ¼ë¡œ ê°€ì •
 
     
-    // 4. ÇÙ½É ÇÔ¼ö È£Ãâ
+    // 4. í•µì‹¬ í•¨ìˆ˜ í˜¸ì¶œ
     const bool bIsFacingMe = UAIActingHelperLibrary::IsFacingTarget_WithAngle(OwnerLoc, targetEye, targetLook,angle, AngleTolerance);
 
     UE_LOG(LogTemp, Display, TEXT("He Look At Me %f : %s"),angle, bIsFacingMe ? TEXT("true") : TEXT("false"));
     DrawDebugLine(
-        GetWorld(),                 // ¿ùµå ÄÁÅØ½ºÆ®
-        targetEye,                  // ½ÃÀÛÁ¡ (Æ¯Á¤ À§Ä¡)
-        targetEye+targetLook*500.f,                    // ³¡Á¡ (½ÃÀÛÁ¡ + ¹æÇâ * ±æÀÌ)
-        FColor::Red,                // ¶óÀÎ »ö»ó (»¡°£»öÀ¸·Î ¼³Á¤)
-        false,                      // Áö¼Ó ¿©ºÎ (false = ÀÌ ÇÁ·¹ÀÓ¿¡¸¸ Ç¥½Ã)
-        0.1f,                       // Áö¼Ó ½Ã°£ (0.1ÃÊ µ¿¾È À¯Áö)
-        0,                          // ±íÀÌ ±×·ì (±âº»°ª)
-        2.0f                        // ¶óÀÎ µÎ²² (2.0À¸·Î ¼³Á¤)
+        GetWorld(),                 // ì›”ë“œ ì»¨í…ìŠ¤íŠ¸
+        targetEye,                  // ì‹œì‘ì  (íŠ¹ì • ìœ„ì¹˜)
+        targetEye+targetLook*500.f,                    // ëì  (ì‹œì‘ì  + ë°©í–¥ * ê¸¸ì´)
+        FColor::Red,                // ë¼ì¸ ìƒ‰ìƒ (ë¹¨ê°„ìƒ‰ìœ¼ë¡œ ì„¤ì •)
+        false,                      // ì§€ì† ì—¬ë¶€ (false = ì´ í”„ë ˆì„ì—ë§Œ í‘œì‹œ)
+        0.1f,                       // ì§€ì† ì‹œê°„ (0.1ì´ˆ ë™ì•ˆ ìœ ì§€)
+        0,                          // ê¹Šì´ ê·¸ë£¹ (ê¸°ë³¸ê°’)
+        2.0f                        // ë¼ì¸ ë‘ê»˜ (2.0ìœ¼ë¡œ ì„¤ì •)
     );
-    // IsInversed ÇÃ·¡±×¿¡ µû¶ó °á°ú¸¦ ¹İÀü
+    // IsInversed í”Œë˜ê·¸ì— ë”°ë¼ ê²°ê³¼ë¥¼ ë°˜ì „
     return bIsFacingMe;
 }

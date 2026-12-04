@@ -43,7 +43,7 @@ void UCGameInstance::Init()
 	CachingUnitDataFromTable();
 	CachingAbnormalityDataFromTable();
 	CachingOperationAndMissionData();
-	//À¯´Ö µ¥ÀÌÅÍ ÃÊ±âÈ­ÇÔ¼ö.
+	//ìœ ë‹› ë°ì´í„° ì´ˆê¸°í™”í•¨ìˆ˜.
 	//InitializeUnitData();
 }
 
@@ -122,24 +122,24 @@ UTexture2D* UCGameInstance::GetGunPreviewFromTable(int32 id)
 }
 void UCGameInstance::CachingUnitDataFromTable()
 {
-	// 1. Å×ÀÌºí À¯È¿¼º °Ë»ç
+	// 1. í…Œì´ë¸” ìœ íš¨ì„± ê²€ì‚¬
 	if (!_unitTable || !_unitPartDefinitionTable)
 	{
 		UE_LOG(LogTemp, Error, TEXT("CachingUnitDataFromTable failed: One or both DataTables are null."));
 		return;
 	}
 
-	// ±âÁ¸ ¸Ê Å¬¸®¾î (ÀçÈ£Ãâ ´ëºñ)
+	// ê¸°ì¡´ ë§µ í´ë¦¬ì–´ (ì¬í˜¸ì¶œ ëŒ€ë¹„)
 	_processedUnitDataMap.Empty();
 
-	// 2. _unitTable ¼øÈ¸ ½ÃÀÛ
+	// 2. _unitTable ìˆœíšŒ ì‹œì‘
 	_unitTable->ForeachRow<FUnitData>(
 		TEXT("UCGameInstance::CachingUnitDataFromTable"), 
 		[&](const FName& Key, const FUnitData& Value)
 		{
 			FProcessedUnitData temp;
 
-			// ±âº» µ¥ÀÌÅÍ º¹»ç
+			// ê¸°ë³¸ ë°ì´í„° ë³µì‚¬
 			temp._battleMovementSpeed = Value._battleMovementSpeed;
 			temp._defaultMovementSpeed = Value._defaultMovementSpeed;
 			temp._name = Value._name; // FText
@@ -147,21 +147,21 @@ void UCGameInstance::CachingUnitDataFromTable()
 			temp._resistData = Value._resistData;
 			temp._unitClass = Value._unitClass;
 
-			// 3. ºÎÀ§ Á¤ÀÇ Å×ÀÌºí ¼øÈ¸ ¹× Ä³½Ì
-			// Value._PartIDsÀÇ Key´Â EBodyPart, Value´Â FName(PartDefinition Row Key)ÀÌ¶ó°í °¡Á¤
+			// 3. ë¶€ìœ„ ì •ì˜ í…Œì´ë¸” ìˆœíšŒ ë° ìºì‹±
+			// Value._PartIDsì˜ KeyëŠ” EBodyPart, ValueëŠ” FName(PartDefinition Row Key)ì´ë¼ê³  ê°€ì •
 			for (const auto& partID : Value._PartIDs)
 			{
-				const FName PartDefRowKey = partID.Value; // FName Å°¸¦ ¹Ù·Î »ç¿ë (È¿À²Àû)
+				const FName PartDefRowKey = partID.Value; // FName í‚¤ë¥¼ ë°”ë¡œ ì‚¬ìš© (íš¨ìœ¨ì )
 
-				// 3-1. ÁßÃ¸µÈ Å×ÀÌºí¿¡¼­ Çà °Ë»ö (NULL Ã¼Å© ÇÊ¼ö)
+				// 3-1. ì¤‘ì²©ëœ í…Œì´ë¸”ì—ì„œ í–‰ ê²€ìƒ‰ (NULL ì²´í¬ í•„ìˆ˜)
 				const FPartDefinitionRow* row = _unitPartDefinitionTable->FindRow<FPartDefinitionRow>(PartDefRowKey, TEXT("PartDefLookup"));
 
 				if (row)
 				{
-					// FProcessedUnitData¿¡ ºÎÀ§ ÄÁÅ×ÀÌ³Ê Ãß°¡ (PartID.Key´Â EBodyPart Å¸ÀÔ)
+					// FProcessedUnitDataì— ë¶€ìœ„ ì»¨í…Œì´ë„ˆ ì¶”ê°€ (PartID.KeyëŠ” EBodyPart íƒ€ì…)
 					temp._partDatas.Add(partID.Key);
 
-					// 3-2. ·¹ÀÌ¾î µ¥ÀÌÅÍ ¼øÈ¸ ¹× Stat ±¸Á¶Ã¼ »ı¼º
+					// 3-2. ë ˆì´ì–´ ë°ì´í„° ìˆœíšŒ ë° Stat êµ¬ì¡°ì²´ ìƒì„±
 					for (const auto& part : row->Layers)
 					{
 						FUnitPartStat partStat;
@@ -173,20 +173,20 @@ void UCGameInstance::CachingUnitDataFromTable()
 						partStat._partExplosionImmunity = part._partExplosionImmunity;
 						partStat._partInfluence = part._partInfluence;
 
-						// FProcessedUnitDataÀÇ ¸Ê¿¡ Stat Ãß°¡
-						// temp._partDatas[EBodyPart] ÄÁÅ×ÀÌ³Ê ³»ºÎ¿¡ PartStatÀ» Ãß°¡
+						// FProcessedUnitDataì˜ ë§µì— Stat ì¶”ê°€
+						// temp._partDatas[EBodyPart] ì»¨í…Œì´ë„ˆ ë‚´ë¶€ì— PartStatì„ ì¶”ê°€
 						temp._partDatas[partID.Key].PartStats.Add(partStat);
 					}
 				}
 				else
 				{
-					// µğ¹ö±ëÀ» À§ÇØ ¾î´À À¯´ÖÀÇ ¾î¶² ºÎÀ§ Á¤ÀÇ¸¦ Ã£Áö ¸øÇß´ÂÁö ·Î±×¸¦ ³²±è
+					// ë””ë²„ê¹…ì„ ìœ„í•´ ì–´ëŠ ìœ ë‹›ì˜ ì–´ë–¤ ë¶€ìœ„ ì •ì˜ë¥¼ ì°¾ì§€ ëª»í–ˆëŠ”ì§€ ë¡œê·¸ë¥¼ ë‚¨ê¹€
 					UE_LOG(LogTemp, Error, TEXT("Part Definition Error for Unit '%s': Missing row for PartDefKey '%s'."),
 						*Key.ToString(), *PartDefRowKey.ToString());
 				}
 			}
 
-			// 4. ÃÖÁ¾ °á°ú ¸Ê¿¡ ÀúÀå
+			// 4. ìµœì¢… ê²°ê³¼ ë§µì— ì €ì¥
 			_processedUnitDataMap.Add(temp._unitClass, temp);
 		}
 	);
@@ -196,13 +196,13 @@ void UCGameInstance::CachingUnitDataFromTable()
 
 void UCGameInstance::CachingOperationAndMissionData()
 {
-	// OperationDataAsset Ä³½Ì
+	// OperationDataAsset ìºì‹±
 	for (UOperationDataAsset* operation : _operations)
 	{
 		if (operation)
 			_operationMap.Add(operation->GetOperationID(), operation);
 	}
-	// MissionDataAsset Ä³½Ì
+	// MissionDataAsset ìºì‹±
 	for (UMissionDataAsset* mission : _missions)
 	{
 		if (mission)
@@ -226,19 +226,19 @@ TSubclassOf<class ACharacterBase> UCGameInstance::GetUnitClassFromTable(int32 id
 
 FUnitPartStatArrayWrapper UCGameInstance::GetPartDataFromTable(FName partID)
 {
-	// PartDefinitionTableÀÌ À¯È¿ÇÏÁö ¾Ê°Å³ª, PartID°¡ "None"ÀÌ¸é
+	// PartDefinitionTableì´ ìœ íš¨í•˜ì§€ ì•Šê±°ë‚˜, PartIDê°€ "None"ì´ë©´
 	if (!IsValid(_unitPartDefinitionTable) || partID.IsNone())
 	{
-		// ºñ¾îÀÖ´Â(±âº»°ª) FPartDefinitionRow¸¦ ¹İÈ¯ÇÕ´Ï´Ù.
+		// ë¹„ì–´ìˆëŠ”(ê¸°ë³¸ê°’) FPartDefinitionRowë¥¼ ë°˜í™˜í•©ë‹ˆë‹¤.
 		return FUnitPartStatArrayWrapper();
 	}
 
-	// PartDefinitionTable¿¡¼­ PartID·Î Row¸¦ Ã£½À´Ï´Ù.
+	// PartDefinitionTableì—ì„œ PartIDë¡œ Rowë¥¼ ì°¾ìŠµë‹ˆë‹¤.
 	FPartDefinitionRow* PartRow = _unitPartDefinitionTable->FindRow<FPartDefinitionRow>(partID, TEXT("GetPartDataFromTable Context"));
 
 	if (PartRow)
 	{
-		// Ã£¾Ò´Ù¸é ÇØ´ç RowÀÇ º¹»çº»À» ¹İÈ¯
+		// ì°¾ì•˜ë‹¤ë©´ í•´ë‹¹ Rowì˜ ë³µì‚¬ë³¸ì„ ë°˜í™˜
 		FUnitPartStatArrayWrapper result;
 		for (auto row : PartRow->Layers)
 		{
@@ -250,7 +250,7 @@ FUnitPartStatArrayWrapper UCGameInstance::GetPartDataFromTable(FName partID)
 	}
 	else
 	{
-		// Å×ÀÌºí¿¡ ÇØ´ç ID°¡ ¾ø´Ù¸é °æ°í ·Î±×¸¦ ³²±â°í ºñ¾îÀÖ´Â Row ¹İÈ¯
+		// í…Œì´ë¸”ì— í•´ë‹¹ IDê°€ ì—†ë‹¤ë©´ ê²½ê³  ë¡œê·¸ë¥¼ ë‚¨ê¸°ê³  ë¹„ì–´ìˆëŠ” Row ë°˜í™˜
 		UE_LOG(LogTemp, Warning, TEXT("GetPartDataFromTable: Failed to find PartID '%s' in PartDefinitionTable."), *partID.ToString());
 		return FUnitPartStatArrayWrapper();
 	}
@@ -269,7 +269,7 @@ void UCGameInstance::CachingAbnormalityDataFromTable()
 		{
 			FProcessedAbnormalityDefinitionData data;
 			FCDamageEvent event;
-			// ±âº» µ¥ÀÌÅÍ º¹»ç
+			// ê¸°ë³¸ ë°ì´í„° ë³µì‚¬
 			data._abnormalityType = Value._abnormalityType;
 			data._name= Value._name;
 			data._stateDruration = Value._stateDuration;
@@ -285,7 +285,7 @@ void UCGameInstance::CachingAbnormalityDataFromTable()
 			event.bIsAbnormalityTick = true;
 			
 
-			// 4. ÃÖÁ¾ °á°ú ¸Ê¿¡ ÀúÀå
+			// 4. ìµœì¢… ê²°ê³¼ ë§µì— ì €ì¥
 			_abnormalityDefinitions.Add(Value._statusID, data);
 			_abnormalityDamageEvents.Add(Value._statusID, event);
 		}
@@ -435,7 +435,7 @@ void UCGameInstance::SetOperationAndMission(UOperationDataAsset* operation, UMis
 	if (!_curSaveGame)
 		LoadGame();
 
-	// ÀúÀåÀº ÀÛÀü ID¸¸
+	// ì €ì¥ì€ ì‘ì „ IDë§Œ
 	if (operation)
 		_curSaveGame->SetCurOperationID(operation->GetOperationID());
 	else
@@ -444,10 +444,10 @@ void UCGameInstance::SetOperationAndMission(UOperationDataAsset* operation, UMis
 	SaveGame();
 	_preDeployState->ApplySaveGameData(_curSaveGame);
 
-	// ÇØ´ç operation¿¡ Á¸ÀçÇÏ´Â ¹Ì¼ÇÀÎÁö È®ÀÎ ÈÄ ¼³Á¤
+	// í•´ë‹¹ operationì— ì¡´ì¬í•˜ëŠ” ë¯¸ì…˜ì¸ì§€ í™•ì¸ í›„ ì„¤ì •
 	if (mission && (!operation || !operation->GetMissions().Contains(mission) || _preDeployState->IsMissionCleared(mission)))
 		mission = nullptr;
-	_preDeployState->SetCurMission(mission); 	// ¹Ì¼ÇÀº state¿¡ Á÷Á¢ ¼³Á¤
+	_preDeployState->SetCurMission(mission); 	// ë¯¸ì…˜ì€ stateì— ì§ì ‘ ì„¤ì •
 }
 
 void UCGameInstance::ApplyMissionResult(const FMissionResult& missionResult)
@@ -457,22 +457,22 @@ void UCGameInstance::ApplyMissionResult(const FMissionResult& missionResult)
 	if (!_preDeployState)
 		_preDeployState = NewObject<UPreDeploymentState>(this);
 
-	// º¸»ó Àû¿ë
+	// ë³´ìƒ ì ìš©
 	_curSaveGame->AddCurrency(missionResult._totalReward);
 
-	// °æÇèÄ¡ Àû¿ë
+	// ê²½í—˜ì¹˜ ì ìš©
 	AddExperience(missionResult._totalExperience, false);
 
 	if (missionResult._mission)
 	{
-		// ¹Ì¼Ç °á°ú Àû¿ë
+		// ë¯¸ì…˜ ê²°ê³¼ ì ìš©
 		_preDeployState->ApplyMissionResult(missionResult._mission, missionResult._isMissionCleared);
-		// ¿Ï·áµÈ ¹Ì¼Ç ID ÀúÀå
+		// ì™„ë£Œëœ ë¯¸ì…˜ ID ì €ì¥
 		if (missionResult._isMissionCleared)
 			_curSaveGame->AddCompletedMissionID(missionResult._mission->GetMissionID());
 	}
 
-	// ÀÓ¹«¸¦ ½ÇÆĞÇß°Å³ª ¸ğµç ÀÓ¹«¸¦ Å¬¸®¾îÇÑ °æ¿ì ÀÛÀü µ¥ÀÌÅÍ ÃÊ±âÈ­
+	// ì„ë¬´ë¥¼ ì‹¤íŒ¨í–ˆê±°ë‚˜ ëª¨ë“  ì„ë¬´ë¥¼ í´ë¦¬ì–´í•œ ê²½ìš° ì‘ì „ ë°ì´í„° ì´ˆê¸°í™”
 	if (_preDeployState->IsOperationCleared() || _preDeployState->IsOperationFailed())
 	{
 		_curSaveGame->ResetOperationData();
@@ -484,23 +484,23 @@ void UCGameInstance::ApplyMissionResult(const FMissionResult& missionResult)
 
 void UCGameInstance::InitializeUnitData()
 {
-	// ¸Ê ºñ¿ì±â
+	// ë§µ ë¹„ìš°ê¸°
 	_processedUnitDataMap.Empty();
 
-	// µ¥ÀÌÅÍ Å×ÀÌºí ¿¡¼ÂÀÌ À¯È¿ÇÑÁö È®ÀÎ (¿¡µğÅÍ¿¡¼­ ÇÒ´çµÇ¾ú´ÂÁö)
+	// ë°ì´í„° í…Œì´ë¸” ì—ì…‹ì´ ìœ íš¨í•œì§€ í™•ì¸ (ì—ë””í„°ì—ì„œ í• ë‹¹ë˜ì—ˆëŠ”ì§€)
 	if (!IsValid(_unitTable) || !IsValid(_unitPartDefinitionTable))
 	{
 		UE_LOG(LogTemp, Error, TEXT("UCGameInstance::InitializeUnitData: UnitDataTable or PartDefinitionTable is not valid!"));
 		return;
 	}
 
-	// UnitDataTableÀÇ ¸ğµç Row Name (Unit ID)À» °¡Á®¿É´Ï´Ù.
+	// UnitDataTableì˜ ëª¨ë“  Row Name (Unit ID)ì„ ê°€ì ¸ì˜µë‹ˆë‹¤.
 	TArray<FName> UnitRowNames = _unitTable->GetRowNames();
 
-	// °¢ À¯´Ö ID¿¡ ´ëÇØ ·çÇÁ¸¦ µ½´Ï´Ù.
+	// ê° ìœ ë‹› IDì— ëŒ€í•´ ë£¨í”„ë¥¼ ë•ë‹ˆë‹¤.
 	for (const FName& UnitID : UnitRowNames)
 	{
-		// FUnitData Å×ÀÌºí¿¡¼­ ÇØ´ç IDÀÇ Row¸¦ Ã£½À´Ï´Ù.
+		// FUnitData í…Œì´ë¸”ì—ì„œ í•´ë‹¹ IDì˜ Rowë¥¼ ì°¾ìŠµë‹ˆë‹¤.
 		FUnitData* UnitDataRow = _unitTable->FindRow<FUnitData>(UnitID, TEXT("InitializeUnitData Context"));
 		if (UnitDataRow == nullptr)
 		{
@@ -508,19 +508,19 @@ void UCGameInstance::InitializeUnitData()
 			continue;
 		}
 
-		// ¸Ê¿¡ ÀúÀåÇÒ FProcessedUnitData ÀÎ½ºÅÏ½º »ı¼º
+		// ë§µì— ì €ì¥í•  FProcessedUnitData ì¸ìŠ¤í„´ìŠ¤ ìƒì„±
 		FProcessedUnitData ProcessedData;
 
-		// 1. FUnitDataÀÇ ±âº» Á¤º¸µéÀ» ProcessedData·Î º¹»ç
+		// 1. FUnitDataì˜ ê¸°ë³¸ ì •ë³´ë“¤ì„ ProcessedDataë¡œ ë³µì‚¬
 		ProcessedData._name = UnitDataRow->_name;
 		ProcessedData._defaultMovementSpeed = UnitDataRow->_defaultMovementSpeed;
 		ProcessedData._battleMovementSpeed = UnitDataRow->_battleMovementSpeed;
-		ProcessedData._resistData = UnitDataRow->_resistData; // ±¸Á¶Ã¼ ÅëÂ°·Î º¹»ç
+		ProcessedData._resistData = UnitDataRow->_resistData; // êµ¬ì¡°ì²´ í†µì§¸ë¡œ ë³µì‚¬
 		ProcessedData._unitClass = UnitDataRow->_unitClass;
 		ProcessedData._desc = UnitDataRow->_desc;
 
-		// 2. FUnitDataÀÇ PartIDµéÀ» »ç¿ëÇÏ¿© FPartDefinitionRow µ¥ÀÌÅÍ¸¦ Ã£¾Æ ProcessedData¿¡ ÇÒ´ç
-		// (GetPartDataFromTable ÇïÆÛ ÇÔ¼ö »ç¿ë)
+		// 2. FUnitDataì˜ PartIDë“¤ì„ ì‚¬ìš©í•˜ì—¬ FPartDefinitionRow ë°ì´í„°ë¥¼ ì°¾ì•„ ProcessedDataì— í• ë‹¹
+		// (GetPartDataFromTable í—¬í¼ í•¨ìˆ˜ ì‚¬ìš©)
 		for (auto temp :UnitDataRow->_PartIDs)
 		{
 			
@@ -528,7 +528,7 @@ void UCGameInstance::InitializeUnitData()
 		}
 		
 
-		// 3. ¿Ï¼ºµÈ ProcessedData¸¦ ¸Ê¿¡ Ãß°¡
+		// 3. ì™„ì„±ëœ ProcessedDataë¥¼ ë§µì— ì¶”ê°€
 		_processedUnitDataMap.Add(ProcessedData._unitClass, ProcessedData);
 	}
 
@@ -537,7 +537,7 @@ void UCGameInstance::InitializeUnitData()
 
 const FProcessedUnitData* UCGameInstance::GetProcessedUnitData(TSubclassOf<class ACharacterBase> UnitID)
 {
-	// ¸Ê¿¡¼­ UnitID(Key)¿¡ ÇØ´çÇÏ´Â FProcessedUnitData(Value)¸¦ Ã£½À´Ï´Ù.
+	// ë§µì—ì„œ UnitID(Key)ì— í•´ë‹¹í•˜ëŠ” FProcessedUnitData(Value)ë¥¼ ì°¾ìŠµë‹ˆë‹¤.
 	const FProcessedUnitData* FoundData = _processedUnitDataMap.Find(UnitID);
 
 	return FoundData;
@@ -552,7 +552,7 @@ bool UCGameInstance::IsShopItemPurchased(EShopType type, int32 id)
 
 bool UCGameInstance::IsShopItemUnlockConditionMet(int32 condition)
 {
-	return true; // ÀÓ½Ã·Î Ç×»ó ÇØ±İµÈ °ÍÀ¸·Î Ã³¸®
+	return true; // ì„ì‹œë¡œ í•­ìƒ í•´ê¸ˆëœ ê²ƒìœ¼ë¡œ ì²˜ë¦¬
 }
 
 bool UCGameInstance::CanAffordShopItem(FPlayerCurrency price)
@@ -571,15 +571,15 @@ bool UCGameInstance::TryPurchaseShopItem(EShopType type, int32 id)
 	const FShopItemData itemData = GetShopItemByID(type, id);
 
 	if (IsShopItemPurchased(type, id))
-		return false; // ÀÌ¹Ì ±¸¸ÅÇÑ ¾ÆÀÌÅÛ
+		return false; // ì´ë¯¸ êµ¬ë§¤í•œ ì•„ì´í…œ
 
 	if (!IsShopItemUnlockConditionMet(itemData._condition))
-		return false; // ÇØ±İ Á¶°Ç ¹ÌÃæÁ·
+		return false; // í•´ê¸ˆ ì¡°ê±´ ë¯¸ì¶©ì¡±
 
 	if (!CanAffordShopItem(itemData._price))
-		return false; // ÀçÈ­ ºÎÁ·
+		return false; // ì¬í™” ë¶€ì¡±
 
-	// ½ÇÁ¦ Â÷°¨ + ±¸¸Å	Ã³¸®
+	// ì‹¤ì œ ì°¨ê° + êµ¬ë§¤	ì²˜ë¦¬
 	_curSaveGame->SubtractCurrency(itemData._price);
 	_curSaveGame->AddPurchasedShopItem(itemData._shopType, id);
 
@@ -616,7 +616,7 @@ void UCGameInstance::AddExperience(int32 amount, bool bSaveImmediately)
 	int32 curExp = _curSaveGame->GetPlayerExperience();
 	curExp += amount;
 
-	// ·¹º§¾÷ Ã³¸®
+	// ë ˆë²¨ì—… ì²˜ë¦¬
 	while (curExp >= GetExpToNextLevel(curLevel))
 	{
 		curExp -= GetExpToNextLevel(curLevel);

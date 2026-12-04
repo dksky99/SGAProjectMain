@@ -3,10 +3,10 @@
 #pragma once
 
 #include "CoreMinimal.h"
-// Æ®·¹ÀÌ½º Ã¤³Î(·¹ÀÌÀú/¶óÀÎÆ®·¹ÀÌ½º/LOS¿¡¼­ »ç¿ë)
+// íŠ¸ë ˆì´ìŠ¤ ì±„ë„(ë ˆì´ì €/ë¼ì¸íŠ¸ë ˆì´ìŠ¤/LOSì—ì„œ ì‚¬ìš©)
 #define ECC_GameDamage ECC_GameTraceChannel2
 
-// ¿ÀºêÁ§Æ® Ã¤³Î(ÄÄÆ÷³ÍÆ®ÀÇ Object Type ºñ±³¿ë)
+// ì˜¤ë¸Œì íŠ¸ ì±„ë„(ì»´í¬ë„ŒíŠ¸ì˜ Object Type ë¹„êµìš©)
 static constexpr ECollisionChannel OBJECT_PROJECTILE = ECollisionChannel::ECC_GameTraceChannel1;
 static constexpr ECollisionChannel OBJECT_GAMEDAMAGEBODY = ECollisionChannel::ECC_GameTraceChannel2;
 

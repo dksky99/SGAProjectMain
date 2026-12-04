@@ -21,8 +21,8 @@ public:
 	virtual void NativeConstruct() override;
 	void InitializeWidget(const struct FMissionResult& missionResult);
 
-	void ShowRewardsSequentially(); // ¼øÂ÷ÀûÀ¸·Î º¸»ó Ç¥½Ã
-	void HideRewardsSequentially(); // ¼øÂ÷ÀûÀ¸·Î º¸»ó ¼û±â±â
+	void ShowRewardsSequentially(); // ìˆœì°¨ì ìœ¼ë¡œ ë³´ìƒ í‘œì‹œ
+	void HideRewardsSequentially(); // ìˆœì°¨ì ìœ¼ë¡œ ë³´ìƒ ìˆ¨ê¸°ê¸°
 	void ShowTotalRewards();
 
 	void ShowOperationStatus();
@@ -34,7 +34,7 @@ public:
 protected:
 	UPROPERTY(meta = (BindWidget))
 	class UTextBlock* _missionResultTitle;
-	// º¸»ó ÆĞ³Î
+	// ë³´ìƒ íŒ¨ë„
 	UPROPERTY(meta = (BindWidget))
 	class UVerticalBox* _rewardPanel;
 
@@ -58,7 +58,7 @@ protected:
 
 	TArray<class UMissionResultSlotWidget*> _rewardSlots;
 
-	// ÀÓ¹« ÆĞ³Î
+	// ì„ë¬´ íŒ¨ë„
 	UPROPERTY(meta = (BindWidget))
 	class UVerticalBox* _operationPanel;
 
@@ -96,7 +96,7 @@ protected:
 	TArray<class UVerticalBox*> _bonusBoxes;
 	TArray<class UTextBlock*> _bonusTexts;
 
-	// ÀüÃ¼ È¹µæ¹° ÆĞ³Î
+	// ì „ì²´ íšë“ë¬¼ íŒ¨ë„
 	UPROPERTY(meta = (BindWidget))
 	class UVerticalBox* _payoutPanel;
 

@@ -57,14 +57,14 @@ public:
 	void CalculateMuzzleToHand_R();
 
 	virtual void Reload();
-	virtual void OnReloadSectionEnded(); // ÀåÀü ¸ùÅ¸ÁÖ ³¡³¯ ¶§¸¶´Ù È£Ãâ
+	virtual void OnReloadSectionEnded(); // ì¥ì „ ëª½íƒ€ì£¼ ëë‚  ë•Œë§ˆë‹¤ í˜¸ì¶œ
 	void CancelReload();
 	void RefillMag();
 	bool IsStationaryReload() { return _gunData._isStationaryReload; }
 
-	void RecoverRecoil(float DeltaTime); // ¹İµ¿ º¹±¸
-	void ApplyFireRecoil(); // »ç°İ¿¡ µû¸¥ ¹İµ¿
-	float GetRecoilMultiplier(); // »óÅÂ¿¡ µû¸¥ ¹İµ¿ Á¤µµ
+	void RecoverRecoil(float DeltaTime); // ë°˜ë™ ë³µêµ¬
+	void ApplyFireRecoil(); // ì‚¬ê²©ì— ë”°ë¥¸ ë°˜ë™
+	float GetRecoilMultiplier(); // ìƒíƒœì— ë”°ë¥¸ ë°˜ë™ ì •ë„
 
 	FRotator GetRecoilRotator() { return _recoilToRecover; }
 
@@ -109,11 +109,11 @@ protected:
 	TObjectPtr<USkeletalMeshComponent> _gunMesh;
 
 	UPROPERTY()
-	class UGunFireComponent* _fireComp;		// ¹ß»ç °ü·Ã ÄÄÆ÷³ÍÆ®
+	class UGunFireComponent* _fireComp;		// ë°œì‚¬ ê´€ë ¨ ì»´í¬ë„ŒíŠ¸
 	UPROPERTY()
-	class UGunAmmoComponent* _ammoComp;		// Åº¾à °ü·Ã ÄÄÆ÷³ÍÆ®
+	class UGunAmmoComponent* _ammoComp;		// íƒ„ì•½ ê´€ë ¨ ì»´í¬ë„ŒíŠ¸
 	UPROPERTY()
-	class UGunDamageComponent* _damageComp;	// µ¥¹ÌÁö °ü·Ã ÄÄÆ÷³ÍÆ®
+	class UGunDamageComponent* _damageComp;	// ë°ë¯¸ì§€ ê´€ë ¨ ì»´í¬ë„ŒíŠ¸
 	UPROPERTY()
 	class UGunEffectComponent* _effectComp;
 	UPROPERTY()
@@ -143,13 +143,13 @@ protected:
 	TObjectPtr<class USoundAttenuation> GunshotSoundAttenuation;
 
 	UPROPERTY(EditAnywhere, Category = "Game/Gun")
-	int32 _gunID; // gunData ÃÊ±âÈ­¿ë
+	int32 _gunID; // gunData ì´ˆê¸°í™”ìš©
 
 	bool _isActive = false;
 	float ShotSpreadBloom = 0.f;
 
 	FRotator _recoilToRecover = FRotator::ZeroRotator;
-	// ¹İµ¿ Á¤µµ Á¶ÀıÀ» À§ÇÑ ¼öÄ¡ -> Å×½ºÆ® ÇÊ¿ä
+	// ë°˜ë™ ì •ë„ ì¡°ì ˆì„ ìœ„í•œ ìˆ˜ì¹˜ -> í…ŒìŠ¤íŠ¸ í•„ìš”
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Recoil", meta = (AllowPrivateAccess = "true"))
 	float _recoilRecoverSpeed = 10.f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game/Recoil", meta = (AllowPrivateAccess = "true"))

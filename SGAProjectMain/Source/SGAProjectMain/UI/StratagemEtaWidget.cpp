@@ -19,11 +19,11 @@ void UStratagemEtaWidget::SetWidgetScreenPosition(const FVector2D& screenPositio
 	if (!_etaBorder)
 		return;
 
-	// À§Á¬ÀÇ °¡¿îµ¥¸¦ ±âÁØÀ¸·Î
+	// ìœ„ì ¯ì˜ ê°€ìš´ë°ë¥¼ ê¸°ì¤€ìœ¼ë¡œ
 	SetAlignmentInViewport(FVector2D(0.5f, 0.5f));   
 
-	// ÃÖÁ¾ÀûÀ¸·Î ÀÌ À§Á¬ Áß½ÉÀÌ °¡¾ß ÇÒ "ºäÆ÷Æ® ÁÂÇ¥"¸¦ ±×´ë·Î »ç¿ë
-	// bRemoveDPIScale = true ·Î µÎ¾î ProjectWorldLocationToScreen °á°ú¸¦ ¹Ù·Î ¾µ ¼ö ÀÖ°Ô ÇÑ´Ù
+	// ìµœì¢…ì ìœ¼ë¡œ ì´ ìœ„ì ¯ ì¤‘ì‹¬ì´ ê°€ì•¼ í•  "ë·°í¬íŠ¸ ì¢Œí‘œ"ë¥¼ ê·¸ëŒ€ë¡œ ì‚¬ìš©
+	// bRemoveDPIScale = true ë¡œ ë‘ì–´ ProjectWorldLocationToScreen ê²°ê³¼ë¥¼ ë°”ë¡œ ì“¸ ìˆ˜ ìˆê²Œ í•œë‹¤
 	SetPositionInViewport(screenPosition, true);
 }
 

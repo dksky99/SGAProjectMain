@@ -15,9 +15,9 @@ enum class EBehaviourType : uint8
 	Wait,
 	Patrol,
 	Trace,
-	Attack, // ½ÇÁ¦·Î´Â ¾ÆÀÌÅÛÀÌ ÇÏ´Â °ÅÁö¸¸ AIÇÑÅ× ÁÙ ¶§´Â °á°úÀûÀ¸·Î °°Àº ÀÌ¾ß±â
-	Hit,    // ¾ò¾î¸Â±â (¾ò¾î¸ÂÀº ¹İÀÀÀ¸·Î½á ÇÒ ÀÏ)
-	Death,  // Á×±â
+	Attack, // ì‹¤ì œë¡œëŠ” ì•„ì´í…œì´ í•˜ëŠ” ê±°ì§€ë§Œ AIí•œí…Œ ì¤„ ë•ŒëŠ” ê²°ê³¼ì ìœ¼ë¡œ ê°™ì€ ì´ì•¼ê¸°
+	Hit,    // ì–»ì–´ë§ê¸° (ì–»ì–´ë§ì€ ë°˜ì‘ìœ¼ë¡œì¨ í•  ì¼)
+	Death,  // ì£½ê¸°
 };
 
 UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
@@ -39,36 +39,36 @@ public:
 
 	//UnitType
 	UFUNCTION(BlueprintPure)
-	bool CheckUnitType( EUnitState InType); // ÇöÀç Çàµ¿ À¯Çü È®ÀÎÇÏ±â
+	bool CheckUnitType( EUnitState InType); // í˜„ì¬ í–‰ë™ ìœ í˜• í™•ì¸í•˜ê¸°
 
-	void ChangeUnitType( EUnitState InType); // À¯Çü ÀüÈ¯ÇÏ±â
+	void ChangeUnitType( EUnitState InType); // ìœ í˜• ì „í™˜í•˜ê¸°
 
-	EUnitState GetCurUnitType();				// À¯Çü °¡Á®¿À±â
+	EUnitState GetCurUnitType();				// ìœ í˜• ê°€ì ¸ì˜¤ê¸°
 
 	//BattleType
-	bool CheckBattleType( EBattleState InType); // ÇöÀç Çàµ¿ À¯Çü È®ÀÎÇÏ±â
+	bool CheckBattleType( EBattleState InType); // í˜„ì¬ í–‰ë™ ìœ í˜• í™•ì¸í•˜ê¸°
 
-	void ChangeBattleType( EBattleState InType); // À¯Çü ÀüÈ¯ÇÏ±â
+	void ChangeBattleType( EBattleState InType); // ìœ í˜• ì „í™˜í•˜ê¸°
 	
-	EBattleState GetCurBattleType();				// À¯Çü °¡Á®¿À±â
+	EBattleState GetCurBattleType();				// ìœ í˜• ê°€ì ¸ì˜¤ê¸°
 
 
-	//Å¸°Ù¾×ÅÍ
-	class AActor* GetTargetActor();	// ÇÃ·¹ÀÌ¾î °¡Á®¿À±â = Ç¥Àû °¡Á®¿À±â
+	//íƒ€ê²Ÿì•¡í„°
+	class AActor* GetTargetActor();	// í”Œë ˆì´ì–´ ê°€ì ¸ì˜¤ê¸° = í‘œì  ê°€ì ¸ì˜¤ê¸°
 
 	void SetTargetActor(AActor* target);
-	//Å¸°ÙÁöÁ¡
-	FVector GetTargetLoc();	// ÇÃ·¹ÀÌ¾î °¡Á®¿À±â = Ç¥Àû °¡Á®¿À±â
+	//íƒ€ê²Ÿì§€ì 
+	FVector GetTargetLoc();	// í”Œë ˆì´ì–´ ê°€ì ¸ì˜¤ê¸° = í‘œì  ê°€ì ¸ì˜¤ê¸°
 	void SetTargetLoc(FVector loc);
-	// class ACUnit* GetTarget(); // Ç¥ÀûÀÌ ¹ü¿ë ´ë»óÀÎ °æ¿ì
+	// class ACUnit* GetTarget(); // í‘œì ì´ ë²”ìš© ëŒ€ìƒì¸ ê²½ìš°
 
 
-	//Å¸°Ù°úÀÇ °Å¸®
+	//íƒ€ê²Ÿê³¼ì˜ ê±°ë¦¬
 	void ChangeDistanceValue(float InValue);
 
 	float GetDistance();
 
-	//°æ°è ÀÓ°èÄ¡
+	//ê²½ê³„ ì„ê³„ì¹˜
 	void ChangeAlertThreshold(float InValue);
 
 	float GetAlertThreshold();
